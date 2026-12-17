@@ -9,6 +9,7 @@ See [README.md](README.md) for commands, database changes and deployment. Run `n
 - [Architecture and development practices](docs/architecture.md): the layers, the request path, secrecy, links and sign-in, the data model, testing and conventions. Read it before changing code.
 - [Twilight Imperium reference](docs/twilight-imperium.md): the game, its expansions, faction lists and player counts. Check it before writing anything that depends on game rules or faction data.
 - [TI4 Lab (tidraft.com)](docs/tidraft.md): how an existing TI4 draft tool works, with ideas worth considering.
+- [Material UI documentation index](https://mui.com/material-ui/llms.txt): the pages use Material UI 9. Fetch this index, then the `.md` page it lists for the component or theming topic, before writing MUI code. Don't rely on memory of older versions.
 - [Tech stack and decisions](<Small site on Cloudflare Workers + D1 tech stack and decisions.md>): the stack, repository layout, migration workflow and platform limits. The sections below override it where they differ.
 
 ## Architecture in brief
