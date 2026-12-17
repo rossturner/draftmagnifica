@@ -6,9 +6,21 @@ See [README.md](README.md) for commands, database changes and deployment. Run `n
 
 ## Read first
 
+- [Architecture and development practices](docs/architecture.md): the layers, the request path, secrecy, links and sign-in, the data model, testing and conventions. Read it before changing code.
 - [Twilight Imperium reference](docs/twilight-imperium.md): the game, its expansions, faction lists and player counts. Check it before writing anything that depends on game rules or faction data.
 - [TI4 Lab (tidraft.com)](docs/tidraft.md): how an existing TI4 draft tool works, with ideas worth considering.
 - [Tech stack and decisions](<Small site on Cloudflare Workers + D1 tech stack and decisions.md>): the stack, repository layout, migration workflow and platform limits. The sections below override it where they differ.
+
+## Architecture in brief
+
+One Cloudflare Worker serves the React app and a Hono API under `/api`, with one D1 database. Pages aren't built yet.
+
+- `worker/draft/`: the draft rules, as pure functions from one `Game` to a new one. `viewGame` decides what each person may see.
+- `worker/db/`: loads a whole game and saves only what changed, in one batch that fails as `StaleGame` if someone saved first.
+- `worker/auth/`: Google and Discord sign-in for organisers, and HMAC-signed personal links for players.
+- `worker/game-access.ts`: `access('anyone' | 'manager')` identifies the caller, and `changeGame` loads, applies a rule and saves, retrying once.
+- `worker/routes/`: the routes and their input schemas.
+- `test/`: mirrors `worker/` and runs in the Workers runtime against a real local D1. Write the failing test first.
 
 ## Differences from the stack document
 
