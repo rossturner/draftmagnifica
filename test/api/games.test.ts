@@ -1,0 +1,420 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { GameView } from '../../worker/draft/view.ts'
+import { env } from '../support.ts'
+import { Browser, signedIn } from './browser.ts'
+import { newGame, setUp } from './game-setup.ts'
+
+const lists = [
+  ['arborec', 'winnu', 'xxcha-kingdom'],
+  ['nomad', 'winnu', 'xxcha-kingdom'],
+  ['empyrean', 'winnu', 'xxcha-kingdom'],
+]
+const settingsOf = ({ title: _t, plannedDate: _d, playerNames: _p, organiserSeat: _o, ...rest }: typeof newGame) => rest
+const rank = (i: number) => ({ factionIds: lists[i], colourIds: [] })
+
+async function atRanking(changes: object = {}) {
+  const game = await setUp(changes)
+  await game.organiser.ok<GameView>('POST', `${game.path}/start`)
+  for (const p of game.players) await p.browser.ok<GameView>('PUT', `${p.path}/ban`, { factionId: null })
+  return game
+}
+
+describe('a whole game', () => {
+  it('runs from creation to ready', async () => {
+    const { organiser, path, players } = await atRanking()
+    for (const [i, p] of players.entries()) await p.browser.ok<GameView>('PUT', `${p.path}/ranking`, rank(i))
+    const view = await organiser.ok<GameView>('GET', path)
+    expect(view.stage).toBe('ready')
+    expect(view.players.map((p) => p.result!.factionId)).toEqual(['arborec', 'nomad', 'empyrean'])
+    expect(view.speakerPlayerId).not.toBeNull()
+    const { games } = await organiser.ok<{ games: object[] }>('GET', '/games')
+    expect(games).toMatchObject([{ title: 'Friday game', plannedDate: '2027-01', stage: 'ready' }])
+  })
+
+  it('settles the game once when the last two players submit together', async () => {
+    for (let round = 0; round < 5; round++) {
+      const { organiser, path, players } = await atRanking()
+      await players[0]!.browser.ok<GameView>('PUT', `${players[0]!.path}/ranking`, rank(0))
+      const replies = await Promise.all(
+        [1, 2].map((i) => players[i]!.browser.ok<GameView>('PUT', `${players[i]!.path}/ranking`, rank(i))),
+      )
+      const view = await organiser.ok<GameView>('GET', path)
+      expect(view.stage).toBe('ready')
+      expect(replies.filter((r) => r.stage === 'ready')).toHaveLength(1)
+      expect(replies.find((r) => r.stage === 'ready')!.players).toEqual(view.players)
+    }
+  })
+
+  it("never lets the organiser overwrite a player's own choice made at the same moment", async () => {
+    const { organiser, path, players } = await setUp()
+    await organiser.ok<GameView>('POST', `${path}/start`)
+    const [a] = players
+    const [own] = await Promise.all([
+      a!.browser.send('PUT', `${a!.path}/ban`, { factionId: 'arborec' }),
+      organiser.send('PUT', `${a!.path}/ban`, { factionId: 'winnu' }),
+    ])
+    expect(own.status).toBe(200)
+    expect((await a!.browser.ok<GameView>('GET', path)).me!.ban).toEqual({ factionId: 'arborec' })
+  })
+
+  it('starts a draft only once when the button is pressed twice', async () => {
+    const { organiser, path } = await setUp({ method: 'dealt_sets', setSize: 3, setsVisible: true, speakerMode: 'random' })
+    const replies = await Promise.all([1, 2].map(() => organiser.send('POST', `${path}/start`)))
+    expect(replies.map((r) => r.status).sort()).toEqual([200, 409])
+    const started = await replies.find((r) => r.ok)!.json<GameView>()
+    const now = await organiser.ok<GameView>('GET', path)
+    expect(now.players.map((p) => p.set!.toSorted())).toEqual(started.players.map((p) => p.set!.toSorted()))
+    expect(now.speakerPlayerId).toBe(started.speakerPlayerId)
+  })
+
+  it('lets a browser play in two games', async () => {
+    const [one, two] = [await setUp(), await setUp()]
+    const { browser, id } = one.players[0]!
+    await browser.ok('POST', `${two.path}/enter`, { key: two.players[1]!.key })
+    expect((await browser.ok<GameView>('GET', one.path)).me!.playerId).toBe(id)
+    expect((await browser.ok<GameView>('GET', two.path)).me!.playerId).toBe(two.players[1]!.id)
+  })
+
+  it('lets a stand-in carry on with the choices already made', async () => {
+    const { organiser, path, players } = await atRanking()
+    const [a] = players
+    await a!.browser.ok('PUT', `${a!.path}/ranking`, rank(0))
+    await organiser.ok('POST', `${a!.path}/replace`, { name: 'Dee' })
+    const { links } = await organiser.ok<{ links: { playerId: string; url: string }[] }>('GET', `${path}/links`)
+    const key = new URL(links.find((l) => l.playerId === a!.id)!.url).searchParams.get('key')
+    const standIn = new Browser()
+    expect(await standIn.ok('POST', `${path}/enter`, { key })).toEqual({ playerName: 'Dee', asOrganiser: false })
+    expect((await standIn.ok<GameView>('GET', path)).me!.ranking).toEqual(rank(0).factionIds)
+  })
+
+  it('answers 409 to a choice for a stage that has closed', async () => {
+    const { players } = await atRanking()
+    const late = await players[0]!.browser.send('PUT', `${players[0]!.path}/ban`, { factionId: 'arborec' })
+    expect(late.status).toBe(409)
+    expect(await late.json()).toEqual({ error: 'The game has moved on to another stage.' })
+  })
+})
+
+describe('access', () => {
+  it('shows a game only to its players and organiser', async () => {
+    const { path, id } = await setUp()
+    const other = await setUp()
+    for (const browser of [new Browser(), await signedIn(), other.players[0]!.browser]) {
+      expect((await browser.send('GET', path)).status).toBe(403)
+    }
+    const wrongGame = await new Browser().send('POST', `/games/${id}/enter`, { key: other.players[0]!.key })
+    expect(wrongGame.status).toBe(403)
+    expect((await new Browser().send('GET', '/games/nope')).status).toBe(404)
+  })
+
+  it('keeps management to the organiser of that game', async () => {
+    const { path, players } = await setUp()
+    const calls = [
+      ['POST', `${path}/start`, undefined],
+      ['POST', `${path}/restart`, undefined],
+      ['DELETE', path, undefined],
+      ['GET', `${path}/links`, undefined],
+      ['POST', `${path}/players`, { name: 'Dee' }],
+      ['DELETE', players[1]!.path, undefined],
+      ['POST', `${players[1]!.path}/reset-link`, undefined],
+      ['POST', `${players[1]!.path}/replace`, { name: 'Dee' }],
+      ['PUT', `${players[1]!.path}/name`, { name: 'Dee' }],
+      ['PUT', `${path}/details`, { title: 'Mine', plannedDate: null }],
+      ['PUT', `${path}/settings`, { ...settingsOf(newGame), seatMode: 'random' }],
+      ['PUT', `${path}/seats`, { playerIds: players.map((p) => p.id) }],
+      ['PUT', `${path}/speaker`, { playerId: players[0]!.id }],
+    ] as const
+    for (const browser of [players[0]!.browser, await signedIn()]) {
+      for (const [method, url, body] of calls) {
+        expect((await browser.send(method, url, body)).status, `${method} ${url}`).toBe(403)
+      }
+    }
+  })
+
+  it('stops an old link as soon as it is reset or its player is replaced', async () => {
+    const { organiser, path, players } = await setUp()
+    await organiser.ok<GameView>('POST', `${players[0]!.path}/reset-link`)
+    await organiser.ok<GameView>('POST', `${players[1]!.path}/replace`, { name: 'Dee' })
+    for (const p of players.slice(0, 2)) {
+      expect((await p.browser.send('GET', path)).status).toBe(403)
+      expect((await p.browser.send('POST', `${path}/enter`, { key: p.key })).status).toBe(403)
+    }
+    expect((await players[2]!.browser.send('GET', path)).status).toBe(200)
+  })
+
+  it("keeps the organiser as themselves when they open a player's link", async () => {
+    const { organiser, path, players } = await setUp({ organiserSeat: 1 })
+    const reply = await organiser.ok('POST', `${path}/enter`, { key: players[1]!.key })
+    expect(reply).toEqual({ playerName: 'Ben', asOrganiser: true })
+    const view = await organiser.ok<GameView>('GET', path)
+    expect(view.me!.playerId).toBe(players[0]!.id)
+    expect([...organiser.cookies.keys()]).toEqual(['session'])
+  })
+
+  it('hides choices from everyone else until they are revealed', async () => {
+    const { organiser, path, players } = await setUp()
+    await organiser.ok<GameView>('POST', `${path}/start`)
+    const [a, b] = players
+    await a!.browser.ok<GameView>('PUT', `${a!.path}/ban`, { factionId: 'arborec' })
+    for (const browser of [organiser, b!.browser]) {
+      const view: GameView = await browser.ok<GameView>('GET', path)
+      expect(view.players[0]).toMatchObject({ submitted: true, ban: null })
+      expect(JSON.stringify({ ...view, factionIds: [] })).not.toContain('arborec')
+    }
+  })
+})
+
+describe('input', () => {
+  it.each([
+    [{ title: '  ' }, 'Enter a title.'],
+    [{ plannedDate: '2027-02-30' }, 'Enter a date or a month.'],
+    [{ plannedDate: '2027-13' }, 'Enter a date or a month.'],
+    [{ playerNames: ['Ana', 'Ben'] }, 'A game needs at least 3 players.'],
+    [{ expansionIds: ['ds'] }, 'Discordant Stars needs Prophecy of Kings.'],
+    [
+      { expansionIds: [], playerNames: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] },
+      'These expansions allow up to 6 players. Add Prophecy of Kings for 7 or 8.',
+    ],
+    [{ expansionIds: ['pok', 'pok'] }, 'Choose each expansion once.'],
+    [{ method: 'draft' }, 'Invalid request.'],
+    [{ organiserSeat: 4 }, "The organiser's seat must be one of the players."],
+  ])('explains what is wrong with %j', async (changes, error) => {
+    const response = await (await signedIn()).send('POST', '/games', { ...newGame, ...changes })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error })
+  })
+
+  it('answers broken JSON with 400', async () => {
+    const response = await (await signedIn()).send('POST', '/games', undefined, { 'Content-Type': 'application/json' })
+    expect(response.status).toBe(400)
+  })
+
+  it('checks who is asking before what they sent', async () => {
+    const { path, players } = await setUp()
+    const stranger = new Browser()
+    const broken = { 'Content-Type': 'application/json' }
+    expect((await stranger.send('POST', '/games', { title: 3 })).status).toBe(403)
+    expect((await stranger.send('POST', '/games', undefined, broken)).status).toBe(403)
+    expect((await stranger.send('PUT', `${path}/details`, { title: 3 })).status).toBe(403)
+    expect((await stranger.send('PUT', `${path}/details`, undefined, broken)).status).toBe(403)
+    expect((await stranger.send('PUT', `${players[0]!.path}/ban`, { factionId: 3 })).status).toBe(403)
+    expect((await players[0]!.browser.send('PUT', `${path}/settings`, { method: 3 })).status).toBe(403)
+  })
+
+  it('needs a signed-in organiser to create a game, and deletes everything with it', async () => {
+    expect((await new Browser().send('POST', '/games', newGame)).status).toBe(403)
+    const { organiser, path, players } = await atRanking()
+    await organiser.ok('DELETE', path)
+    expect((await players[0]!.browser.send('GET', path)).status).toBe(404)
+  })
+})
+
+describe('player cookies', () => {
+  it('forgets a link that no longer works', async () => {
+    const { organiser, id, path, players } = await setUp()
+    const [a] = players
+    await organiser.ok<GameView>('POST', `${a!.path}/reset-link`)
+    expect((await a!.browser.send('GET', path)).status).toBe(403)
+    expect(a!.browser.cookies.has(`player_${id}`)).toBe(false)
+  })
+
+  it('forgets a game that has been deleted', async () => {
+    const { organiser, id, path, players } = await setUp()
+    await organiser.ok('DELETE', path)
+    const [a] = players
+    expect((await a!.browser.send('GET', path)).status).toBe(404)
+    expect(a!.browser.cookies.has(`player_${id}`)).toBe(false)
+  })
+})
+
+describe('the organiser playing', () => {
+  it('lets the organiser join a game they created without a seat', async () => {
+    const { organiser, path } = await setUp()
+    const view = await organiser.ok<GameView>('POST', `${path}/players`, { name: 'Olive', asOrganiser: true })
+    expect(view.me!.playerId).toBe(view.players[3]!.id)
+  })
+
+  it("lets the organiser take over a player's seat", async () => {
+    const { organiser, path, players } = await setUp()
+    const view = await organiser.ok<GameView>('POST', `${players[1]!.path}/replace`, { name: 'Olive', asOrganiser: true })
+    expect(view.me!.playerId).toBe(players[1]!.id)
+    const again = await organiser.send('POST', `${path}/players`, { name: 'Twin', asOrganiser: true })
+    expect(again.status).toBe(400)
+  })
+})
+
+describe('catalogue', () => {
+  it('reads the reference data once, not on every request', async () => {
+    const { organiser, path } = await setUp()
+    await organiser.ok('GET', '/catalogue')
+    const prepare = vi.spyOn(env.DB, 'prepare')
+    try {
+      await organiser.ok('GET', path)
+      await organiser.ok('PUT', `${path}/details`, { title: 'Again', plannedDate: null })
+      const reference = /from "(expansion|faction|colour|faction_colour)"/
+      expect(prepare.mock.calls.map(([query]) => query).filter((query) => reference.test(query))).toEqual([])
+    } finally {
+      prepare.mockRestore()
+    }
+  })
+})
+
+describe('the game limit', () => {
+  it('stops an eleventh game until one is deleted', async () => {
+    const organiser = await signedIn()
+    const ids: string[] = []
+    for (let i = 0; i < 10; i++) ids.push((await organiser.ok<{ id: string }>('POST', '/games', newGame)).id)
+    const refused = await organiser.send('POST', '/games', newGame)
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toEqual({ error: 'You can have 10 games at once. Delete one to make room.' })
+    await organiser.ok('DELETE', `/games/${ids[0]}`)
+    expect((await organiser.send('POST', '/games', newGame)).status).toBe(201)
+  })
+})
+
+describe('secrecy over HTTP', () => {
+  const seen = (view: GameView) => JSON.stringify({ ...view, factionIds: [], colourIds: [] })
+  const same = ['arborec', 'winnu', 'xxcha-kingdom', 'nomad']
+
+  async function viewsOf(game: Awaited<ReturnType<typeof setUp>>, viewer: number) {
+    return Promise.all(
+      [game.organiser, game.players[viewer]!.browser].map((browser) => browser.ok<GameView>('GET', game.path)),
+    )
+  }
+
+  it('hides bans while banning and rankings until the game is ready, for the organiser and other players', async () => {
+    const game = await setUp({ playerNames: ['A', 'B', 'C', 'D', 'E'], colourMode: 'players' })
+    const { organiser, path, players } = game
+    await organiser.ok<GameView>('POST', `${path}/start`)
+    const colours = (await organiser.ok<GameView>('GET', path)).colourIds
+    const [a] = players
+
+    await a!.browser.ok<GameView>('PUT', `${a!.path}/ban`, { factionId: 'empyrean' })
+    for (const view of await viewsOf(game, 1)) {
+      expect(view.players[0]).toMatchObject({ submitted: true, ban: null })
+      expect(seen(view)).not.toContain('empyrean')
+    }
+    for (const p of players.slice(1)) await p.browser.ok<GameView>('PUT', `${p.path}/ban`, { factionId: null })
+
+    for (const view of await viewsOf(game, 1)) expect(view.players[0]!.ban).toEqual({ factionId: 'empyrean', byOrganiser: false })
+    const ownColours = [...colours].reverse()
+    await a!.browser.ok<GameView>('PUT', `${a!.path}/ranking`, { factionIds: [...same].reverse(), colourIds: ownColours })
+    for (const view of await viewsOf(game, 1)) {
+      expect(view.players[0]).toMatchObject({ submitted: true, ranking: null, colourRanking: null })
+      expect(seen(view)).not.toContain(ownColours[0])
+    }
+    expect((await a!.browser.ok<GameView>('GET', path)).me!.ranking).toEqual([...same].reverse())
+
+    for (const p of players.slice(1)) {
+      await p.browser.ok<GameView>('PUT', `${p.path}/ranking`, { factionIds: same, colourIds: colours })
+    }
+    for (const view of await viewsOf(game, 1)) {
+      expect(view.stage).toBe('leftover')
+      expect(view.players.every((p) => p.ranking === null)).toBe(true)
+      expect(view.players.filter((p) => p.result?.factionId)).toHaveLength(4)
+    }
+
+    const turn = (await organiser.ok<GameView>('GET', path)).turnPlayerId
+    const leftover = players.find((p) => p.id === turn)!
+    const available = (await leftover.browser.ok<GameView>('GET', path)).factionIds
+    await leftover.browser.ok<GameView>('PUT', `${leftover.path}/pick`, { factionId: available[0], colourIds: [] })
+    for (const view of await viewsOf(game, 1)) {
+      expect(view.stage).toBe('ready')
+      expect(view.players.every((p) => p.ranking !== null && p.result?.factionId)).toBe(true)
+    }
+  })
+
+  it('hides dealt sets and picks until the game is ready when sets are hidden', async () => {
+    const game = await setUp({ method: 'dealt_sets', setSize: 3, setsVisible: false, speakerMode: 'random' })
+    const { organiser, path, players } = game
+    await organiser.ok<GameView>('POST', `${path}/start`)
+    const own = await Promise.all(players.map(async (p) => (await p.browser.ok<GameView>('GET', path)).me!.set))
+    const [first, second] = [own[0]!, own[1]!]
+    await players[0]!.browser.ok<GameView>('PUT', `${players[0]!.path}/pick`, { factionId: first[0], colourIds: [] })
+
+    const views = await Promise.all([organiser, players[1]!.browser].map((b) => b.ok<GameView>('GET', path)))
+    for (const view of views) {
+      expect(view.players[0]).toMatchObject({ submitted: true, set: null, result: null })
+      for (const id of first) expect(seen(view)).not.toContain(id)
+    }
+    expect(views[0]!.players.every((p) => p.set === null)).toBe(true)
+    for (const id of second) expect(seen(views[0]!)).not.toContain(id)
+    expect(views[1]!.players[0]!.set).toBeNull()
+
+    for (const [i, p] of players.slice(1).entries()) {
+      await p.browser.ok<GameView>('PUT', `${p.path}/pick`, { factionId: own[i + 1]![0], colourIds: [] })
+    }
+    for (const view of await viewsOf(game, 1)) {
+      expect(view.stage).toBe('ready')
+      expect(view.players.map((p) => p.set)).toEqual(
+        view.players.map((p) => own[players.findIndex((q) => q.id === p.id)]),
+      )
+      expect(view.players.map((p) => p.result!.factionId)).toEqual(
+        view.players.map((p) => own[players.findIndex((q) => q.id === p.id)]![0]),
+      )
+    }
+  })
+
+  it('hides choices from a player who has already made their own', async () => {
+    const game = await setUp({ colourMode: 'players' })
+    const { organiser, path, players } = game
+    const [a, b, c] = players
+    await organiser.ok<GameView>('POST', `${path}/start`)
+    await a!.browser.ok<GameView>('PUT', `${a!.path}/ban`, { factionId: 'empyrean' })
+    await b!.browser.ok<GameView>('PUT', `${b!.path}/ban`, { factionId: 'arborec' })
+    const banning = await b!.browser.ok<GameView>('GET', path)
+    expect(banning.players[0]).toMatchObject({ submitted: true, ban: null })
+    expect(JSON.stringify(banning.players)).not.toContain('empyrean')
+
+    await c!.browser.ok<GameView>('PUT', `${c!.path}/ban`, { factionId: null })
+    await a!.browser.ok<GameView>('PUT', `${a!.path}/ranking`, {
+      factionIds: ['nomad', 'winnu', 'xxcha-kingdom'],
+      colourIds: ['pink'],
+    })
+    await b!.browser.ok<GameView>('PUT', `${b!.path}/ranking`, {
+      factionIds: ['winnu', 'xxcha-kingdom', 'yssaril-tribes'],
+      colourIds: ['red'],
+    })
+    const ranking = await b!.browser.ok<GameView>('GET', path)
+    expect(ranking.players[0]).toMatchObject({ submitted: true, ranking: null, colourRanking: null })
+    expect(JSON.stringify(ranking.players)).not.toMatch(/nomad|pink/)
+  })
+
+  it('lets the organiser pick at random for a player with a hidden set, without revealing the set', async () => {
+    const game = await setUp({ method: 'dealt_sets', setSize: 3, setsVisible: false, speakerMode: 'random' })
+    const { organiser, path, players } = game
+    await organiser.ok<GameView>('POST', `${path}/start`)
+    const [a, b] = await Promise.all(players.map(async (p) => (await p.browser.ok<GameView>('GET', path)).me!.set))
+    const refusal = { error: "Pick a faction from this player's set." }
+    for (const factionId of [a![0], b![0]]) {
+      const named = await organiser.send('PUT', `${players[0]!.path}/pick`, { factionId, colourIds: [] })
+      expect(named.status).toBe(400)
+      expect(await named.json()).toEqual(refusal)
+    }
+    const view = await organiser.ok<GameView>('PUT', `${players[0]!.path}/pick`, { colourIds: [] })
+    expect(view.players[0]).toMatchObject({ submitted: true, submittedByOrganiser: true, set: null, result: null })
+    expect(a).toContain((await players[0]!.browser.ok<GameView>('GET', path)).me!.pick)
+  })
+
+  it('shows dealt sets but not picks until the game is ready when sets are visible', async () => {
+    const game = await setUp({ method: 'dealt_sets', setSize: 3, setsVisible: true, speakerMode: 'random' })
+    const { organiser, path, players } = game
+    await organiser.ok<GameView>('POST', `${path}/start`)
+    const own = await Promise.all(players.map(async (p) => (await p.browser.ok<GameView>('GET', path)).me!.set))
+    await players[0]!.browser.ok<GameView>('PUT', `${players[0]!.path}/pick`, { factionId: own[0]![0], colourIds: [] })
+
+    for (const view of await viewsOf(game, 1)) {
+      expect(view.players.map((p) => p.set)).toEqual(
+        view.players.map((p) => own[players.findIndex((q) => q.id === p.id)]),
+      )
+      expect(view.players[0]).toMatchObject({ submitted: true, result: null })
+    }
+    for (const [i, p] of players.slice(1).entries()) {
+      await p.browser.ok<GameView>('PUT', `${p.path}/pick`, { factionId: own[i + 1]![0], colourIds: [] })
+    }
+    for (const view of await viewsOf(game, 1)) {
+      expect(view.stage).toBe('ready')
+      expect(view.players.every((p) => p.result?.factionId)).toBe(true)
+    }
+  })
+})

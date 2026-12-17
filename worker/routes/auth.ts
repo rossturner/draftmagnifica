@@ -1,0 +1,46 @@
+import { Hono } from 'hono'
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
+import { randomToken, sameText, sha256 } from '../auth/crypto.ts'
+import { authorizeUrl, fetchProfile, providers, type ProviderName } from '../auth/providers.ts'
+import { signIn, signOut } from '../auth/sessions.ts'
+import { type AppEnv, clearSession, cookieOptions, sessionToken, setSession } from '../context.ts'
+
+const OAUTH_COOKIE = 'oauth'
+const OAUTH_SECONDS = 10 * 60
+
+const redirectUri = (url: string, provider: ProviderName) => new URL(`/api/auth/${provider}/callback`, url).href
+
+export const authRoutes = new Hono<AppEnv>()
+  .get('/me', (c) => {
+    const organiser = c.get('organiser')
+    return c.json({ organiser: organiser && { displayName: organiser.displayName } }, 200)
+  })
+  .post('/sign-out', async (c) => {
+    const token = clearSession(c)
+    if (token) await signOut(c.get('db'), token)
+    return c.json({ ok: true }, 200)
+  })
+  .get('/:provider{google|discord}/start', async (c) => {
+    const name = c.req.param('provider') as ProviderName
+    const [state, verifier] = [randomToken(), randomToken()]
+    setCookie(c, OAUTH_COOKIE, `${name}.${state}.${verifier}`, { ...cookieOptions, maxAge: OAUTH_SECONDS })
+    return c.redirect(
+      authorizeUrl(providers[name], c.env, redirectUri(c.req.url, name), state, await sha256(verifier)),
+    )
+  })
+  .get('/:provider{google|discord}/callback', async (c) => {
+    const name = c.req.param('provider') as ProviderName
+    const [cookieName, state, verifier] = (getCookie(c, OAUTH_COOKIE) ?? '').split('.')
+    deleteCookie(c, OAUTH_COOKIE, cookieOptions)
+    if (c.req.query('error') === 'access_denied') return c.redirect('/')
+    const code = c.req.query('code')
+    if (cookieName !== name || !state || !verifier || !code || !sameText(c.req.query('state') ?? '', state)) {
+      return c.redirect('/?sign-in=failed')
+    }
+    const profile = await fetchProfile(providers[name], c.env, redirectUri(c.req.url, name), code, verifier)
+    if (!profile) return c.redirect('/?sign-in=failed')
+    const previous = sessionToken(c)
+    if (previous) await signOut(c.get('db'), previous)
+    setSession(c, await signIn(c.get('db'), c.env.DB, name, profile, new Date()))
+    return c.redirect('/dashboard')
+  })

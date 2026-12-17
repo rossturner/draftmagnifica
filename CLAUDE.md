@@ -2,7 +2,7 @@
 
 A small site for organising games of Twilight Imperium 4th Edition before game day. An organiser creates a game, and each player opens a personal link to take part in the faction draft.
 
-Nothing is built yet.
+See [README.md](README.md) for commands, database changes and deployment. Run `npm test`, `npm run lint` and `npm run build` before committing.
 
 ## Read first
 
@@ -21,3 +21,7 @@ Nothing is built yet.
 - Never persist JSON documents, either as a blob per entity or inside a column. Use relational tables with typed columns.
 - Don't poll for updates. The free plan has a daily request limit, so fetch when the page opens, when the user returns to the tab, after they submit, and when they press refresh.
 - Never send a player's ban or ranking to other players before its reveal. Send only who has submitted.
+- Every change to a game goes through `changeGame` in `worker/game-access.ts`. It retries if someone else changed the game first, so rule functions must not have side effects.
+- Build every response that describes a game with `viewGame`, which decides what each person may see.
+- Keep `worker/draft/` free of database, HTTP, clock and randomness. Pass randomness in as `Chance`.
+- Rule functions must return the same `Player` object for players they don't change. `saveGame` uses that to find what to write.

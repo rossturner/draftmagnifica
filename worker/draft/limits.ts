@@ -1,0 +1,70 @@
+import { type Catalogue, GameError, type Settings } from './model.ts'
+
+export const MIN_PLAYERS = 3
+
+export function maxPlayers(expansionIds: readonly string[]): number {
+  if (!expansionIds.includes('pok')) return 6
+  return expansionIds.includes('te') ? 9 : 8
+}
+
+export function minimumRanking(playerCount: number): number {
+  return playerCount <= 3 ? 3 : 4
+}
+
+export function factionPool(expansionIds: readonly string[], catalogue: Catalogue): string[] {
+  return catalogue.factions
+    .filter((f) => f.expansionId === 'base' || expansionIds.includes(f.expansionId))
+    .map((f) => f.id)
+}
+
+export function maxSetSize(expansionIds: readonly string[], playerCount: number, catalogue: Catalogue): number {
+  return Math.floor(factionPool(expansionIds, catalogue).length / playerCount)
+}
+
+export function availableColours(
+  expansionIds: readonly string[],
+  playerCount: number,
+  catalogue: Catalogue,
+): string[] {
+  return catalogue.colours
+    .map((c) => c.id)
+    .filter((id) => {
+      if (id === 'orange' || id === 'pink') return expansionIds.includes('pok')
+      if (id === 'grey') return playerCount >= 9
+      return true
+    })
+}
+
+export function checkPlayerCount(expansionIds: readonly string[], playerCount: number): void {
+  const max = maxPlayers(expansionIds)
+  if (playerCount < MIN_PLAYERS) throw new GameError('invalid', `A game needs at least ${MIN_PLAYERS} players.`)
+  if (playerCount > max) {
+    const hint = max === 6 ? ' Add Prophecy of Kings for 7 or 8.' : max === 8 ? " Add Thunder's Edge for 9." : ''
+    throw new GameError('invalid', `These expansions allow up to ${max} players.${hint}`)
+  }
+}
+
+export function checkSettings(settings: Settings, playerCount: number, catalogue: Catalogue): void {
+  for (const id of settings.expansionIds) {
+    const expansion = catalogue.expansions.find((e) => e.id === id)
+    if (!expansion || id === 'base') throw new GameError('invalid', 'Unknown expansion.')
+    const needs = expansion.requiresId
+    if (needs && needs !== 'base' && !settings.expansionIds.includes(needs)) {
+      const name = catalogue.expansions.find((e) => e.id === needs)!.name
+      throw new GameError('invalid', `${expansion.name} needs ${name}.`)
+    }
+  }
+  checkPlayerCount(settings.expansionIds, playerCount)
+  if (settings.method === 'dealt_sets') {
+    const max = maxSetSize(settings.expansionIds, playerCount, catalogue)
+    if (settings.setSize === null || settings.setSize < 2 || settings.setSize > max) {
+      throw new GameError('invalid', `Each player can be dealt 2 to ${max} factions.`)
+    }
+    if (settings.setsVisible === null) throw new GameError('invalid', 'Choose whether sets are visible.')
+    if (settings.speakerMode === 'draft') {
+      throw new GameError('invalid', 'Dealt sets has no draw to choose the speaker from.')
+    }
+  } else if (settings.setSize !== null || settings.setsVisible !== null) {
+    throw new GameError('invalid', 'Only dealt sets has a set size and visibility.')
+  }
+}

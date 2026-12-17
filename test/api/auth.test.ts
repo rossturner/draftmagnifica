@@ -1,0 +1,195 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { organiserFromToken, SESSION_SECONDS, signIn } from '../../worker/auth/sessions.ts'
+import { db, env } from '../support.ts'
+import { Browser, origin, signedIn } from './browser.ts'
+
+afterEach(() => vi.restoreAllMocks())
+
+const replyWith = (profile: object) =>
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+    String(input).includes('token') ? Response.json({ access_token: 'token' }) : Response.json(profile),
+  )
+
+async function start(browser: Browser, provider: string): Promise<URL> {
+  const response = await browser.send('GET', `/auth/${provider}/start`)
+  expect(response.status).toBe(302)
+  return new URL(response.headers.get('Location')!)
+}
+
+const me = (browser: Browser) => browser.ok<{ organiser: { displayName: string } | null }>('GET', '/auth/me')
+
+describe('organiser sign-in', () => {
+  it.each([
+    ['google', { sub: '1', name: 'Olive' }, 'openid profile'],
+    ['discord', { id: '1', username: 'olive', global_name: 'Olive' }, 'identify'],
+  ])('signs in with %s', async (provider, profile, scope) => {
+    const browser = new Browser()
+    const url = await start(browser, provider)
+    expect(url.searchParams.get('scope')).toBe(scope)
+    expect(url.searchParams.get('redirect_uri')).toBe(`${origin}/api/auth/${provider}/callback`)
+    const fetched = replyWith(profile)
+    const response = await browser.send('GET', `/auth/${provider}/callback?code=c&state=${url.searchParams.get('state')}`)
+    expect(response.headers.get('Location')).toBe('/dashboard')
+    const sent = fetched.mock.calls[0]![1]!.body as URLSearchParams
+    expect(sent.get('code_verifier')).toBeTruthy()
+    expect((await me(browser)).organiser).toEqual({ displayName: 'Olive' })
+  })
+
+  it('rejects a callback that this browser did not start', async () => {
+    const fetched = replyWith({ id: '1' })
+    const browser = new Browser()
+    await start(browser, 'discord')
+    for (const [who, query] of [
+      [browser, 'code=c&state=wrong'],
+      [new Browser(), 'code=c&state=any'],
+    ] as const) {
+      const response = await who.send('GET', `/auth/discord/callback?${query}`)
+      expect(response.headers.get('Location')).toBe('/?sign-in=failed')
+    }
+    expect(fetched).not.toHaveBeenCalled()
+  })
+
+  it('fails politely when the provider refuses or sends no id', async () => {
+    const browser = new Browser()
+    const url = await start(browser, 'discord')
+    replyWith({})
+    const response = await browser.send('GET', `/auth/discord/callback?code=c&state=${url.searchParams.get('state')}`)
+    expect(response.headers.get('Location')).toBe('/?sign-in=failed')
+    expect((await me(browser)).organiser).toBeNull()
+  })
+
+  it.each([
+    [
+      'the token request throws',
+      () => vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('network down')),
+    ],
+    [
+      'the token endpoint answers with an error',
+      () => vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('no', { status: 400 })),
+    ],
+    [
+      'the profile body is not JSON',
+      () =>
+        vi
+          .spyOn(globalThis, 'fetch')
+          .mockImplementation(async (input) =>
+            String(input).includes('token') ? Response.json({ access_token: 'token' }) : new Response('<html>'),
+          ),
+    ],
+    ['the profile body is null', () => replyWith(null as unknown as object)],
+  ])('fails politely when %s', async (_name, mock) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const browser = new Browser()
+    const url = await start(browser, 'discord')
+    mock()
+    const response = await browser.send('GET', `/auth/discord/callback?code=c&state=${url.searchParams.get('state')}`)
+    expect(response.headers.get('Location')).toBe('/?sign-in=failed')
+    expect(browser.cookies.has('session')).toBe(false)
+    expect((await me(browser)).organiser).toBeNull()
+  })
+
+  it('returns to the homepage when someone cancels at the provider', async () => {
+    const browser = new Browser()
+    const url = await start(browser, 'google')
+    const state = url.searchParams.get('state')
+    const response = await browser.send('GET', `/auth/google/callback?error=access_denied&state=${state}`)
+    expect(response.headers.get('Location')).toBe('/')
+    expect(browser.cookies.has('oauth')).toBe(false)
+  })
+
+  it('sets cookies only for the API, over HTTPS, out of reach of scripts', async () => {
+    const browser = new Browser()
+    const started = await browser.send('GET', '/auth/discord/start')
+    expect(started.headers.getSetCookie()).toEqual([
+      expect.stringMatching(/^oauth=[^;]+; Max-Age=600; Path=\/api; HttpOnly; Secure; SameSite=Lax$/),
+    ])
+    const state = new URL(started.headers.get('Location')!).searchParams.get('state')
+    replyWith({ id: 'cookies', username: 'olive' })
+    const callback = await browser.send('GET', `/auth/discord/callback?code=c&state=${state}`)
+    const cookies = callback.headers.getSetCookie()
+    expect(cookies).toContainEqual(expect.stringMatching(/^oauth=; Max-Age=0; Path=\/api; HttpOnly; Secure; SameSite=Lax$/))
+    expect(cookies).toContainEqual(
+      expect.stringMatching(/^session=[^;]+; Max-Age=2592000; Path=\/api; HttpOnly; Secure; SameSite=Lax$/),
+    )
+    expect(browser.cookies.has('oauth')).toBe(false)
+  })
+
+  it('refuses a callback replayed after it has been used', async () => {
+    const browser = new Browser()
+    const url = await start(browser, 'discord')
+    replyWith({ id: 'replay', username: 'olive' })
+    const path = `/auth/discord/callback?code=c&state=${url.searchParams.get('state')}`
+    expect((await browser.send('GET', path)).headers.get('Location')).toBe('/dashboard')
+    expect((await browser.send('GET', path)).headers.get('Location')).toBe('/?sign-in=failed')
+  })
+
+  it("refuses a sign-in started with one provider and finished at the other's address", async () => {
+    const fetched = replyWith({ sub: '1' })
+    const browser = new Browser()
+    const url = await start(browser, 'discord')
+    const response = await browser.send('GET', `/auth/google/callback?code=c&state=${url.searchParams.get('state')}`)
+    expect(response.headers.get('Location')).toBe('/?sign-in=failed')
+    expect(fetched).not.toHaveBeenCalled()
+  })
+
+  it('ends the previous session when signing in again', async () => {
+    const browser = await signedIn('again')
+    const old = browser.cookies.get('session')!
+    const url = await start(browser, 'discord')
+    replyWith({ id: 'again', username: 'olive' })
+    await browser.send('GET', `/auth/discord/callback?code=c&state=${url.searchParams.get('state')}`)
+    expect(browser.cookies.get('session')).not.toBe(old)
+    expect(await organiserFromToken(db, old, new Date())).toBeNull()
+    expect((await me(browser)).organiser).not.toBeNull()
+  })
+
+  it('keeps one organiser per account, and ends sessions on time and on sign-out', async () => {
+    const now = new Date('2026-06-01T00:00:00Z')
+    const profile = { id: 'same', name: 'Olive' }
+    const first = await signIn(db, env.DB, 'discord', profile, now)
+    const second = await signIn(db, env.DB, 'discord', { ...profile, name: 'Olivia' }, now)
+    const google = await signIn(db, env.DB, 'google', profile, now)
+    const organiser = await organiserFromToken(db, first, now)
+    expect(await organiserFromToken(db, second, now)).toEqual(organiser)
+    expect(organiser!.displayName).toBe('Olivia')
+    expect((await organiserFromToken(db, google, now))!.id).not.toBe(organiser!.id)
+    expect(await organiserFromToken(db, first, new Date(now.getTime() + SESSION_SECONDS * 1000))).toBeNull()
+
+    const browser = new Browser()
+    const token = await signIn(db, env.DB, 'discord', profile, new Date())
+    browser.cookies.set('session', token)
+    await browser.ok('POST', '/auth/sign-out', {})
+    expect(browser.cookies.has('session')).toBe(false)
+    expect(await organiserFromToken(db, token, new Date())).toBeNull()
+  })
+
+  it('stores session tokens only as hashes', async () => {
+    const token = await signIn(db, env.DB, 'discord', { id: 'hash', name: 'Olive' }, new Date())
+    const rows = await db.selectFrom('organiser_session').select('token_hash').execute()
+    expect(rows.map((r) => r.token_hash)).not.toContain(token)
+  })
+})
+
+describe('every request', () => {
+  it('refuses changes sent from another site', async () => {
+    const browser = await signedIn()
+    const response = await browser.send('POST', '/auth/sign-out', undefined, {
+      Origin: 'https://elsewhere.example',
+      'Content-Type': 'application/x-www-form-urlencoded',
+    })
+    expect(response.status).toBe(403)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(response.headers.get('Referrer-Policy')).toBe('no-referrer')
+    expect((await me(browser)).organiser).not.toBeNull()
+  })
+
+  it('never lets a response be cached or leak its address', async () => {
+    const response = await new Browser().send('GET', '/auth/me')
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(response.headers.get('Referrer-Policy')).toBe('no-referrer')
+  })
+
+  it('answers an unknown address with 404', async () => {
+    expect((await new Browser().send('GET', '/nope')).status).toBe(404)
+  })
+})

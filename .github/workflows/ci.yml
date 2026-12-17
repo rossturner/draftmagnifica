@@ -1,0 +1,43 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check:migrations -- ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+      - run: npm run check:database
+      - run: npm run db:types && git diff --exit-code worker/db/types.ts
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    if: github.event_name == 'push' && vars.D1_DATABASE_ID != ''
+    needs: check
+    runs-on: ubuntu-latest
+    concurrency: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check:database -- "${{ vars.D1_DATABASE_ID }}"
+      - run: npx cf d1 migrations apply ${{ vars.D1_DATABASE_ID }}
+      - run: npx cf deploy

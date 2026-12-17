@@ -1,0 +1,44 @@
+{
+  "name": "draftmagnifica",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "build": "tsc -b && cf build",
+    "typecheck": "tsc -b",
+    "lint": "oxlint",
+    "test": "vitest run",
+    "db:types": "node scripts/gen-db-types.ts",
+    "db:migrate": "cf d1 migrations apply d1f0a7c2-3b5e-4c8d-9e21-7a6b4c3d2e1f --local",
+    "check:migrations": "node scripts/check-migrations.ts",
+    "check:database": "node scripts/check-database-id.ts"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.9.1",
+    "hono": "^5.0.3",
+    "kysely": "^0.29.10",
+    "kysely-d1": "^0.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0",
+    "@cloudflare/vitest-plugin": "^1.12.1",
+    "@cloudflare/workers-types": "^5.20261216.1",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "better-sqlite3": "^12.11.1",
+    "cf": "^1.1.0",
+    "kysely-codegen": "^0.20.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.175.0"
+  }
+}

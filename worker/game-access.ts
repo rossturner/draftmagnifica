@@ -1,0 +1,88 @@
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
+import { createMiddleware } from 'hono/factory'
+import { playerFromKey } from './auth/links.ts'
+import { type AppEnv, cookieOptions, type Ctx } from './context.ts'
+import { cachedCatalogue } from './db/catalogue.ts'
+import { loadGame, saveGame, StaleGame } from './db/games.ts'
+import type { Actor } from './draft/game.ts'
+import { type Catalogue, type Chance, type Game, GameError } from './draft/model.ts'
+
+const PLAYER_COOKIE_SECONDS = 400 * 24 * 60 * 60
+const ATTEMPTS = 2
+
+const playerCookie = (gameId: string) => `player_${gameId}`
+
+export const chance: Chance = {
+  int(below) {
+    const limit = Math.floor(2 ** 32 / below) * below
+    let value: number
+    do value = crypto.getRandomValues(new Uint32Array(1))[0]!
+    while (value >= limit)
+    return value % below
+  },
+  id: () => crypto.randomUUID(),
+}
+
+export function setPlayer(c: Ctx, gameId: string, key: string): void {
+  setCookie(c, playerCookie(gameId), key, { ...cookieOptions, maxAge: PLAYER_COOKIE_SECONDS })
+}
+
+function forgetPlayer(c: Ctx, gameId: string): void {
+  if (getCookie(c, playerCookie(gameId)) !== undefined) deleteCookie(c, playerCookie(gameId), cookieOptions)
+}
+
+export async function findGame(c: Ctx): Promise<Game> {
+  const gameId = c.req.param('gameId')!
+  const game = await loadGame(c.get('db'), gameId)
+  if (!game) {
+    forgetPlayer(c, gameId)
+    throw new GameError('not_found', "This game doesn't exist.")
+  }
+  return game
+}
+
+export async function actorIn(c: Ctx, game: Game): Promise<Actor> {
+  if (c.get('organiser')?.id === game.organiserId) {
+    return { organiser: true, playerId: game.players.find((p) => p.isOrganiser)?.id ?? null }
+  }
+  const key = getCookie(c, playerCookie(game.id))
+  const player = key ? await playerFromKey(c.env.LINK_SECRET, game, key) : null
+  if (!player) {
+    forgetPlayer(c, game.id)
+    throw new GameError('forbidden', 'Open your personal link to see this game.')
+  }
+  return { organiser: false, playerId: player.id }
+}
+
+export const access = (who: 'anyone' | 'manager') =>
+  createMiddleware<AppEnv>(async (c, next) => {
+    const game = await findGame(c)
+    const actor = await actorIn(c, game)
+    if (who === 'manager') requireManager(actor)
+    c.set('game', game)
+    c.set('actor', actor)
+    await next()
+  })
+
+export function requireManager(actor: Actor): void {
+  if (!actor.organiser) throw new GameError('forbidden', 'Only the organiser can do that.')
+}
+
+export async function changeGame(
+  c: Ctx,
+  change: (game: Game, actor: Actor, catalogue: Catalogue) => Game,
+): Promise<{ game: Game; actor: Actor; catalogue: Catalogue }> {
+  const db = c.get('db')
+  const catalogue = await cachedCatalogue(db)
+  for (let attempt = 1; ; attempt++) {
+    const before = (attempt === 1 && c.get('game')) || (await findGame(c))
+    const after = change(before, await actorIn(c, before), catalogue)
+    try {
+      await saveGame(db, c.env.DB, before, after)
+      return { game: after, actor: await actorIn(c, after), catalogue }
+    } catch (error) {
+      if (!(error instanceof StaleGame)) throw error
+      if (attempt === ATTEMPTS) throw new GameError('conflict', 'Someone else changed the game. Try again.')
+    }
+  }
+}
