@@ -144,6 +144,6 @@ export const gameRoutes = new Hono<AppEnv>()
   .put('/games/:gameId/players/:playerId/pick', anyone, body(schemas.pick), (c) => {
     const { factionId, colourIds } = c.req.valid('json')
     return change(c, (game, catalogue, actor) =>
-      submitPick(game, actor, c.req.param('playerId'), factionId ?? null, colourIds, catalogue, chance),
+      submitPick(game, actor, c.req.param('playerId'), factionId, colourIds, catalogue, chance),
     )
   })

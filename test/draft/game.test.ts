@@ -203,23 +203,13 @@ describe('organiser picks', () => {
   const dealt = (setsVisible: boolean) =>
     startDraft(newGame(3, { method: 'dealt_sets', setSize: 3, setsVisible }), catalogue, seeded())
 
-  it("picks at random from a player's hidden set", () => {
-    const game = dealt(false)
-    const a = game.players[0]!
-    for (const k of [0, 1, 2]) {
-      const chance = { ...seeded(), int: (below: number) => (below === 3 ? k : 0) }
-      const pick = submitPick(game, organiser, a.id, null, [], catalogue, chance).players[0]!.pick
-      expect(pick).toEqual({ factionId: a.dealt[k], byOrganiser: true })
-    }
-  })
-
-  it('answers the same whether or not a named faction is in a hidden set', () => {
+  it("refuses to pick for a player whose set is hidden, whatever faction is named", () => {
     const game = dealt(false)
     const [a, b] = game.players as [Game['players'][0], Game['players'][0]]
-    const refusal = { code: 'invalid', message: "Pick a faction from this player's set." }
-    expect(failure(() => submitPick(game, organiser, a.id, a.dealt[0]!, [], catalogue, seeded()))).toEqual(refusal)
-    expect(failure(() => submitPick(game, organiser, a.id, b.dealt[0]!, [], catalogue, seeded()))).toEqual(refusal)
-    expect(failure(() => submitPick(game, organiser, a.id, 'nonsense', [], catalogue, seeded()))).toEqual(refusal)
+    const refusal = { code: 'forbidden', message: "Sets are hidden. Open this player's link to pick for them." }
+    for (const factionId of [a.dealt[0]!, b.dealt[0]!, 'nonsense', null]) {
+      expect(failure(() => submitPick(game, organiser, a.id, factionId, [], catalogue, seeded()))).toEqual(refusal)
+    }
   })
 
   it('needs the organiser to name the faction when sets are visible', () => {

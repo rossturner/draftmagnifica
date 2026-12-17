@@ -219,8 +219,7 @@ export function submitPick(
   const player = submitter(game, actor, playerId, 'picking', (p) => p.pick)
   if (player.result) throw new GameError('conflict', 'This player already has a faction.')
   if (byOrganiser && !game.setsVisible) {
-    if (factionId) throw new GameError('invalid', "Pick a faction from this player's set.")
-    factionId = player.dealt[chance.int(player.dealt.length)]!
+    throw new GameError('forbidden', "Sets are hidden. Open this player's link to pick for them.")
   }
   if (!factionId) throw new GameError('invalid', 'Choose a faction.')
   if (!player.dealt.includes(factionId)) throw new GameError('invalid', "That faction isn't in this player's set.")

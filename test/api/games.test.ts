@@ -380,20 +380,18 @@ describe('secrecy over HTTP', () => {
     expect(JSON.stringify(ranking.players)).not.toMatch(/nomad|pink/)
   })
 
-  it('lets the organiser pick at random for a player with a hidden set, without revealing the set', async () => {
+  it("doesn't let the organiser pick for a player with a hidden set", async () => {
     const game = await setUp({ method: 'dealt_sets', setSize: 3, setsVisible: false, speakerMode: 'random' })
     const { organiser, path, players } = game
     await organiser.ok<GameView>('POST', `${path}/start`)
     const [a, b] = await Promise.all(players.map(async (p) => (await p.browser.ok<GameView>('GET', path)).me!.set))
-    const refusal = { error: "Pick a faction from this player's set." }
     for (const factionId of [a![0], b![0]]) {
       const named = await organiser.send('PUT', `${players[0]!.path}/pick`, { factionId, colourIds: [] })
-      expect(named.status).toBe(400)
-      expect(await named.json()).toEqual(refusal)
+      expect(named.status).toBe(403)
+      expect(await named.json()).toEqual({ error: "Sets are hidden. Open this player's link to pick for them." })
     }
-    const view = await organiser.ok<GameView>('PUT', `${players[0]!.path}/pick`, { colourIds: [] })
-    expect(view.players[0]).toMatchObject({ submitted: true, submittedByOrganiser: true, set: null, result: null })
-    expect(a).toContain((await players[0]!.browser.ok<GameView>('GET', path)).me!.pick)
+    const view = await organiser.ok<GameView>('GET', path)
+    expect(view.players[0]).toMatchObject({ submitted: false, set: null })
   })
 
   it('shows dealt sets but not picks until the game is ready when sets are visible', async () => {

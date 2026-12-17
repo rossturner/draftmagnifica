@@ -46,7 +46,7 @@ export const schemas = {
   key: z.object({ key: z.string().max(200) }),
   ban: z.object({ factionId: id.nullable() }),
   ranking: z.object({ factionIds: ids, colourIds: ids }),
-  pick: z.object({ factionId: id.nullish(), colourIds: ids }),
+  pick: z.object({ factionId: id, colourIds: ids }),
 }
 
 z.config({ customError: () => 'Invalid request.' })
