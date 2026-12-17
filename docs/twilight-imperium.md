@@ -194,6 +194,44 @@ DS factions don't use "The" in the DS reference. Some tools add it.
 | Official total without Keleres | 29 |
 | Total offered by this site (official without Keleres, plus DS and DS Plus) | 63 |
 
+### Colours
+
+Player pieces come in red, blue, yellow, purple, green and black in the base game. PoK adds orange and pink. TE's neutral units are grey.
+
+The order below is adapted from the `preferredColours` lists in AsyncTI4's faction data, which name many digital shades. Each shade was matched by hand to the nearest physical colour, so treat the order as a judgement, not a rule of the game. AsyncTI4 has no lists for Discordant Stars factions.
+
+| Faction | Colours, best first |
+|---|---|
+| The Arborec | green |
+| The Barony of Letnev | black, red |
+| The Clan of Saar | yellow, orange |
+| The Embers of Muaat | red, orange |
+| The Emirates of Hacan | yellow, orange |
+| The Federation of Sol | blue |
+| The Ghosts of Creuss | blue |
+| The L1Z1X Mindnet | black, red |
+| The Mentak Coalition | yellow, orange, black |
+| The Naalu Collective | green |
+| The Nekro Virus | red, black |
+| Sardakk N'orr | red, black |
+| The Universities of Jol-Nar | purple, blue |
+| The Winnu | purple, black |
+| The Xxcha Kingdom | green |
+| The Yin Brotherhood | purple, black |
+| The Yssaril Tribes | green |
+| The Argent Flight | orange |
+| The Empyrean | purple |
+| The Mahact Gene-Sorcerers | yellow, purple |
+| The Naaz-Rokha Alliance | green, purple |
+| The Nomad | blue, purple |
+| The Titans of Ul | pink |
+| The Vuil'raith Cabal | red, black |
+| Last Bastion | yellow, blue |
+| The Ral Nel Consortium | green, yellow |
+| The Crimson Rebellion | red |
+| The Deepwrought Scholarate | blue, purple |
+| The Firmament / The Obsidian | purple, blue, black |
+
 ## 4. Discordant Stars vs Discordant Stars Plus
 
 **What each contains.** Source: milty.shenanigans.be's `data/factions.json` and `app/TwilightImperium/Edition.php`.
