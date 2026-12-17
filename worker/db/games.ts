@@ -36,14 +36,14 @@ export async function loadGame(db: Db, id: string): Promise<Game | null> {
     title: game.title,
     plannedDate: game.planned_date,
     expansionIds: expansions.map((e) => e.expansion_id),
-    method: draft.method as Game['method'],
+    method: draft.method,
     setSize: draft.set_size,
     setsVisible: draft.sets_visible === null ? null : draft.sets_visible === 1,
-    seatMode: game.seat_mode as Game['seatMode'],
-    colourMode: game.colour_mode as Game['colourMode'],
-    speakerMode: game.speaker_mode as Game['speakerMode'],
+    seatMode: game.seat_mode,
+    colourMode: game.colour_mode,
+    speakerMode: game.speaker_mode,
     speakerPlayerId: game.speaker_player_id,
-    stage: game.stage as Game['stage'],
+    stage: game.stage,
     version: game.version,
     createdAt: game.created_at,
     removedPlayersBans: bans
@@ -152,7 +152,7 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
     if (old[table].length > 0) {
       queries.push(db.deleteFrom(table).where('player_id', 'in', changed.map((p) => p.id)))
     }
-    queries.push(...chunked<object>(rows[table]).map((chunk) => db.insertInto(table).values(chunk as never)))
+    queries.push(...insertPlayerRows(db, table, rows[table]))
   }
 
   const kept = new Set(after.removedPlayersBans.map((b) => b.id))
@@ -289,8 +289,22 @@ function playerRows(game: Game, players: Player[]): PlayerRows {
   }
 }
 
-function chunked<T extends object>(rows: T[]): T[][] {
+const playerTableInserts = (db: Db): { [T in PlayerTable]: (rows: PlayerRows[T]) => Compilable } => ({
+  ban: (rows) => db.insertInto('ban').values(rows),
+  ranking: (rows) => db.insertInto('ranking').values(rows),
+  preference: (rows) => db.insertInto('preference').values(rows),
+  colour_preference: (rows) => db.insertInto('colour_preference').values(rows),
+  dealt_faction: (rows) => db.insertInto('dealt_faction').values(rows),
+  assignment: (rows) => db.insertInto('assignment').values(rows),
+})
+
+function insertPlayerRows<T extends PlayerTable>(db: Db, table: T, rows: PlayerRows[T]): Compilable[] {
+  const insert: (rows: PlayerRows[T]) => Compilable = playerTableInserts(db)[table]
+  return chunked(rows).map((chunk) => insert(chunk))
+}
+
+function chunked<Rows extends object[]>(rows: Rows): Rows[] {
   if (rows.length === 0) return []
   const size = Math.floor(MAX_PARAMETERS / Object.keys(rows[0]!).length)
-  return Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, (i + 1) * size))
+  return Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, (i + 1) * size) as Rows)
 }

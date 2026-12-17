@@ -1,8 +1,10 @@
 import { beforeEach, expect, it } from 'vitest'
 import { runBatch } from '../../worker/db/client.ts'
+import type { Insertable } from 'kysely'
+import type { DB } from '../../worker/db/types.ts'
 import { db, env } from '../support.ts'
 
-const game = (id: string, organiserId: string) => ({
+const game = (id: string, organiserId: string): Insertable<DB['game']> => ({
   id,
   organiser_id: organiserId,
   title: 'Game',

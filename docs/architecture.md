@@ -41,7 +41,7 @@ Rule functions never mutate their input. They return the same `Player` object fo
 - `client.ts`: `createDb` (Kysely over D1) and `runBatch`, which runs compiled Kysely queries as one D1 batch, which is one transaction.
 - `catalogue.ts`: loads expansions, factions and colours. `cachedCatalogue` keeps them for the life of the Worker isolate, because they only change with a migration and a deploy.
 - `games.ts`: `loadGame`, `insertGame` and `saveGame`.
-- `types.ts`: generated from the migrations by `npm run db:types`. Never edit it by hand.
+- `types.ts`: generated from the migrations by `npm run db:types`. Never edit it by hand. A text column limited by `CHECK (column IN (...))` becomes a union of those values, so a wrong stage or method fails to compile. Keep such checks on the column's own line, in that form, for the generator to find them.
 
 `saveGame(before, after)` writes only what changed:
 

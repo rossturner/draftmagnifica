@@ -43,7 +43,7 @@ export interface DealtFaction {
 
 export interface Draft {
   game_id: string;
-  method: string;
+  method: 'ban_rank' | 'dealt_sets';
   set_size: number | null;
   sets_visible: number | null;
 }
@@ -68,15 +68,15 @@ export interface FactionColour {
 }
 
 export interface Game {
-  colour_mode: string;
+  colour_mode: 'faction' | 'players' | 'random';
   created_at: string;
   id: string;
   organiser_id: string;
   planned_date: string | null;
-  seat_mode: string;
-  speaker_mode: string;
+  seat_mode: 'manual' | 'random';
+  speaker_mode: 'organiser' | 'random' | 'draft' | 'table';
   speaker_player_id: string | null;
-  stage: string;
+  stage: 'setting_up' | 'banning' | 'ranking' | 'leftover' | 'picking' | 'ready';
   title: string;
   version: number;
 }
@@ -94,7 +94,7 @@ export interface Organiser {
 
 export interface OrganiserIdentity {
   organiser_id: string;
-  provider: string;
+  provider: 'google' | 'discord';
   provider_user_id: string;
 }
 
