@@ -1,5 +1,5 @@
 import type { Catalogue, ColourMode, Method, SeatMode, SpeakerMode } from '../../worker/draft/model.ts'
-import { MIN_PLAYERS, maxPlayers, maxSetSize } from '../../worker/draft/limits.ts'
+import { MAX_PLAYERS, MIN_PLAYERS, maxPlayers, maxSetSize } from '../../worker/draft/limits.ts'
 import type { GameView } from '../../worker/draft/view.ts'
 import { copy } from '../copy.ts'
 
@@ -82,7 +82,7 @@ export function check(values: FormValues, catalogue: Catalogue | undefined): For
   if (Object.keys(names).length > 0) errors.names = names
   const count = values.players.length
   if (count < MIN_PLAYERS) errors.players = e.tooFew
-  else if (count > 9) errors.players = e.tooMany
+  else if (count > MAX_PLAYERS) errors.players = e.tooMany
   else if (count > maxPlayers(values.expansionIds)) errors.players = count === 9 ? e.needsTe : e.needsPok
   if (values.method === 'dealt_sets' && catalogue) {
     const max = maxDealt(values, catalogue)

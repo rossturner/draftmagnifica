@@ -2,9 +2,11 @@ import { type Catalogue, GameError, type Settings } from './model.ts'
 
 export const MIN_PLAYERS = 3
 
+export const MAX_PLAYERS = 9
+
 export function maxPlayers(expansionIds: readonly string[]): number {
   if (!expansionIds.includes('pok')) return 6
-  return expansionIds.includes('te') ? 9 : 8
+  return expansionIds.includes('te') ? MAX_PLAYERS : 8
 }
 
 export function minimumRanking(playerCount: number): number {

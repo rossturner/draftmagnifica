@@ -25,6 +25,7 @@ import { Failed, LoadingCards } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
 import { useChange } from '../game/useChange.ts'
 import { keys, useCatalogue, useGame, useMe } from '../queries.ts'
+import { MAX_PLAYERS, maxPlayers } from '../../worker/draft/limits.ts'
 import { blank, check, type FormErrors, type FormValues, fromGame, maxDealt, newRow, playerName, toBody } from './gameForm.ts'
 
 const f = copy.form
@@ -99,6 +100,7 @@ function Form({
   save,
   notice = null,
   onConflict,
+  isNew = false,
 }: {
   heading: string
   initial: FormValues
@@ -107,6 +109,7 @@ function Form({
   save: (values: FormValues) => Promise<string>
   notice?: string | null
   onConflict?: (message: string) => void
+  isNew?: boolean
 }) {
   const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState<FormErrors>({})
@@ -158,7 +161,7 @@ function Form({
         {heading}
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
-        {f.intro}
+        {f.intro(isNew)}
       </Typography>
       <Section title={f.titleAndDate}>
         <TextField
@@ -203,7 +206,7 @@ function Form({
             ))}
         </FormGroup>
       </Section>
-      <Section title={f.players} help={f.playersHelp}>
+      <Section title={f.players} help={f.playersHelp(maxPlayers(values.expansionIds))}>
         <Stack spacing={1.5}>
           {values.players.map((player, index) => (
             <Stack key={player.key} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
@@ -230,8 +233,14 @@ function Form({
           ))}
         </Stack>
         {errors.players && <FormHelperText error>{errors.players}</FormHelperText>}
+        {values.players.length === MAX_PLAYERS && (
+          <Alert severity="warning" sx={{ mt: 1.5 }}>
+            {f.nine}
+          </Alert>
+        )}
         <Button
           sx={{ mt: 1.5 }}
+          disabled={values.players.length >= MAX_PLAYERS}
           onClick={() => {
             set({ players: [...values.players, newRow()] })
             setErrors((now) => ({ ...now, players: undefined }))
@@ -345,7 +354,7 @@ export function NewGame() {
           <LoadingCards />
         )
       ) : (
-        <Form heading={f.newTitle} initial={{ ...blank, players: [newRow(null, name), newRow(), newRow()] }} submitLabel={f.create} cancelTo="/games" save={save} />
+        <Form heading={f.newTitle} initial={{ ...blank, players: [newRow(null, name), newRow(), newRow()] }} submitLabel={f.create} cancelTo="/games" save={save} isNew />
       )}
     </Layout>
   )
