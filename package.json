@@ -10,7 +10,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "db:types": "node scripts/gen-db-types.ts",
-    "db:migrate": "cf d1 migrations apply d1f0a7c2-3b5e-4c8d-9e21-7a6b4c3d2e1f --local",
+    "db:migrate": "cf d1 migrations apply 968e968e-9711-46ea-bcaa-d1b94856d101 --local",
     "check:migrations": "node scripts/check-migrations.ts",
     "check:database": "node scripts/check-database-id.ts",
     "icons": "node scripts/fetch-faction-icons.ts"
