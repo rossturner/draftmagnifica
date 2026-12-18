@@ -2,8 +2,8 @@ import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { randomToken, sameText, sha256 } from '../auth/crypto.ts'
 import { authorizeUrl, fetchProfile, providers, type ProviderName } from '../auth/providers.ts'
-import { signIn, signOut } from '../auth/sessions.ts'
-import { type AppEnv, clearSession, cookieOptions, sessionToken, setSession } from '../context.ts'
+import { deleteOrganiser, signIn, signOut } from '../auth/sessions.ts'
+import { type AppEnv, clearSession, cookieOptions, requireOrganiser, sessionToken, setSession } from '../context.ts'
 
 const OAUTH_COOKIE = 'oauth'
 const OAUTH_SECONDS = 10 * 60
@@ -14,6 +14,11 @@ export const authRoutes = new Hono<AppEnv>()
   .get('/me', (c) => {
     const organiser = c.get('organiser')
     return c.json({ organiser: organiser && { displayName: organiser.displayName } }, 200)
+  })
+  .delete('/me', async (c) => {
+    await deleteOrganiser(c.get('db'), requireOrganiser(c).id)
+    clearSession(c)
+    return c.json({ ok: true }, 200)
   })
   .post('/sign-out', async (c) => {
     const token = clearSession(c)
@@ -42,5 +47,5 @@ export const authRoutes = new Hono<AppEnv>()
     const previous = sessionToken(c)
     if (previous) await signOut(c.get('db'), previous)
     setSession(c, await signIn(c.get('db'), c.env.DB, name, profile, new Date()))
-    return c.redirect('/dashboard')
+    return c.redirect('/games')
   })

@@ -21,8 +21,17 @@ import {
 export interface NewGame extends Settings {
   title: string
   plannedDate: string | null
+  note: string
   playerNames: string[]
   organiserSeat: number | null
+}
+
+export interface GameForm extends Settings {
+  title: string
+  plannedDate: string | null
+  note: string
+  players: { id: string | null; name: string }[]
+  organiserPlayerIndex: number | null
 }
 
 export interface Actor {
@@ -83,14 +92,50 @@ export function createGame(
   }
 }
 
-export function updateDetails(game: Game, details: { title: string; plannedDate: string | null }): Game {
+export function updateDetails(
+  game: Game,
+  details: { title: string; plannedDate: string | null; note: string },
+): Game {
   return { ...game, ...details }
+}
+
+export function updateGame(game: Game, form: GameForm, catalogue: Catalogue, chance: Chance): Game {
+  if (game.stage !== 'setting_up') throw new GameError('conflict', 'The draft has already started.')
+  const { players: entries, organiserPlayerIndex, title, plannedDate, note, ...settings } = form
+  const known = entries.flatMap((entry) => (entry.id === null ? [] : [entry.id]))
+  if (new Set(known).size !== known.length || known.some((id) => !game.players.some((p) => p.id === id))) {
+    throw new GameError('conflict', 'The players have changed.')
+  }
+  if (organiserPlayerIndex !== null && !entries[organiserPlayerIndex]) {
+    throw new GameError('invalid', 'The organiser must be one of the players.')
+  }
+  checkSettings(settings, entries.length, catalogue)
+  const players = entries.map((entry, i) => {
+    const [seat, isOrganiser] = [i + 1, organiserPlayerIndex === i]
+    const existing = game.players.find((p) => p.id === entry.id)
+    if (!existing) return { ...newPlayer(chance, entry.name, seat), isOrganiser }
+    const same = existing.name === entry.name && existing.seat === seat && existing.isOrganiser === isOrganiser
+    return same ? existing : { ...existing, name: entry.name, seat, isOrganiser }
+  })
+  return {
+    ...game,
+    ...settings,
+    title,
+    plannedDate,
+    note,
+    players,
+    speakerPlayerId: keptSpeaker(game, settings.speakerMode, players),
+  }
 }
 
 export function updateSettings(game: Game, settings: Settings, catalogue: Catalogue): Game {
   if (game.stage !== 'setting_up') throw new GameError('conflict', 'The draft has already started.')
   checkSettings(settings, game.players.length, catalogue)
-  return { ...game, ...settings, speakerPlayerId: settings.speakerMode === 'organiser' ? game.speakerPlayerId : null }
+  return { ...game, ...settings, speakerPlayerId: keptSpeaker(game, settings.speakerMode, game.players) }
+}
+
+function keptSpeaker(game: Game, speakerMode: Game['speakerMode'], players: readonly Player[]): string | null {
+  return speakerMode === 'organiser' && players.some((p) => p.id === game.speakerPlayerId) ? game.speakerPlayerId : null
 }
 
 export function setSeats(game: Game, playerIds: readonly string[]): Game {
@@ -108,7 +153,7 @@ export function setSeats(game: Game, playerIds: readonly string[]): Game {
 }
 
 export function setSpeaker(game: Game, playerId: string): Game {
-  if (game.speakerMode !== 'organiser') throw new GameError('conflict', "The organiser isn't choosing the speaker.")
+  if (game.speakerMode !== 'organiser') throw new GameError('conflict', 'The organiser does not choose the speaker in this game.')
   findPlayer(game, playerId)
   return { ...game, speakerPlayerId: playerId }
 }
@@ -171,7 +216,7 @@ export function submitBan(
 ): Game {
   const player = submitter(game, actor, playerId, 'banning', (p) => p.ban)
   if (factionId && !factionPool(game.expansionIds, catalogue).includes(factionId)) {
-    throw new GameError('invalid', "That faction isn't in this game.")
+    throw new GameError('invalid', 'That faction is not in this game.')
   }
   const ban = { id: player.ban?.id ?? chance.id(), factionId, byOrganiser: actor.playerId !== playerId }
   return advance(replace(game, { ...player, ban }), catalogue, chance)
@@ -207,11 +252,11 @@ export function submitPick(
   const byOrganiser = actor.playerId !== playerId
   if (game.stage === 'leftover') {
     const player = submitter(game, actor, playerId, 'leftover', () => null)
-    if (colourIds.length > 0) throw new GameError('invalid', "Colours can't be chosen at this point.")
-    if (leftoverTurn(game)?.id !== playerId) throw new GameError('conflict', "It isn't this player's turn to pick.")
+    if (colourIds.length > 0) throw new GameError('invalid', 'Colours cannot be chosen at this point.')
+    if (leftoverTurn(game)?.id !== playerId) throw new GameError('conflict', "It is not this player's turn to choose.")
     if (!factionId) throw new GameError('invalid', 'Choose a faction.')
     if (!leftoverFactions(game, catalogue).includes(factionId)) {
-      throw new GameError('conflict', "That faction isn't available.")
+      throw new GameError('conflict', 'That faction is not available.')
     }
     const result = { ...player.result!, factionId, byOrganiser }
     return advance(replace(game, { ...player, result }), catalogue, chance)
@@ -219,12 +264,12 @@ export function submitPick(
   const player = submitter(game, actor, playerId, 'picking', (p) => p.pick)
   if (player.result) throw new GameError('conflict', 'This player already has a faction.')
   if (byOrganiser && !game.setsVisible) {
-    throw new GameError('forbidden', "Sets are hidden. Open this player's link to pick for them.")
+    throw new GameError('forbidden', 'Hands are hidden. To choose for this player, open their link in a private window.')
   }
   if (!factionId) throw new GameError('invalid', 'Choose a faction.')
-  if (!player.dealt.includes(factionId)) throw new GameError('invalid', "That faction isn't in this player's set.")
+  if (!player.dealt.includes(factionId)) throw new GameError('invalid', "That faction is not in this player's hand.")
   if (colourIds.length > 0 && game.players.some((p) => p.result?.colourId)) {
-    throw new GameError('invalid', 'Colours have already been given out.')
+    throw new GameError('invalid', 'Colours have already been assigned.')
   }
   checkColours(game, colourIds, catalogue)
   return advance(replace(game, { ...player, pick: { factionId, byOrganiser }, colourIds }), catalogue, chance)
@@ -257,7 +302,7 @@ export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance
     if (game.method === 'dealt_sets' && game.setSize! > max) {
       throw new GameError(
         'invalid',
-        `With one more player, each can be dealt at most ${max} factions. Lower the set size first.`,
+        `With one more player, each player can be dealt at most ${max} factions. Deal fewer factions first.`,
       )
     }
     const added = { ...game, players: [...game.players, player] }
@@ -268,7 +313,7 @@ export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance
     const held = new Set(game.players.flatMap((p) => (p.result ? [p.result.factionId] : p.dealt)))
     const free = factionPool(game.expansionIds, catalogue).filter((id) => !held.has(id))
     if (free.length === 0) {
-      throw new GameError('conflict', 'Every faction has been dealt. Add this player once the others have picked.')
+      throw new GameError('conflict', 'Every faction has been dealt. Add this player once the others have chosen.')
     }
     player = { ...player, dealt: shuffle(free, chance).slice(0, game.setSize!) }
     stage = 'picking'
@@ -295,7 +340,7 @@ export function removePlayer(game: Game, playerId: string, catalogue: Catalogue,
   let speakerPlayerId = game.speakerPlayerId
   if (speakerPlayerId === playerId) {
     if (game.speakerMode === 'random') speakerPlayerId = players[chance.int(players.length)]!.id
-    else if (game.speakerMode === 'draft') speakerPlayerId = lastInDraw(players)
+    else if (game.speakerMode === 'draft') speakerPlayerId = lowestChoice(players)
     else speakerPlayerId = null
   }
   return advance({ ...game, players, removedPlayersBans, speakerPlayerId }, catalogue, chance)
@@ -330,7 +375,7 @@ function closeRanking(game: Game, catalogue: Catalogue, chance: Chance): Game {
     const { id: _, ...placement } = placements.find((r) => r.id === p.id)!
     return { ...p, result: { ...placement, colourId: null, byOrganiser: false } }
   })
-  const speakerPlayerId = game.speakerMode === 'draft' ? lastInDraw(players) : game.speakerPlayerId
+  const speakerPlayerId = game.speakerMode === 'draft' ? lowestChoice(players) : game.speakerPlayerId
   return advance({ ...game, players, speakerPlayerId, stage: 'leftover' }, catalogue, chance)
 }
 
@@ -367,9 +412,13 @@ function finish(game: Game, catalogue: Catalogue, chance: Chance): Game {
   return { ...game, players, stage: 'ready' }
 }
 
-function lastInDraw(players: readonly Player[]): string | null {
+function lowestChoice(players: readonly Player[]): string | null {
   const drawn = players.filter((p) => p.result?.drawPosition)
-  return drawn.sort((a, b) => b.result!.drawPosition! - a.result!.drawPosition!)[0]?.id ?? null
+  const depth = (p: Player) => p.result!.rankReceived ?? Number.MAX_SAFE_INTEGER
+  const [lowest] = drawn.sort(
+    (a, b) => depth(b) - depth(a) || b.result!.drawPosition! - a.result!.drawPosition!,
+  )
+  return lowest?.id ?? null
 }
 
 export function findPlayer(game: Game, playerId: string): Player {
@@ -402,18 +451,18 @@ function submitter(
 
 function checkOrganiserSeat(game: Game, playerId: string, asOrganiser: boolean): void {
   if (asOrganiser && game.players.some((p) => p.isOrganiser && p.id !== playerId)) {
-    throw new GameError('invalid', "You're already one of the players.")
+    throw new GameError('invalid', 'You are already one of the players.')
   }
 }
 
 function checkList(ids: readonly string[], allowed: readonly string[], noun: string): void {
   if (new Set(ids).size !== ids.length) throw new GameError('invalid', `Rank each ${noun} only once.`)
-  if (ids.some((id) => !allowed.includes(id))) throw new GameError('invalid', `That ${noun} isn't available.`)
+  if (ids.some((id) => !allowed.includes(id))) throw new GameError('invalid', `That ${noun} is not available.`)
 }
 
 function checkColours(game: Game, colourIds: readonly string[], catalogue: Catalogue): void {
   if (game.colourMode !== 'players' && colourIds.length > 0) {
-    throw new GameError('invalid', "Players aren't choosing colours in this game.")
+    throw new GameError('invalid', 'Players do not choose colours in this game.')
   }
   checkList(colourIds, availableColours(game.expansionIds, game.players.length, catalogue), 'colour')
 }

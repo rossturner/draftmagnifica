@@ -28,8 +28,8 @@ describe('limits', () => {
   })
 
   it('rejects the base game and unknown ids as expansions', () => {
-    expect(() => checkSettings({ ...settings, expansionIds: ['base'] }, 4, catalogue)).toThrow('Unknown expansion.')
-    expect(() => checkSettings({ ...settings, expansionIds: ['codex'] }, 4, catalogue)).toThrow('Unknown expansion.')
+    expect(() => checkSettings({ ...settings, expansionIds: ['base'] }, 4, catalogue)).toThrow('That expansion is not available.')
+    expect(() => checkSettings({ ...settings, expansionIds: ['codex'] }, 4, catalogue)).toThrow('That expansion is not available.')
   })
 
   it('limits set size by factions and players', () => {
@@ -40,9 +40,17 @@ describe('limits', () => {
     expect(() => checkSettings({ ...dealt, setSize: 1 }, 6, catalogue)).toThrow('dealt 2 to 2')
   })
 
-  it("doesn't let dealt sets choose the speaker by draft", () => {
+  it('does not let the speaker be chosen by draft when players choose from a hand', () => {
     const dealt = { ...settings, method: 'dealt_sets' as const, setSize: 2, setsVisible: true }
-    expect(() => checkSettings({ ...dealt, speakerMode: 'draft' }, 4, catalogue)).toThrow(/no draw/)
+    expect(() => checkSettings({ ...dealt, speakerMode: 'draft' }, 4, catalogue)).toThrow(
+      'The "Choose from a hand" method has no ranking, so the speaker cannot be the player who got their lowest choice.',
+    )
+  })
+
+  it('names the method the page labels when hand settings are used with another method', () => {
+    expect(() => checkSettings({ ...settings, setSize: 3 }, 4, catalogue)).toThrow(
+      'The number of factions dealt and whether hands are visible apply only to the "Choose from a hand" method.',
+    )
   })
 
   it('asks for 3 factions with 3 players and 4 with more', () => {

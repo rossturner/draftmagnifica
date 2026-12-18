@@ -23,11 +23,11 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [ ] An organiser signs in with Google or Discord. The site never asks for an email address. *(API built)*
 - [ ] An organiser can have up to 50 games at a time. The site does not mention the limit until an organiser reaches it. *(API built)*
 - [ ] An organiser can delete any of their games. *(API built)*
-- [ ] An organiser can delete their account. This deletes every game they have created, including games not yet played and games under way, so they must type a confirmation first.
+- [ ] An organiser can delete their account. This deletes every game they have created, including games not yet played and games under way, so they must type a confirmation first. *(API built)*
 
 **Players.**
 - [ ] Players have no accounts. The organiser sends each player a personal link, and the player's browser remembers it. *(API built)*
-- [ ] If a browser that remembers one player opens another player's link for the same game, it switches to the new player and says so.
+- [ ] If a browser that remembers one player opens another player's link for the same game, it switches to the new player and says so. *(API built)*
 - [ ] The organiser can copy a player's link again at any time, or reset it, which cancels the old link. *(API built)*
 - [ ] The organiser may also be a player in the game. *(API built)*
 
@@ -41,7 +41,7 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 
 - [ ] Title. *(API built)*
 - [ ] Date: an exact date, a month, or not decided. *(API built)*
-- [ ] Note for players, shown at the top of the game page with no author's name. The form tells the organiser it usually says where the game is and when it starts.
+- [ ] Note for players, shown at the top of the game page with no author's name. The form tells the organiser it usually says where the game is and when it starts. *(API built)*
 - [ ] Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars. They decide which factions are available and how many players the game can have. *(API built)*
 - [ ] Players: 3 to 6 with any expansions, 7 or 8 with Prophecy of Kings, 9 with Prophecy of Kings and Thunder's Edge under house rules. Player numbers on the form are not the order around the table. *(API built)*
 - [ ] How factions are decided, how the map is made, and how seats, the speaker and colours are decided. Each is described below.
@@ -81,7 +81,7 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [ ] Set by the organiser. *(API built)*
 
 **Speaker.** One of:
-- [ ] The player who got their lowest choice of faction, with a tie settled at random. Only with ban and rank. *(The backend currently gives it to the player last in the random order.)*
+- [ ] The player who got their lowest choice of faction, with a tie going to the player latest in the random draw. Only with ban and rank. *(API built)*
 - [ ] Chosen at random. *(API built)*
 - [ ] Chosen by the organiser. *(API built)*
 - [ ] Decided at the table on game day. *(API built)*

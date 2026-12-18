@@ -17,6 +17,7 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
     id: game.id,
     title: game.title,
     plannedDate: game.plannedDate,
+    note: game.note,
     expansionIds: game.expansionIds,
     method,
     setSize: game.setSize,

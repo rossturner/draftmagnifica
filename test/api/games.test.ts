@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
+import type { listGames } from '../../worker/db/games.ts'
 import type { GameView } from '../../worker/draft/view.ts'
 import { env } from '../support.ts'
 import { Browser, signedIn } from './browser.ts'
@@ -83,7 +84,7 @@ describe('a whole game', () => {
     const { links } = await organiser.ok<{ links: { playerId: string; url: string }[] }>('GET', `${path}/links`)
     const key = new URL(links.find((l) => l.playerId === a!.id)!.url).searchParams.get('key')
     const standIn = new Browser()
-    expect(await standIn.ok('POST', `${path}/enter`, { key })).toEqual({ playerName: 'Dee', asOrganiser: false })
+    expect(await standIn.ok('POST', `${path}/enter`, { key })).toEqual({ playerName: 'Dee', asOrganiser: false, switched: false })
     expect((await standIn.ok<GameView>('GET', path)).me!.ranking).toEqual(rank(0).factionIds)
   })
 
@@ -145,7 +146,7 @@ describe('access', () => {
   it("keeps the organiser as themselves when they open a player's link", async () => {
     const { organiser, path, players } = await setUp({ organiserSeat: 1 })
     const reply = await organiser.ok('POST', `${path}/enter`, { key: players[1]!.key })
-    expect(reply).toEqual({ playerName: 'Ben', asOrganiser: true })
+    expect(reply).toEqual({ playerName: 'Ben', asOrganiser: true, switched: false })
     const view = await organiser.ok<GameView>('GET', path)
     expect(view.me!.playerId).toBe(players[0]!.id)
     expect([...organiser.cookies.keys()]).toEqual(['session'])
@@ -164,24 +165,242 @@ describe('access', () => {
   })
 })
 
+describe('saving the whole form', () => {
+  const formOf = (view: GameView) => ({
+    title: view.title,
+    plannedDate: view.plannedDate,
+    note: view.note,
+    ...settingsOf(newGame),
+    players: view.players.map((p) => ({ id: p.id as string | null, name: p.name })),
+    organiserPlayerIndex: null as number | null,
+  })
+
+  it("changes the game in one request and leaves the remaining players' links working", async () => {
+    const { organiser, id, path, players } = await setUp()
+    const [a, b, c] = players
+    const form = formOf(await organiser.ok<GameView>('GET', path))
+    const changed = {
+      ...form,
+      title: 'Saturday game',
+      note: 'Doors at 10.',
+      players: [form.players[0]!, { id: c!.id, name: 'Cyrus' }, { id: null, name: 'Dorothy' }],
+    }
+    const view = await organiser.ok<GameView>('PUT', path, changed)
+    expect(view).toMatchObject({ title: 'Saturday game', note: 'Doors at 10.', stage: 'setting_up' })
+    expect(view.players.map((p) => p.name)).toEqual(['Ana', 'Cyrus', 'Dorothy'])
+    expect((await a!.browser.send('GET', path)).status).toBe(200)
+    expect((await c!.browser.ok<GameView>('GET', path)).me!.playerId).toBe(c!.id)
+    expect((await b!.browser.send('GET', path)).status).toBe(403)
+    const { links } = await organiser.ok<{ links: { playerId: string }[] }>('GET', `/games/${id}/links`)
+    expect(links).toHaveLength(3)
+    expect((await organiser.ok<GameView>('GET', path)).players.map((p) => p.name)).toEqual(['Ana', 'Cyrus', 'Dorothy'])
+  })
+
+  it('changes nothing when any part of the form is refused', async () => {
+    const { organiser, path } = await setUp()
+    const form = formOf(await organiser.ok<GameView>('GET', path))
+    const refused = await organiser.send('PUT', path, { ...form, title: 'Changed', players: form.players.slice(0, 2) })
+    expect(refused.status).toBe(400)
+    const view = await organiser.ok<GameView>('GET', path)
+    expect(view.title).toBe('Friday game')
+    expect(view.players).toHaveLength(3)
+  })
+
+  it('names the players field when a name in the list is wrong', async () => {
+    const { organiser, path } = await setUp()
+    const form = formOf(await organiser.ok<GameView>('GET', path))
+    const players = [form.players[0]!, { id: form.players[1]!.id, name: ' ' }, form.players[2]!]
+    const refused = await organiser.send('PUT', path, { ...form, players })
+    expect(refused.status).toBe(400)
+    expect(await refused.json()).toEqual({ error: 'Enter a name.', field: 'players' })
+  })
+
+  it('is for the organiser, before the draft starts', async () => {
+    const { organiser, path, players } = await setUp()
+    const form = formOf(await organiser.ok<GameView>('GET', path))
+    expect((await players[0]!.browser.send('PUT', path, form)).status).toBe(403)
+    await organiser.ok('POST', `${path}/start`)
+    expect((await organiser.send('PUT', path, form)).status).toBe(409)
+  })
+})
+
+describe('the list of games', () => {
+  type Listed = { id: string; stage: string; playerCount: number; doneCount: number }
+  const listed = async (organiser: Browser, id: string) => {
+    const { games } = await organiser.ok<{ games: Listed[] }>('GET', '/games')
+    const { stage, playerCount, doneCount } = games.find((g) => g.id === id)!
+    return { stage, playerCount, doneCount }
+  }
+
+  it('counts the players who have finished each step of ban and rank', async () => {
+    const { organiser, id, path, players } = await setUp()
+    expect(await listed(organiser, id)).toEqual({ stage: 'setting_up', playerCount: 3, doneCount: 3 })
+    await organiser.ok('POST', `${path}/start`)
+    expect(await listed(organiser, id)).toEqual({ stage: 'banning', playerCount: 3, doneCount: 0 })
+    await players[0]!.browser.ok('PUT', `${players[0]!.path}/ban`, { factionId: null })
+    expect(await listed(organiser, id)).toEqual({ stage: 'banning', playerCount: 3, doneCount: 1 })
+    for (const p of players.slice(1)) await p.browser.ok('PUT', `${p.path}/ban`, { factionId: 'winnu' })
+    expect(await listed(organiser, id)).toEqual({ stage: 'ranking', playerCount: 3, doneCount: 0 })
+    const list = { factionIds: ['arborec', 'nomad', 'empyrean'], colourIds: [] }
+    for (const p of players.slice(0, 2)) await p.browser.ok('PUT', `${p.path}/ranking`, list)
+    expect(await listed(organiser, id)).toEqual({ stage: 'ranking', playerCount: 3, doneCount: 2 })
+    await players[2]!.browser.ok('PUT', `${players[2]!.path}/ranking`, list)
+    expect(await listed(organiser, id)).toEqual({ stage: 'ready', playerCount: 3, doneCount: 3 })
+  })
+
+  it('counts the players who hold a faction while one chooses from what is left', async () => {
+    const { organiser, id, path, players } = await setUp({ playerNames: ['Hannah', 'Marcus', 'Priya', 'Rachel', 'Thomas'] })
+    await organiser.ok('POST', `${path}/start`)
+    for (const p of players) await p.browser.ok('PUT', `${p.path}/ban`, { factionId: null })
+    const list = { factionIds: ['arborec', 'nomad', 'empyrean', 'winnu'], colourIds: [] }
+    for (const p of players) await p.browser.ok('PUT', `${p.path}/ranking`, list)
+    expect(await listed(organiser, id)).toEqual({ stage: 'leftover', playerCount: 5, doneCount: 4 })
+  })
+
+  it('counts the players who have chosen from their hand', async () => {
+    const hand = { method: 'dealt_sets', setSize: 3, setsVisible: true, speakerMode: 'random' }
+    const { organiser, id, path, players } = await setUp(hand)
+    const started = await organiser.ok<GameView>('POST', `${path}/start`)
+    expect(await listed(organiser, id)).toEqual({ stage: 'picking', playerCount: 3, doneCount: 0 })
+    const first = started.players.find((p) => p.id === players[0]!.id)!
+    await players[0]!.browser.ok('PUT', `${players[0]!.path}/pick`, { factionId: first.set![0], colourIds: [] })
+    expect(await listed(organiser, id)).toEqual({ stage: 'picking', playerCount: 3, doneCount: 1 })
+  })
+
+  it('types both counts as plain numbers', () => {
+    type Row = Awaited<ReturnType<typeof listGames>>[number]
+    expectTypeOf<Row['playerCount']>().toEqualTypeOf<number>()
+    expectTypeOf<Row['doneCount']>().toEqualTypeOf<number>()
+  })
+
+  it('does not count bans kept from removed players while banning', async () => {
+    const { organiser, id, path, players } = await setUp()
+    await organiser.ok('POST', `${path}/start`)
+    await players[0]!.browser.ok('PUT', `${players[0]!.path}/ban`, { factionId: 'winnu' })
+    await env.DB.prepare('INSERT INTO ban (id, game_id, player_id, faction_id, by_organiser) VALUES (?, ?, NULL, ?, 0)')
+      .bind('kept-ban', id, 'arborec')
+      .run()
+    expect(await listed(organiser, id)).toEqual({ stage: 'banning', playerCount: 3, doneCount: 1 })
+  })
+
+  it('reads every game in one query', async () => {
+    const { organiser } = await setUp()
+    await organiser.ok('POST', '/games', { ...newGame, title: 'Second game' })
+    const prepare = vi.spyOn(env.DB, 'prepare')
+    try {
+      const { games } = await organiser.ok<{ games: { title: string }[] }>('GET', '/games')
+      expect(games.map((g) => g.title).sort()).toEqual(['Friday game', 'Second game'])
+      expect(prepare.mock.calls).toHaveLength(2)
+    } finally {
+      prepare.mockRestore()
+    }
+  })
+})
+
+describe('the note for players', () => {
+  it('is kept with a new game and can be changed at any stage', async () => {
+    const { organiser, path, players } = await setUp({ note: '  Doors at 10.  ' })
+    expect((await players[0]!.browser.ok<GameView>('GET', path)).note).toBe('Doors at 10.')
+    const early = { title: 'Friday game', plannedDate: null, note: 'Doors at 11.' }
+    expect((await organiser.ok<GameView>('PUT', `${path}/details`, early)).note).toBe('Doors at 11.')
+    await organiser.ok<GameView>('POST', `${path}/start`)
+    const changed = { title: 'Friday game', plannedDate: null, note: 'Moved to Saturday.' }
+    expect((await organiser.ok<GameView>('PUT', `${path}/details`, changed)).note).toBe('Moved to Saturday.')
+    expect((await players[0]!.browser.ok<GameView>('GET', path)).note).toBe('Moved to Saturday.')
+  })
+
+  it('keeps line breaks and drops space around the note', async () => {
+    const { organiser, path } = await setUp({ note: '\n  Doors at 10.\nBring snacks.  \n' })
+    expect((await organiser.ok<GameView>('GET', path)).note).toBe('Doors at 10.\nBring snacks.')
+  })
+
+  it('is empty when a game is created without one', async () => {
+    const { organiser, path } = await setUp()
+    expect((await organiser.ok<GameView>('GET', path)).note).toBe('')
+  })
+
+  it('is required when the details are changed, so leaving it out keeps the old one', async () => {
+    const { organiser, path } = await setUp({ note: 'Doors at 10.' })
+    const refused = await organiser.send('PUT', `${path}/details`, { title: 'T', plannedDate: null })
+    expect(refused.status).toBe(400)
+    expect((await organiser.ok<GameView>('GET', path)).note).toBe('Doors at 10.')
+  })
+
+  it('is accepted at 1,000 characters even when padded with spaces', async () => {
+    const { organiser, path } = await setUp()
+    const note = `  ${'x'.repeat(1000)}  `
+    const saved = await organiser.ok<GameView>('PUT', `${path}/details`, { title: 'T', plannedDate: null, note })
+    expect(saved.note).toHaveLength(1000)
+  })
+
+  it('is refused over 1,000 characters', async () => {
+    const { organiser, path } = await setUp()
+    const refused = await organiser.send('PUT', `${path}/details`, { title: 'T', plannedDate: null, note: 'x'.repeat(1001) })
+    expect(refused.status).toBe(400)
+    expect(await refused.json()).toMatchObject({ error: 'A note can be at most 1,000 characters.' })
+  })
+})
+
 describe('input', () => {
   it.each([
-    [{ title: '  ' }, 'Enter a title.'],
-    [{ plannedDate: '2027-02-30' }, 'Enter a date or a month.'],
-    [{ plannedDate: '2027-13' }, 'Enter a date or a month.'],
-    [{ playerNames: ['Ana', 'Ben'] }, 'A game needs at least 3 players.'],
-    [{ expansionIds: ['ds'] }, 'Discordant Stars needs Prophecy of Kings.'],
+    [{ plannedDate: '2027-02-30' }, { error: 'Enter a date or a month.', field: 'plannedDate' }],
+    [{ plannedDate: '2027-13' }, { error: 'Enter a date or a month.', field: 'plannedDate' }],
+    [{ playerNames: ['Ana', 'Ben'] }, { error: 'A game needs at least 3 players.' }],
+    [{ expansionIds: ['ds'] }, { error: 'Discordant Stars needs Prophecy of Kings.' }],
     [
-      { expansionIds: [], playerNames: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] },
-      'These expansions allow up to 6 players. Add Prophecy of Kings for 7 or 8.',
+      { expansionIds: [], playerNames: ['Hannah', 'Marcus', 'Priya', 'Rachel', 'Thomas', 'Georgia', 'Walter'] },
+      { error: 'These expansions allow up to 6 players. Add Prophecy of Kings for 7 or 8.' },
     ],
-    [{ expansionIds: ['pok', 'pok'] }, 'Choose each expansion once.'],
-    [{ method: 'draft' }, 'Invalid request.'],
-    [{ organiserSeat: 4 }, "The organiser's seat must be one of the players."],
-  ])('explains what is wrong with %j', async (changes, error) => {
+    [{ organiserSeat: 4 }, { error: "The organiser's seat must be one of the players." }],
+  ])('explains what is wrong with %j', async (changes, body) => {
     const response = await (await signedIn()).send('POST', '/games', { ...newGame, ...changes })
     expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ error })
+    expect(await response.json()).toEqual(body)
+  })
+
+  it.each([
+    [{ title: '  ' }, 'title', 'Enter a title.'],
+    [{ title: 'x'.repeat(101) }, 'title', 'A title can be at most 100 characters.'],
+    [{ plannedDate: 'soon' }, 'plannedDate', 'Enter a date or a month.'],
+    [{ note: 'x'.repeat(1001) }, 'note', 'A note can be at most 1,000 characters.'],
+    [{ playerNames: ['Ana', ' ', 'Cyrus'] }, 'playerNames', 'Enter a name.'],
+    [{ playerNames: ['Ana', 'x'.repeat(41), 'Cyrus'] }, 'playerNames', 'A name can be at most 40 characters.'],
+    [{ playerNames: Array.from({ length: 10 }, (_, i) => `P${i}`) }, 'playerNames', 'A game can have at most 9 players.'],
+    [{ expansionIds: ['pok', 'pok'] }, 'expansionIds', 'Choose each expansion once.'],
+    [{ method: 'draft' }, 'method', 'The page sent something the site cannot accept. Reload the page and try again.'],
+  ])('names the field that %j gets wrong', async (changes, field, error) => {
+    const response = await (await signedIn()).send('POST', '/games', { ...newGame, ...changes })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error, field })
+  })
+
+  it("names no field when the game's rules refuse a change", async () => {
+    const response = await (await signedIn()).send('POST', '/games', { ...newGame, playerNames: ['Ana', 'Ben'] })
+    expect(await response.json()).toEqual({ error: 'A game needs at least 3 players.' })
+  })
+
+  it('uses no contractions in what it tells people', async () => {
+    const { organiser, id, path, players } = await setUp()
+    const said = [
+      await (await new Browser().send('GET', path)).json<{ error: string }>(),
+      await (await new Browser().send('GET', '/games/none')).json<{ error: string }>(),
+      await (await new Browser().send('POST', `/games/${id}/enter`, { key: 'wrong' })).json<{ error: string }>(),
+      await (await organiser.send('PUT', `${path}/speaker`, { playerId: players[0]!.id })).json<{ error: string }>(),
+    ].map((body) => body.error)
+    expect(said).toEqual([
+      'Open your personal link to see this game.',
+      'This game does not exist.',
+      'This link no longer works. Ask the organiser for a new one.',
+      'The organiser does not choose the speaker in this game.',
+    ])
+  })
+
+  it('explains an unknown address', async () => {
+    const response = await (await signedIn()).send('GET', '/nowhere')
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({
+      error: 'The page asked for something the site does not have. Reload the page and try again.',
+    })
   })
 
   it('answers broken JSON with 400', async () => {
@@ -227,6 +446,35 @@ describe('player cookies', () => {
   })
 })
 
+describe("opening another player's link", () => {
+  type Entered = { playerName: string; asOrganiser: boolean; switched: boolean }
+
+  it('says when the browser has switched from one player to another', async () => {
+    const { id, path, players } = await setUp()
+    const [a, b] = players
+    const browser = new Browser()
+    const enter = (key: string) => browser.ok<Entered>('POST', `/games/${id}/enter`, { key })
+    expect(await enter(a!.key)).toEqual({ playerName: 'Ana', asOrganiser: false, switched: false })
+    expect(await enter(a!.key)).toEqual({ playerName: 'Ana', asOrganiser: false, switched: false })
+    expect(await enter(b!.key)).toEqual({ playerName: 'Ben', asOrganiser: false, switched: true })
+    expect((await browser.ok<GameView>('GET', path)).me!.playerId).toBe(b!.id)
+  })
+
+  it('does not count a link that had stopped working as a switch', async () => {
+    const { organiser, id, players } = await setUp()
+    const [a, b] = players
+    await organiser.ok('POST', `${a!.path}/reset-link`)
+    const entered = await a!.browser.ok<Entered>('POST', `/games/${id}/enter`, { key: b!.key })
+    expect(entered.switched).toBe(false)
+  })
+
+  it('never switches the organiser', async () => {
+    const { organiser, id, players } = await setUp()
+    const entered = await organiser.ok<Entered>('POST', `/games/${id}/enter`, { key: players[0]!.key })
+    expect(entered).toEqual({ playerName: 'Ana', asOrganiser: true, switched: false })
+  })
+})
+
 describe('the organiser playing', () => {
   it('lets the organiser join a game they created without a seat', async () => {
     const { organiser, path } = await setUp()
@@ -250,7 +498,7 @@ describe('catalogue', () => {
     const prepare = vi.spyOn(env.DB, 'prepare')
     try {
       await organiser.ok('GET', path)
-      await organiser.ok('PUT', `${path}/details`, { title: 'Again', plannedDate: null })
+      await organiser.ok('PUT', `${path}/details`, { title: 'Again', plannedDate: null, note: '' })
       const reference = /from "(expansion|faction|colour|faction_colour)"/
       expect(prepare.mock.calls.map(([query]) => query).filter((query) => reference.test(query))).toEqual([])
     } finally {
@@ -283,7 +531,7 @@ describe('secrecy over HTTP', () => {
   }
 
   it('hides bans while banning and rankings until the game is ready, for the organiser and other players', async () => {
-    const game = await setUp({ playerNames: ['A', 'B', 'C', 'D', 'E'], colourMode: 'players' })
+    const game = await setUp({ playerNames: ['Hannah', 'Marcus', 'Priya', 'Rachel', 'Thomas'], colourMode: 'players' })
     const { organiser, path, players } = game
     await organiser.ok<GameView>('POST', `${path}/start`)
     const colours = (await organiser.ok<GameView>('GET', path)).colourIds
@@ -380,7 +628,7 @@ describe('secrecy over HTTP', () => {
     expect(JSON.stringify(ranking.players)).not.toMatch(/nomad|pink/)
   })
 
-  it("doesn't let the organiser pick for a player with a hidden set", async () => {
+  it('does not let the organiser choose for a player with a hidden hand', async () => {
     const game = await setUp({ method: 'dealt_sets', setSize: 3, setsVisible: false, speakerMode: 'random' })
     const { organiser, path, players } = game
     await organiser.ok<GameView>('POST', `${path}/start`)
@@ -388,7 +636,7 @@ describe('secrecy over HTTP', () => {
     for (const factionId of [a![0], b![0]]) {
       const named = await organiser.send('PUT', `${players[0]!.path}/pick`, { factionId, colourIds: [] })
       expect(named.status).toBe(403)
-      expect(await named.json()).toEqual({ error: "Sets are hidden. Open this player's link to pick for them." })
+      expect(await named.json()).toEqual({ error: 'Hands are hidden. To choose for this player, open their link in a private window.' })
     }
     const view = await organiser.ok<GameView>('GET', path)
     expect(view.players[0]).toMatchObject({ submitted: false, set: null })

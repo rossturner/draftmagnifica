@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { organiserFromToken, SESSION_SECONDS, signIn } from '../../worker/auth/sessions.ts'
 import { db, env } from '../support.ts'
 import { Browser, origin, signedIn } from './browser.ts'
+import { setUp } from './game-setup.ts'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -29,7 +30,7 @@ describe('organiser sign-in', () => {
     expect(url.searchParams.get('redirect_uri')).toBe(`${origin}/api/auth/${provider}/callback`)
     const fetched = replyWith(profile)
     const response = await browser.send('GET', `/auth/${provider}/callback?code=c&state=${url.searchParams.get('state')}`)
-    expect(response.headers.get('Location')).toBe('/dashboard')
+    expect(response.headers.get('Location')).toBe('/games')
     const sent = fetched.mock.calls[0]![1]!.body as URLSearchParams
     expect(sent.get('code_verifier')).toBeTruthy()
     expect((await me(browser)).organiser).toEqual({ displayName: 'Olive' })
@@ -119,7 +120,7 @@ describe('organiser sign-in', () => {
     const url = await start(browser, 'discord')
     replyWith({ id: 'replay', username: 'olive' })
     const path = `/auth/discord/callback?code=c&state=${url.searchParams.get('state')}`
-    expect((await browser.send('GET', path)).headers.get('Location')).toBe('/dashboard')
+    expect((await browser.send('GET', path)).headers.get('Location')).toBe('/games')
     expect((await browser.send('GET', path)).headers.get('Location')).toBe('/?sign-in=failed')
   })
 
@@ -167,6 +168,52 @@ describe('organiser sign-in', () => {
     const token = await signIn(db, env.DB, 'discord', { id: 'hash', name: 'Olive' }, new Date())
     const rows = await db.selectFrom('organiser_session').select('token_hash').execute()
     expect(rows.map((r) => r.token_hash)).not.toContain(token)
+  })
+})
+
+describe('deleting an account', () => {
+  const count = async (table: 'organiser' | 'organiser_identity' | 'organiser_session' | 'game' | 'player') => {
+    const row = await db.selectFrom(table).select((eb) => eb.fn.countAll<number>().as('n')).executeTakeFirstOrThrow()
+    return row.n
+  }
+
+  it('deletes the organiser, their sessions and every game they created', async () => {
+    const mine = await setUp()
+    const theirs = await setUp()
+    const before = {
+      organisers: await count('organiser'),
+      identities: await count('organiser_identity'),
+      sessions: await count('organiser_session'),
+      games: await count('game'),
+      players: await count('player'),
+    }
+    expect(await mine.organiser.ok('DELETE', '/auth/me')).toEqual({ ok: true })
+    expect(mine.organiser.cookies.has('session')).toBe(false)
+    expect((await mine.players[0]!.browser.send('GET', mine.path)).status).toBe(404)
+    expect(await count('organiser')).toBe(before.organisers - 1)
+    expect(await count('organiser_identity')).toBe(before.identities - 1)
+    expect(await count('organiser_session')).toBe(before.sessions - 1)
+    expect(await count('game')).toBe(before.games - 1)
+    expect(await count('player')).toBe(before.players - 3)
+    expect((await theirs.organiser.send('GET', theirs.path)).status).toBe(200)
+  })
+
+  it('ends the sessions the organiser has in other browsers', async () => {
+    const [here, there] = [await signedIn('same-account'), await signedIn('same-account')]
+    await here.ok('DELETE', '/auth/me')
+    expect((await me(there)).organiser).toBeNull()
+    expect((await there.send('POST', '/games', {})).status).toBe(403)
+  })
+
+  it('lets the same account sign in afresh afterwards, with no games', async () => {
+    const first = await signedIn('returning')
+    await first.ok('DELETE', '/auth/me')
+    const again = await signedIn('returning')
+    expect(await again.ok('GET', '/games')).toEqual({ games: [] })
+  })
+
+  it('needs a signed-in organiser', async () => {
+    expect((await new Browser().send('DELETE', '/auth/me')).status).toBe(403)
   })
 })
 

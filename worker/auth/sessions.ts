@@ -70,3 +70,7 @@ export async function organiserFromToken(db: Db, token: string, now: Date): Prom
 export async function signOut(db: Db, token: string): Promise<void> {
   await db.deleteFrom('organiser_session').where('token_hash', '=', await sha256(token)).execute()
 }
+
+export async function deleteOrganiser(db: Db, organiserId: string): Promise<void> {
+  await db.deleteFrom('organiser').where('id', '=', organiserId).execute()
+}

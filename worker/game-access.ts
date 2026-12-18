@@ -5,7 +5,7 @@ import { type AppEnv, cookieOptions, type Ctx } from './context.ts'
 import { cachedCatalogue } from './db/catalogue.ts'
 import { loadGame, saveGame, StaleGame } from './db/games.ts'
 import type { Actor } from './draft/game.ts'
-import { type Catalogue, type Chance, type Game, GameError } from './draft/model.ts'
+import { type Catalogue, type Chance, type Game, GameError, type Player } from './draft/model.ts'
 
 const PLAYER_COOKIE_SECONDS = 400 * 24 * 60 * 60
 const ATTEMPTS = 2
@@ -36,17 +36,21 @@ export async function findGame(c: Ctx): Promise<Game> {
   const game = await loadGame(c.get('db'), gameId)
   if (!game) {
     forgetPlayer(c, gameId)
-    throw new GameError('not_found', "This game doesn't exist.")
+    throw new GameError('not_found', 'This game does not exist.')
   }
   return game
+}
+
+export async function rememberedPlayer(c: Ctx, game: Game): Promise<Player | null> {
+  const key = getCookie(c, playerCookie(game.id))
+  return key ? playerFromKey(c.env.LINK_SECRET, game, key) : null
 }
 
 export async function actorIn(c: Ctx, game: Game): Promise<Actor> {
   if (c.get('organiser')?.id === game.organiserId) {
     return { organiser: true, playerId: game.players.find((p) => p.isOrganiser)?.id ?? null }
   }
-  const key = getCookie(c, playerCookie(game.id))
-  const player = key ? await playerFromKey(c.env.LINK_SECRET, game, key) : null
+  const player = await rememberedPlayer(c, game)
   if (!player) {
     forgetPlayer(c, game.id)
     throw new GameError('forbidden', 'Open your personal link to see this game.')

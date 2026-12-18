@@ -59,6 +59,7 @@ export interface Game extends Settings {
   organiserId: string
   title: string
   plannedDate: string | null
+  note: string
   speakerPlayerId: string | null
   stage: Stage
   version: number
@@ -83,9 +84,11 @@ export type ErrorCode = 'invalid' | 'conflict' | 'not_found' | 'forbidden'
 export class GameError extends Error {
   override name = 'GameError'
   readonly code: ErrorCode
-  constructor(code: ErrorCode, message: string) {
+  readonly field: string | undefined
+  constructor(code: ErrorCode, message: string, field?: string) {
     super(message)
     this.code = code
+    this.field = field
   }
 }
 

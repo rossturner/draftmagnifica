@@ -24,10 +24,10 @@ describe('dealt sets', () => {
     }
   })
 
-  it('takes picks only from the player’s own set, and lets them change it', () => {
+  it("takes picks only from the player's own set, and lets them change it", () => {
     let game = dealt(3)
     const [a, b] = game.players as [Game['players'][0], Game['players'][0]]
-    expect(() => submitPick(game, as(a.id), a.id, b.dealt[0]!, [], catalogue, seeded())).toThrow("isn't in this player's set")
+    expect(() => submitPick(game, as(a.id), a.id, b.dealt[0]!, [], catalogue, seeded())).toThrow("is not in this player's hand")
     game = submitPick(game, as(a.id), a.id, a.dealt[0]!, [], catalogue, seeded())
     game = submitPick(game, as(a.id), a.id, a.dealt[1]!, [], catalogue, seeded())
     expect(game.players[0]!.pick!.factionId).toBe(a.dealt[1])
@@ -53,7 +53,7 @@ describe('dealt sets', () => {
     expect(addPlayer(dealt(4, 4), 'Late', catalogue, seeded()).players[4]!.dealt).toHaveLength(1)
     expect(() => addPlayer(dealt(8, 3, ['pok', 'te'], 2), 'Late', catalogue, seeded())).not.toThrow()
     const full = dealt(4, 6, ['pok'])
-    expect(() => addPlayer(full, 'Late', catalogue, seeded())).toThrow('once the others have picked')
+    expect(() => addPlayer(full, 'Late', catalogue, seeded())).toThrow('once the others have chosen')
   })
 
   it('lets a player join a finished game from the unpicked factions', () => {
@@ -87,7 +87,7 @@ describe('dealt sets', () => {
       const late = reopened.players[4]!
       expect(failure(() => submitPick(reopened, as(late.id), late.id, late.dealt[0]!, ['purple'], catalogue, seeded()))).toEqual({
         code: 'invalid',
-        message: 'Colours have already been given out.',
+        message: 'Colours have already been assigned.',
       })
       const done = submitPick(reopened, as(late.id), late.id, late.dealt[0]!, [], catalogue, seeded())
       expect(done.players.slice(0, 4).map((p) => p.result)).toEqual(ready.players.map((p) => p.result))

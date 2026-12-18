@@ -3,7 +3,7 @@ import { createMiddleware } from 'hono/factory'
 import { playerFromKey, playerKey } from '../auth/links.ts'
 import { type AppEnv, requireOrganiser } from '../context.ts'
 import { cachedCatalogue } from '../db/catalogue.ts'
-import { insertGame } from '../db/games.ts'
+import { insertGame, listGames } from '../db/games.ts'
 import {
   type Actor,
   addPlayer,
@@ -20,11 +20,12 @@ import {
   submitPick,
   submitRanking,
   updateDetails,
+  updateGame,
   updateSettings,
 } from '../draft/game.ts'
 import { type Catalogue, type Game, GameError } from '../draft/model.ts'
 import { viewGame } from '../draft/view.ts'
-import { access, chance, changeGame, findGame, requireManager, setPlayer } from '../game-access.ts'
+import { access, chance, changeGame, findGame, rememberedPlayer, requireManager, setPlayer } from '../game-access.ts'
 import { body, schemas } from './validation.ts'
 
 type Change = (game: Game, catalogue: Catalogue, actor: Actor) => Game
@@ -49,16 +50,7 @@ const [anyone, manager] = [access('anyone'), access('manager')]
 
 export const gameRoutes = new Hono<AppEnv>()
   .get('/catalogue', async (c) => c.json(await cachedCatalogue(c.get('db')), 200))
-  .get('/games', async (c) => {
-    const games = await c
-      .get('db')
-      .selectFrom('game')
-      .select(['id', 'title', 'planned_date as plannedDate', 'stage', 'created_at as createdAt'])
-      .where('organiser_id', '=', requireOrganiser(c).id)
-      .orderBy('created_at', 'desc')
-      .execute()
-    return c.json({ games: games as (Omit<(typeof games)[number], 'stage'> & { stage: Game['stage'] })[] }, 200)
-  })
+  .get('/games', async (c) => c.json({ games: await listGames(c.get('db'), requireOrganiser(c).id) }, 200))
   .post('/games', organiserOnly, body(schemas.newGame), async (c) => {
     const organiser = requireOrganiser(c)
     const catalogue = await cachedCatalogue(c.get('db'))
@@ -69,6 +61,10 @@ export const gameRoutes = new Hono<AppEnv>()
   .get('/games/:gameId', anyone, async (c) =>
     c.json(viewGame(c.get('game')!, c.get('actor')!, await cachedCatalogue(c.get('db'))), 200),
   )
+  .put('/games/:gameId', manager, body(schemas.gameForm), (c) => {
+    const form = c.req.valid('json')
+    return manage(c, (game, catalogue) => updateGame(game, form, catalogue, chance))
+  })
   .delete('/games/:gameId', manager, async (c) => {
     await c.get('db').deleteFrom('game').where('id', '=', c.get('game')!.id).execute()
     return c.json({ ok: true }, 200)
@@ -77,10 +73,12 @@ export const gameRoutes = new Hono<AppEnv>()
     const game = await findGame(c)
     const { key } = c.req.valid('json')
     const player = await playerFromKey(c.env.LINK_SECRET, game, key)
-    if (!player) throw new GameError('forbidden', "This link doesn't work any more. Ask the organiser for a new one.")
+    if (!player) throw new GameError('forbidden', 'This link no longer works. Ask the organiser for a new one.')
     const asOrganiser = c.get('organiser')?.id === game.organiserId
+    const previous = asOrganiser ? null : await rememberedPlayer(c, game)
     if (!asOrganiser) setPlayer(c, game.id, key)
-    return c.json({ playerName: player.name, asOrganiser }, 200)
+    const switched = previous !== null && previous.id !== player.id
+    return c.json({ playerName: player.name, asOrganiser, switched }, 200)
   })
   .get('/games/:gameId/links', manager, async (c) => {
     const game = c.get('game')!

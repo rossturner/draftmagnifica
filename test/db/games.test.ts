@@ -30,7 +30,7 @@ beforeEach(async () => {
 
 async function create(count: number, changes: object = {}): Promise<Game> {
   const playerNames = Array.from({ length: count }, (_, i) => `Player ${i + 1}`)
-  const input = { ...settings, ...changes, title: 'Test', plannedDate: null, playerNames, organiserSeat: 1 }
+  const input = { ...settings, ...changes, title: 'Test', plannedDate: null, note: '', playerNames, organiserSeat: 1 }
   const game = createGame(input, organiserId, '2026-01-01T00:00:00.000Z', catalogue, chance)
   await insertGame(db, env.DB, game)
   return stored(game)
@@ -101,7 +101,7 @@ it('allows fifty games even when two are created at the same moment', async () =
   for (let i = 0; i < 49; i++) await create(3)
   const make = () => {
     const names = ['A', 'B', 'C']
-    const input = { ...settings, title: 'Race', plannedDate: null, playerNames: names, organiserSeat: 1 }
+    const input = { ...settings, title: 'Race', plannedDate: null, note: '', playerNames: names, organiserSeat: 1 }
     return createGame(input, organiserId, '2026-01-01T00:00:00.000Z', catalogue, chance)
   }
   const results = await Promise.allSettled([insertGame(db, env.DB, make()), insertGame(db, env.DB, make())])
@@ -154,7 +154,7 @@ describe('saving', () => {
     const game = await create(3)
     const prepare = vi.spyOn(env.DB, 'prepare')
     try {
-      await save(game, updateDetails(game, { title: 'Renamed', plannedDate: null }))
+      await save(game, updateDetails(game, { title: 'Renamed', plannedDate: null, note: '' }))
       const loaded = (await loadGame(db, game.id))!
       prepare.mockClear()
       await save(loaded, updateSettings(loaded, { ...settings, expansionIds: ['pok'] }, catalogue))
@@ -169,7 +169,7 @@ describe('saving', () => {
     const game = await create(3)
     const prepare = vi.spyOn(env.DB, 'prepare')
     try {
-      await saveGame(db, env.DB, game, updateDetails(game, { title: 'Renamed', plannedDate: null }))
+      await saveGame(db, env.DB, game, updateDetails(game, { title: 'Renamed', plannedDate: null, note: '' }))
       const touched = prepare.mock.calls.map(([query]) => query)
       expect(touched.filter((query) => /game_expansion|"draft"/.test(query))).toEqual([])
     } finally {
@@ -180,7 +180,7 @@ describe('saving', () => {
   it.each([
     ['only deletes rows', (game: Game) => removePlayer(game, game.players[3]!.id, catalogue, chance)],
     ['changes player rows', (game: Game) => addPlayer(game, 'Late', catalogue, chance)],
-    ['changes only the game row', (game: Game) => updateDetails(game, { title: 'Gone', plannedDate: null })],
+    ['changes only the game row', (game: Game) => updateDetails(game, { title: 'Gone', plannedDate: null, note: '' })],
   ])('reports a game deleted before a save that %s', async (_name, change) => {
     const game = await create(4)
     await db.deleteFrom('game').where('id', '=', game.id).execute()

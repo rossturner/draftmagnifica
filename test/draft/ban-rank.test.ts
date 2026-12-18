@@ -30,7 +30,7 @@ describe('ban and rank', () => {
     game = submitBan(game, as(c), c, null, catalogue, seeded(3))
     expect(game.stage).toBe('ranking')
     expect(() => submitRanking(game, as(a), a, ['base-1', 'base-2', 'base-3'], [], catalogue, seeded())).toThrow(
-      "That faction isn't available.",
+      'That faction is not available.',
     )
   })
 
@@ -65,7 +65,7 @@ describe('ban and rank', () => {
     const rank = (list: string[]) => () => submitRanking(game, as(a), a, list, [], catalogue, seeded())
     expect(rank(same.slice(0, 3))).toThrow('Rank at least 4 factions.')
     expect(rank(['base-1', 'base-1', 'base-2', 'base-3'])).toThrow('only once')
-    expect(rank(['pok-1', 'base-1', 'base-2', 'base-3'])).toThrow("isn't available")
+    expect(rank(['pok-1', 'base-1', 'base-2', 'base-3'])).toThrow('is not available')
     expect(rank([...same, 'base-5', 'base-6'])).not.toThrow()
   })
 
@@ -83,7 +83,7 @@ describe('ban and rank', () => {
     const [, , , , e, f] = game.players.map((p) => p.id) as string[]
     expect(leftoverTurn(game)!.id).toBe(e)
     expect(() => submitPick(game, as(f!), f!, 'base-5', [], catalogue, seeded())).toThrow('turn')
-    expect(() => submitPick(game, as(e!), e!, 'base-1', [], catalogue, seeded())).toThrow("isn't available")
+    expect(() => submitPick(game, as(e!), e!, 'base-1', [], catalogue, seeded())).toThrow('is not available')
     game = submitPick(game, as(e!), e!, 'base-5', [], catalogue, seeded())
     expect(() => submitPick(game, as(e!), e!, 'base-6', [], catalogue, seeded())).toThrow('turn')
     game = submitPick(game, organiser, f!, 'base-6', [], catalogue, seeded())
@@ -99,7 +99,7 @@ describe('ban and rank', () => {
     expect(startDraft(newGame(3), catalogue, seeded()).speakerPlayerId).toBeNull()
     const chosen = newGame(3, { speakerMode: 'organiser' })
     expect(setSpeaker(chosen, chosen.players[1]!.id).speakerPlayerId).toBe(chosen.players[1]!.id)
-    expect(() => setSpeaker(newGame(3), 'x')).toThrow("isn't choosing")
+    expect(() => setSpeaker(newGame(3), 'x')).toThrow('does not choose')
   })
 
   it('draws random seats when the draft starts and keeps seats numbered from 1', () => {
@@ -162,7 +162,50 @@ describe('changing players during ban and rank', () => {
     expect(new Set(game.players.map((p) => p.result!.colourId)).size).toBe(5)
   })
 
-  it('frees a removed player’s faction and passes the speaker to the next last in the draw', () => {
+  it('gives the speaker token to the player who got their lowest choice', () => {
+    const game = rankAll(ranking(4, { speakerMode: 'draft' }, ['base-17']), [same, same, same, same])
+    expect(game.players.map((p) => p.result!.rankReceived)).toEqual([4, 1, 2, 3])
+    expect(game.speakerPlayerId).toBe(game.players[0]!.id)
+  })
+
+  it('counts a player left without a faction as the lowest choice of all', () => {
+    const game = rankAll(ranking(5, { speakerMode: 'draft' }, ['base-17']), [same, same, same, same, same])
+    expect(game.stage).toBe('leftover')
+    expect(leftoverTurn(game)!.id).toBe(game.players[0]!.id)
+    expect(game.speakerPlayerId).toBe(game.players[0]!.id)
+  })
+
+  it('settles a tie for the lowest choice by who was latest in the draw', () => {
+    const game = rankAll(ranking(4, { speakerMode: 'draft' }, ['base-17']), apart(4))
+    expect(game.players.map((p) => p.result!.rankReceived)).toEqual([1, 1, 1, 1])
+    expect(game.speakerPlayerId).toBe(game.players[3]!.id)
+  })
+
+  it('works the speaker out afresh when the draft is restarted', () => {
+    const ready = rankAll(ranking(4, { speakerMode: 'draft' }, ['base-17']), [same, same, same, same])
+    const restarted = restartDraft(ready)
+    expect(restarted.speakerPlayerId).toBeNull()
+    let again = startDraft(restarted, catalogue, unshuffled)
+    for (const p of again.players) again = submitBan(again, as(p.id), p.id, null, catalogue, seeded())
+    again = rankAll(again, [same, same, same, same])
+    expect(again.speakerPlayerId).toBe(again.players[3]!.id)
+  })
+
+  it('leaves the speaker token where it is when a player joins late', () => {
+    const ready = rankAll(ranking(4, { speakerMode: 'draft' }), apart(4))
+    const joined = addPlayer(ready, 'Late', catalogue, seeded(9))
+    expect(joined.stage).toBe('leftover')
+    expect(joined.speakerPlayerId).toBe(ready.speakerPlayerId)
+  })
+
+  it('passes over a late joiner when the speaker is removed', () => {
+    const ready = rankAll(ranking(4, { speakerMode: 'draft' }, ['base-17']), [same, same, same, same])
+    const joined = addPlayer(ready, 'Late', catalogue, seeded(9))
+    const after = removePlayer(joined, joined.speakerPlayerId!, catalogue, seeded())
+    expect(after.players.find((p) => p.id === after.speakerPlayerId)!.result!.rankReceived).toBe(3)
+  })
+
+  it("frees a removed player's faction and passes the speaker token on", () => {
     const ready = rankAll(ranking(4, { speakerMode: 'draft' }), apart(4))
     const speaker = ready.players.find((p) => p.id === ready.speakerPlayerId)!
     const after = removePlayer(ready, speaker.id, catalogue, seeded())
@@ -192,7 +235,7 @@ describe('changing players during ban and rank', () => {
     const e = leftoverTurn(game)!.id
     expect(failure(() => submitPick(game, as(e), e, 'base-5', ['purple'], catalogue, seeded()))).toEqual({
       code: 'invalid',
-      message: "Colours can't be chosen at this point.",
+      message: 'Colours cannot be chosen at this point.',
     })
   })
 })

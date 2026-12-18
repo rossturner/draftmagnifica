@@ -20,10 +20,12 @@ const app = new Hono<AppEnv>()
   .route('/auth', authRoutes)
   .route('/', gameRoutes)
 
-app.notFound((c) => c.json({ error: 'Not found.' }, 404))
+app.notFound((c) => c.json({ error: 'The page asked for something the site does not have. Reload the page and try again.' }, 404))
 app.onError((error, c) => {
-  if (error instanceof GameError) return c.json({ error: error.message }, statuses[error.code])
-  if (error instanceof HTTPException) return c.json({ error: 'Invalid request.' }, error.status)
+  if (error instanceof GameError) {
+    return c.json({ error: error.message, ...(error.field ? { field: error.field } : {}) }, statuses[error.code])
+  }
+  if (error instanceof HTTPException) return c.json({ error: 'The page sent something the site cannot accept. Reload the page and try again.' }, error.status)
   console.error(error)
   return c.json({ error: 'Something went wrong.' }, 500)
 })

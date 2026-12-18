@@ -1,0 +1,1 @@
+ALTER TABLE game ADD COLUMN note TEXT NOT NULL DEFAULT '' CHECK (length(note) <= 1000);

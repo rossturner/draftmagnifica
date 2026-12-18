@@ -10,6 +10,13 @@ const others = (game: Game) => [
 ]
 
 describe('viewGame', () => {
+  it('shows the note to players and the organiser', () => {
+    const game = { ...newGame(3), note: 'Doors at 10.' }
+    for (const view of [viewGame(game, as(game.players[0]!.id), catalogue), viewGame(game, organiser, catalogue)]) {
+      expect(view.note).toBe('Doors at 10.')
+    }
+  })
+
   it('hides a ban from everyone else until it is revealed', () => {
     let game = startDraft(newGame(3), catalogue, unshuffled)
     const a = game.players[0]!.id
@@ -45,7 +52,7 @@ describe('viewGame', () => {
     }
   })
 
-  it('keeps settled results public, and a late player’s pick hidden, when a finished game reopens', () => {
+  it("keeps settled results public, and a late player's pick hidden, when a finished game reopens", () => {
     let game = startDraft(newGame(3, { method: 'dealt_sets', setSize: 2, setsVisible: false }), catalogue, seeded())
     for (const p of game.players) game = submitPick(game, as(p.id), p.id, p.dealt[0]!, [], catalogue, seeded())
     game = addPlayer(game, 'Late', catalogue, seeded(2))

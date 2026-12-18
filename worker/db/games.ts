@@ -35,6 +35,7 @@ export async function loadGame(db: Db, id: string): Promise<Game | null> {
     organiserId: game.organiser_id,
     title: game.title,
     plannedDate: game.planned_date,
+    note: game.note,
     expansionIds: expansions.map((e) => e.expansion_id),
     method: draft.method,
     setSize: draft.set_size,
@@ -85,6 +86,79 @@ export async function loadGame(db: Db, id: string): Promise<Game | null> {
       }
     }),
   }
+}
+
+export async function listGames(db: Db, organiserId: string) {
+  const rows = await db
+    .selectFrom('game')
+    .select(['game.id', 'game.title', 'game.planned_date as plannedDate', 'game.stage', 'game.created_at as createdAt'])
+    .select((eb) => [
+      eb.fn
+        .coalesce(
+          eb
+            .selectFrom('player')
+            .select(eb.fn.countAll<number>().as('n'))
+            .whereRef('player.game_id', '=', 'game.id'),
+          sql.lit(0),
+        )
+        .as('playerCount'),
+      eb.fn
+        .coalesce(
+          eb
+            .selectFrom('ban')
+            .select(eb.fn.countAll<number>().as('n'))
+            .whereRef('ban.game_id', '=', 'game.id')
+            .where('ban.player_id', 'is not', null),
+          sql.lit(0),
+        )
+        .as('banned'),
+      eb.fn
+        .coalesce(
+          eb
+            .selectFrom('ranking')
+            .innerJoin('player', 'player.id', 'ranking.player_id')
+            .select(eb.fn.countAll<number>().as('n'))
+            .whereRef('player.game_id', '=', 'game.id'),
+          sql.lit(0),
+        )
+        .as('ranked'),
+      eb.fn
+        .coalesce(
+          eb
+            .selectFrom('player')
+            .select(eb.fn.countAll<number>().as('n'))
+            .whereRef('player.game_id', '=', 'game.id')
+            .where((player) =>
+              player.exists(
+                player
+                  .selectFrom('dealt_faction')
+                  .select('dealt_faction.player_id')
+                  .whereRef('dealt_faction.player_id', '=', 'player.id')
+                  .where('dealt_faction.picked', '=', 1),
+              ),
+            ),
+          sql.lit(0),
+        )
+        .as('picked'),
+      eb.fn
+        .coalesce(
+          eb
+            .selectFrom('assignment')
+            .select(eb.fn.countAll<number>().as('n'))
+            .whereRef('assignment.game_id', '=', 'game.id')
+            .where('assignment.faction_id', 'is not', null),
+          sql.lit(0),
+        )
+        .as('holding'),
+    ])
+    .where('game.organiser_id', '=', organiserId)
+    .orderBy('game.created_at', 'desc')
+    .execute()
+  return rows.map(({ banned, ranked, picked, holding, ...game }) => {
+    const { playerCount } = game
+    const done = { setting_up: playerCount, banning: banned, ranking: ranked, picking: picked, leftover: holding, ready: playerCount }
+    return { ...game, playerCount, doneCount: done[game.stage] }
+  })
 }
 
 export async function insertGame(db: Db, d1: D1Database, game: Game): Promise<void> {
@@ -187,7 +261,7 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
     if (!(await db.selectFrom('game').select('id').where('id', '=', after.id).executeTakeFirst())) updated = 0
     else throw error
   }
-  if (updated === 0) throw new GameError('not_found', "This game doesn't exist.")
+  if (updated === 0) throw new GameError('not_found', 'This game does not exist.')
 }
 
 function settingsChanged(before: Game, after: Game): boolean {
@@ -205,6 +279,7 @@ function gameColumns(game: Game) {
     organiser_id: game.organiserId,
     title: game.title,
     planned_date: game.plannedDate,
+    note: game.note,
     seat_mode: game.seatMode,
     colour_mode: game.colourMode,
     speaker_mode: game.speakerMode,

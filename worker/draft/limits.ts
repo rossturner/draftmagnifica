@@ -47,7 +47,7 @@ export function checkPlayerCount(expansionIds: readonly string[], playerCount: n
 export function checkSettings(settings: Settings, playerCount: number, catalogue: Catalogue): void {
   for (const id of settings.expansionIds) {
     const expansion = catalogue.expansions.find((e) => e.id === id)
-    if (!expansion || id === 'base') throw new GameError('invalid', 'Unknown expansion.')
+    if (!expansion || id === 'base') throw new GameError('invalid', 'That expansion is not available.')
     const needs = expansion.requiresId
     if (needs && needs !== 'base' && !settings.expansionIds.includes(needs)) {
       const name = catalogue.expansions.find((e) => e.id === needs)!.name
@@ -60,11 +60,11 @@ export function checkSettings(settings: Settings, playerCount: number, catalogue
     if (settings.setSize === null || settings.setSize < 2 || settings.setSize > max) {
       throw new GameError('invalid', `Each player can be dealt 2 to ${max} factions.`)
     }
-    if (settings.setsVisible === null) throw new GameError('invalid', 'Choose whether sets are visible.')
+    if (settings.setsVisible === null) throw new GameError('invalid', "Choose whether players can see each other's hands.")
     if (settings.speakerMode === 'draft') {
-      throw new GameError('invalid', 'Dealt sets has no draw to choose the speaker from.')
+      throw new GameError('invalid', 'The "Choose from a hand" method has no ranking, so the speaker cannot be the player who got their lowest choice.')
     }
   } else if (settings.setSize !== null || settings.setsVisible !== null) {
-    throw new GameError('invalid', 'Only dealt sets has a set size and visibility.')
+    throw new GameError('invalid', 'The number of factions dealt and whether hands are visible apply only to the "Choose from a hand" method.')
   }
 }

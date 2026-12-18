@@ -34,13 +34,17 @@ Each layer depends only on the ones above it in this table.
 - `game.ts`: every change that can be made to a game, such as `createGame`, `startDraft`, `submitBan`, `submitRanking`, `submitPick` and `addPlayer`. Each takes a `Game` and returns a new `Game`. Stage changes all go through one internal `advance` function.
 - `view.ts`: `viewGame(game, actor, catalogue)`, which builds what one person may see.
 
+`updateGame` applies the whole game form (details, settings and the list of players) before the draft starts, so the edit page saves in one `changeGame` and a refused change leaves the game as it was.
+
+With `speakerMode` set to `draft`, `lowestChoice` gives the token to the player who got their lowest choice of faction when factions are assigned. A player left without a faction counts as lower than any ranked choice, and a tie goes to the player latest in the random draw. A player who joins later never takes the token. When the speaker is removed, `lowestChoice` runs again over the remaining players.
+
 Rule functions never mutate their input. They return the same `Player` object for every player they don't change, because storage uses object identity to work out what to write.
 
 ### Storage (`worker/db/`)
 
 - `client.ts`: `createDb` (Kysely over D1) and `runBatch`, which runs compiled Kysely queries as one D1 batch, which is one transaction.
 - `catalogue.ts`: loads expansions, factions and colours. `cachedCatalogue` keeps them for the life of the Worker isolate, because they only change with a migration and a deploy.
-- `games.ts`: `loadGame`, `insertGame` and `saveGame`.
+- `games.ts`: `loadGame`, `listGames`, `insertGame` and `saveGame`.
 - `types.ts`: generated from the migrations by `npm run db:types`. Never edit it by hand. A text column limited by `CHECK (column IN (...))` becomes a union of those values, so a wrong stage or method fails to compile. Keep such checks on the column's own line, in that form, for the generator to find them.
 
 `saveGame(before, after)` writes only what changed:
@@ -51,6 +55,8 @@ Rule functions never mutate their input. They return the same `Player` object fo
 4. If the game row was deleted meanwhile, it throws `GameError('not_found')`.
 
 `insertGame` uses the same trick for the 50-game limit: the new row's `version` is `NULL` when the organiser already has 50 games, so two simultaneous creates can't both succeed.
+
+`listGames` reads an organiser's games with their `playerCount` and `doneCount` (how many players have finished the current stage) in one query, whatever the number of games.
 
 ### Access and the request path (`worker/game-access.ts`)
 
@@ -86,7 +92,9 @@ This holds for the organiser too. An organiser who submits for a player can't se
 
 ## Identity and links
 
-**Organisers** sign in with Google (`openid profile`) or Discord (`identify`), using the authorisation code flow with PKCE and no outside auth service. No email address is ever requested or stored. The same person on Google and Discord is two separate organisers. A session is a random 32-byte token in an HttpOnly cookie, `session`, lasting 30 days. Only its SHA-256 hash is stored. Signing in again revokes the previous session. Cancelling at the provider returns to `/`, and any other failure to `/?sign-in=failed`.
+**Organisers** sign in with Google (`openid profile`) or Discord (`identify`), using the authorisation code flow with PKCE and no outside auth service. No email address is ever requested or stored. The same person on Google and Discord is two separate organisers. A session is a random 32-byte token in an HttpOnly cookie, `session`, lasting 30 days. Only its SHA-256 hash is stored. Signing in again revokes the previous session. A successful sign-in lands on `/games`. Cancelling at the provider returns to `/`, and any other failure to `/?sign-in=failed`.
+
+`DELETE /api/auth/me` deletes the signed-in organiser. The schema's cascades remove their identities, sessions and games.
 
 **Players** have no accounts.
 
@@ -95,6 +103,7 @@ This holds for the organiser too. An organiser who submits for a player can't se
 - Resetting or replacing a player raises `linkVersion`, which cancels the old link and cookie at once.
 - One browser can be a player in several games, because each game has its own cookie.
 - A cookie that no longer checks out is deleted.
+- The response to entering has a `switched` field, true when the browser was already remembered as a different player of the same game, so the page can say who it is now playing as.
 - An organiser who opens a player's link stays the organiser. To act as that player, open the link in a private window.
 
 All cookies are `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api`. Every API response sends `Cache-Control: no-store` and `Referrer-Policy: no-referrer`, and pages send `no-referrer` through `public/_headers`, so player keys don't leak through the Referer header. `hono/csrf` refuses cross-site requests that change things.
@@ -105,7 +114,7 @@ All tables are `STRICT`, and every value has a typed column. JSON is never store
 
 - **Reference data:** `expansion`, `faction` and `colour`, with a faction's preferred colours, loaded by `migrations/0002_reference_data.sql` from [the game reference](twilight-imperium.md).
 - **Organisers:** `organiser`, `organiser_identity` (one per provider account) and `organiser_session`.
-- **Games:** `game` (settings, stage, speaker, `version`), `game_expansion`, `draft` (method and dealt-set options) and `player` (name, seat, link version, flags).
+- **Games:** `game` (settings, stage, speaker, note, `version`), `game_expansion`, `draft` (method and dealt-set options) and `player` (name, seat, link version, flags).
 - **Choices:** `ban`, `ranking`, `preference` (ranked factions), `colour_preference`, `dealt_faction` and `assignment` (results). A removed player's revealed ban stays, with `player_id` set to NULL.
 
 Constraints enforce the rules the database can hold:
@@ -128,7 +137,9 @@ Rule and access code throw `GameError`. `worker/index.ts` maps the codes to stat
 | `not_found` | 404 |
 | `conflict` | 409 |
 
-Every error body is `{ "error": "<message to show the user>" }`. Input that fails validation gets the schema's own message, or "Invalid request." Unexpected errors are logged and answer a generic 500.
+Every error body is `{ "error": "<message to show the user>" }`. Input that fails validation also carries `"field"`, the name of the part of the request body that was wrong, and gets the schema's own message. Input no page could send, and any `HTTPException` (for example a body that is not JSON, or a cross-site request refused by the CSRF check), answer "The page sent something the site cannot accept. Reload the page and try again." Unexpected errors are logged and answer a generic 500 saying "Something went wrong."
+
+Messages are shown to people as they are, so they follow the site's wording standard: plain statements, no contractions, "hand" for the factions a player is dealt, and "choose from a hand" for the method the code calls `dealt_sets`.
 
 ## Testing
 
