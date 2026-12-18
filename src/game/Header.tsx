@@ -10,12 +10,11 @@ import {
   Paper,
   Stack,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Typography,
 } from '@mui/material'
 import { useState } from 'react'
 import { answer, api } from '../api.ts'
+import { PlannedDate } from '../components/PlannedDate.tsx'
 import { copy } from '../copy.ts'
 import { daysToGo, formatDate } from '../dates.ts'
 import { blank, check, type FormValues, fromGame, toBody } from '../pages/gameForm.ts'
@@ -50,29 +49,7 @@ function EditDetails({ game, change, onClose }: { game: Game; change: Change; on
           helperText={errors.title}
           sx={{ mt: 1, mb: 2 }}
         />
-        <ToggleButtonGroup
-          exclusive
-          size="small"
-          value={values.dateKind}
-          onChange={(_, kind) => kind && set({ dateKind: kind })}
-          sx={{ mb: 2, display: 'flex' }}
-        >
-          <ToggleButton value="day">{f.exactDate}</ToggleButton>
-          <ToggleButton value="month">{f.monthOnly}</ToggleButton>
-          <ToggleButton value="none">{f.notDecided}</ToggleButton>
-        </ToggleButtonGroup>
-        {values.dateKind !== 'none' && (
-          <TextField
-            label={values.dateKind === 'day' ? f.date : f.month}
-            type={values.dateKind === 'day' ? 'date' : 'month'}
-            value={values.dateKind === 'day' ? values.day : values.month}
-            onChange={(event) => set(values.dateKind === 'day' ? { day: event.target.value } : { month: event.target.value })}
-            error={!!errors.plannedDate}
-            helperText={errors.plannedDate}
-            slotProps={{ inputLabel: { shrink: true } }}
-            sx={{ mb: 2 }}
-          />
-        )}
+        <PlannedDate values={values} set={set} error={errors.plannedDate} />
         <TextField
           fullWidth
           multiline

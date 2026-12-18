@@ -35,6 +35,7 @@ function Details({ name, email }: { name: string; email: string | null }) {
   const navigate = useNavigate()
   const [newName, setNewName] = useState(name)
   const [deleting, setDeleting] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const leave = () => {
     client.clear()
     navigate('/')
@@ -79,9 +80,22 @@ function Details({ name, email }: { name: string; email: string | null }) {
         <Typography>{email ?? a.noEmail}</Typography>
       </Box>
       <Box>
-        <Button variant="outlined" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
+        <Button variant="outlined" onClick={() => setLeaving(true)}>
           {a.signOut}
         </Button>
+        <Dialog open={leaving} onClose={() => setLeaving(false)} aria-labelledby="sign-out-title">
+          <DialogTitle id="sign-out-title">{a.signOutTitle}</DialogTitle>
+          <DialogActions>
+            <Button onClick={() => setLeaving(false)}>{a.stay}</Button>
+            <Button
+              variant="contained"
+              disabled={signOut.isPending}
+              onClick={() => signOut.mutate(undefined, { onError: () => setLeaving(false) })}
+            >
+              {a.signOut}
+            </Button>
+          </DialogActions>
+        </Dialog>
         {signOut.isError && (
           <Alert severity="error" sx={{ mt: 2 }}>
             {signOut.error.message || copy.site.wentWrong}

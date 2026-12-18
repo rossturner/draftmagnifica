@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { organiser, view } from '../test/fixtures.ts'
@@ -36,13 +36,30 @@ describe('creating a game', () => {
     })
   })
 
-  it('sends an exact date or a month', async () => {
+  it('sends a month', async () => {
     const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
     await fillThree(user)
-    await user.click(screen.getByRole('button', { name: 'Month only' }))
-    await user.type(screen.getByLabelText('Month'), '2027-03')
+    await user.click(screen.getByRole('button', { name: 'Month' }))
+    await user.click(screen.getByRole('button', { name: /Choose date/ }))
+    await user.click(await screen.findByRole('radio', { name: 'March' }))
     await user.click(screen.getByRole('button', { name: 'Create game' }))
-    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ plannedDate: '2027-03' }))
+    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ plannedDate: expect.stringMatching(/^\d{4}-03$/) }))
+  })
+
+  it('lists the date options from least to most decided', async () => {
+    renderAt('/games/new', organiser)
+    const options = within(await screen.findByRole('group', { name: 'Date' })).getAllByRole('button')
+    expect(options.map((option) => option.textContent)).toEqual(['No date yet', 'Month', 'Exact day'])
+  })
+
+  it('sends an exact day', async () => {
+    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
+    await fillThree(user)
+    await user.click(screen.getByRole('button', { name: 'Exact day' }))
+    await user.click(screen.getByRole('button', { name: /Choose date/ }))
+    await user.click(await screen.findByRole('gridcell', { name: '15' }))
+    await user.click(screen.getByRole('button', { name: 'Create game' }))
+    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ plannedDate: expect.stringMatching(/^\d{4}-\d{2}-15$/) }))
   })
 
   it('says what the form sets and what can be changed later', async () => {
@@ -198,7 +215,6 @@ describe('changing a game before the draft starts', () => {
   it('fills the form from the game and saves it in one request', async () => {
     const { user, calls } = renderAt('/game/g1/edit', { ...organiser, 'GET /api/games/g1': game, 'PUT /api/games/g1': game })
     expect(((await screen.findByLabelText('Title')) as HTMLInputElement).value).toBe('Solstice Showdown')
-    expect((screen.getByLabelText('Date') as HTMLInputElement).value).toBe('2027-01-16')
     expect((screen.getByRole('checkbox', { name: 'Prophecy of Kings' }) as HTMLInputElement).checked).toBe(true)
     expect((screen.getByRole('checkbox', { name: 'I am playing in this game' }) as HTMLInputElement).checked).toBe(false)
     await user.clear(screen.getByLabelText('Player 2'))

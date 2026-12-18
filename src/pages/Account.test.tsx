@@ -59,6 +59,8 @@ describe('the account page', () => {
   it('signs the organiser out and returns to the homepage', async () => {
     const { user, calls } = renderAt('/account', { ...organiser, 'POST /api/auth/sign-out': { ok: true } })
     await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+    expect(calls.some((call) => call.path === '/api/auth/sign-out')).toBe(false)
+    await user.click(within(screen.getByRole('dialog', { name: 'Sign out?' })).getByRole('button', { name: 'Sign out' }))
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'))
     expect(calls.some((call) => call.method === 'POST' && call.path === '/api/auth/sign-out')).toBe(true)
   })
@@ -66,8 +68,17 @@ describe('the account page', () => {
   it('says so and stays when signing out fails', async () => {
     const { user } = renderAt('/account', { ...organiser, 'POST /api/auth/sign-out': () => refuse(500, 'Sign out failed.') })
     await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Sign out?' })).getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByText('Sign out failed.')).toBeTruthy()
     expect(screen.getByTestId('where').textContent).toBe('/account')
+  })
+
+  it('stays signed in when the sign-out is cancelled', async () => {
+    const { user, calls } = renderAt('/account', organiser)
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await user.click(screen.getByRole('button', { name: 'Stay signed in' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.some((call) => call.path === '/api/auth/sign-out')).toBe(false)
   })
 
   it('deletes the account only after the organiser types the confirmation', async () => {

@@ -16,8 +16,6 @@ import {
   Stack,
   Switch,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Typography,
 } from '@mui/material'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -26,6 +24,7 @@ import { Navigate, Link as RouterLink, useNavigate, useParams } from 'react-rout
 import type { GameView } from '../../worker/draft/view.ts'
 import { ApiError, answer, api } from '../api.ts'
 import { Layout } from '../components/Layout.tsx'
+import { PlannedDate } from '../components/PlannedDate.tsx'
 import { Failed, LoadingCards } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
 import { useChange } from '../game/useChange.ts'
@@ -180,40 +179,7 @@ function Form({
           helperText={errors.title}
           sx={{ mt: 1.5, mb: 2 }}
         />
-        <ToggleButtonGroup
-          exclusive
-          size="small"
-          value={values.dateKind}
-          onChange={(_, kind) => kind && set({ dateKind: kind })}
-          sx={{ mb: 2, display: 'flex' }}
-        >
-          <ToggleButton value="day">{f.exactDate}</ToggleButton>
-          <ToggleButton value="month">{f.monthOnly}</ToggleButton>
-          <ToggleButton value="none">{f.notDecided}</ToggleButton>
-        </ToggleButtonGroup>
-        {values.dateKind === 'day' && (
-          <TextField
-            label={f.date}
-            type="date"
-            value={values.day}
-            onChange={(event) => set({ day: event.target.value })}
-            error={!!errors.plannedDate}
-            helperText={errors.plannedDate}
-            slotProps={{ inputLabel: { shrink: true } }}
-          />
-        )}
-        {values.dateKind === 'month' && (
-          <TextField
-            label={f.month}
-            type="month"
-            placeholder={f.monthPlaceholder}
-            value={values.month}
-            onChange={(event) => set({ month: event.target.value })}
-            error={!!errors.plannedDate}
-            helperText={errors.plannedDate ?? f.monthHint}
-            slotProps={{ inputLabel: { shrink: true } }}
-          />
-        )}
+        <PlannedDate values={values} set={set} error={errors.plannedDate} />
       </Section>
       <Section title={f.note} help={f.noteHelp}>
         <TextField
