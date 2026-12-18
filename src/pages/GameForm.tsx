@@ -279,7 +279,7 @@ function Form({
           </Box>
         )}
       </Section>
-      <Section title={f.seats}>
+      <Section title={f.seats} help={f.seatsHelp}>
         <Choices
           label={f.seats}
           value={values.seatMode}

@@ -136,6 +136,7 @@ export const copy = {
     dealt: 'Factions dealt to each player',
     handsVisible: 'Players can see the factions dealt to other players',
     seats: 'Seats',
+    seatsHelp: 'This determines the order of the players seated around the game table.',
     seatsRandom: 'Drawn at random when the draft starts',
     seatsManual: 'Set by the organiser',
     speaker: 'Speaker',
