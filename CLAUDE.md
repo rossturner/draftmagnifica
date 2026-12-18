@@ -34,6 +34,7 @@ One Cloudflare Worker serves the React app and a Hono API under `/api`, with one
 
 ## Rules
 
+- Deploy only when the owner asks. Otherwise commit locally and say the change is ready to deploy. The same goes for production database migrations and Worker secrets. How to deploy is in the README.
 - Never persist JSON documents, either as a blob per entity or inside a column. Use relational tables with typed columns.
 - Don't poll for updates. The free plan has a daily request limit, so fetch when the page opens, when the user returns to the tab, after they submit, and when they press refresh.
 - Never send a player's ban or ranking to other players before its reveal. Send only who has submitted.

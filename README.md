@@ -41,11 +41,12 @@ Add a numbered SQL file to `migrations/`, then run `npm run db:types` and `npm r
 
 ## Deploy
 
-Do this once:
+The site runs at https://draftmagnifica.com and is deployed by hand from a machine logged in to its Cloudflare account (`npx cf login`). Deploy only when the owner asks.
 
-1. Create a D1 database named `draftmagnifica` on Cloudflare. Put its ID in `cloudflare.config.ts` and in the `db:migrate` script in `package.json`, replacing the placeholder in both.
-2. Set each secret listed in `.dev.vars.example` with `npx cf workers secrets update <NAME> --worker draftmagnifica`. Use a long random value for `LINK_SECRET`. Changing it later cancels every player's link.
-3. Add the production redirect addresses to the Google and Discord apps.
-4. On GitHub, add the secret `CLOUDFLARE_API_TOKEN` and the variables `CLOUDFLARE_ACCOUNT_ID` and `D1_DATABASE_ID`. `D1_DATABASE_ID` must be the same ID as in `cloudflare.config.ts` and `package.json`. CI checks that all three match and stops before migrating or deploying if they don't, so the code never runs against a database its migrations didn't reach. If you move to a new database, change all three together.
+1. Run `npm test`, `npm run lint` and `npm run build`, and commit.
+2. If there are new migrations, apply them to the production database first: `npx cf d1 migrations apply 968e968e-9711-46ea-bcaa-d1b94856d101`. Each migration must work with the code already running, because it goes live before the new code does.
+3. Run `npx cf deploy --message "<what changed>"`.
 
-After that, every push to `main` runs the checks, applies new migrations and deploys. Until `D1_DATABASE_ID` is set, only the checks run.
+The secrets listed in `.dev.vars.example` are already set on the Worker. To change one, use `npx cf workers secrets update <NAME> --worker draftmagnifica`. Changing `LINK_SECRET` cancels every player's link.
+
+`.github/workflows/ci.yml` can take over deploys from pushes to `main` once the repository is on GitHub with the secret `CLOUDFLARE_API_TOKEN` and the variables `CLOUDFLARE_ACCOUNT_ID` and `D1_DATABASE_ID`. CI checks that the database ID matches `cloudflare.config.ts` and `package.json` before migrating or deploying.
