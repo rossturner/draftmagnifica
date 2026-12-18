@@ -207,6 +207,9 @@ A display page for a screen at the table. It is a single landscape page with no 
 - [ ] **Look:** Material UI with the dark "Imperial" theme, navy and gold.
 - [ ] **Wording:** text on the site explains what a step is, what to do and what happens next, in plain statements. It does not describe how the site works inside.
 - [ ] The site says it is a fan project and is not affiliated with Fantasy Flight Games.
+- [ ] **Privacy notice:** a page on the site's own domain, linked from the homepage, saying what the site stores about organisers (the name and account ID from Google or Discord) and about players (the names the organiser types in). Google requires it before it will show the site's name on its sign-in screen.
+- [ ] **Terms of use:** a short page, linked beside the privacy notice. Google lists it as part of the sign-in screen's branding but does not appear to require it.
+- [ ] **Google sign-in approval:** the site's domain is verified with Google and the sign-in screen is submitted for brand verification before the site opens to the public.
 
 ## Updates and scale
 
@@ -223,7 +226,6 @@ The site runs on Cloudflare's free plan, which allows 100,000 requests a day acr
 ## Open decisions
 
 - [ ] **Undo:** whether undoing a change leaves later changes in place, or whether only the most recent change can be undone.
-- [ ] **Privacy notice:** whether Google requires a link to one before it will show the site's name on its sign-in screen.
 - [ ] **Maps in the first build of the pages:** whether maps are built with the first pages or follow them.
 - [ ] **Milty draft:** how slices are generated and what the organiser can set.
 - [ ] **Agenda phase:** whether the site records agendas and votes, or only the laws that result.
