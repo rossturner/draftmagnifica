@@ -1,14 +1,15 @@
 # Roadmap
 
-What Draft Magnifica should do. Some of it is built, some is designed, and most is planned. This is the list to design and build from, so add to it when a requirement is agreed and correct it when one changes.
+What Draft Magnifica should do. This is the list to design and build from, so add to it when a requirement is agreed and correct it when one changes.
 
-Each heading carries a status:
+A box is ticked when a person can use that feature on the site. Nothing is ticked yet, because the site has no pages.
 
-- **Built**: it works today, at least behind the pages.
-- **Designed**: agreed in mock-ups, not built.
-- **Planned**: wanted, not yet designed in detail.
+Two notes appear on some lines:
 
-Lines marked *Proposed* are suggestions that haven't been agreed. Open decisions are collected at the end.
+- *(API built)*: the part behind the pages exists and is tested, but nobody can use it until its page is built.
+- *Proposed*: a suggestion that hasn't been agreed.
+
+Open decisions are collected at the end.
 
 ## What the site is for
 
@@ -18,212 +19,204 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 
 ## People and access
 
-**Organisers. Built.**
-- An organiser signs in with Google or Discord. The site never asks for an email address.
-- An organiser can have up to 50 games at a time. The site does not mention the limit until an organiser reaches it.
-- An organiser can delete any of their games.
+**Organisers.**
+- [ ] An organiser signs in with Google or Discord. The site never asks for an email address. *(API built)*
+- [ ] An organiser can have up to 50 games at a time. The site does not mention the limit until an organiser reaches it. *(API built)*
+- [ ] An organiser can delete any of their games. *(API built)*
 
-**Players. Built.**
-- Players have no accounts. The organiser sends each player a personal link, and the player's browser remembers it.
-- The organiser can copy a player's link again at any time, or reset it, which cancels the old link.
-- The organiser may also be a player in the game.
+**Players.**
+- [ ] Players have no accounts. The organiser sends each player a personal link, and the player's browser remembers it. *(API built)*
+- [ ] The organiser can copy a player's link again at any time, or reset it, which cancels the old link. *(API built)*
+- [ ] The organiser may also be a player in the game. *(API built)*
 
-**Viewers. Planned.**
-- Anyone with the game's link can view the game page without being able to change anything. The organiser can turn this off.
+**Viewers.**
+- [ ] Anyone with the game's link can view the game page without being able to change anything. The organiser can turn this off.
 
-**Sending links by email. Planned.**
-- The organiser can have the site email each player their link.
+**Sending links by email.**
+- [ ] The organiser can have the site email each player their link.
 
 ## Creating a game
 
-**Built**, except where marked.
+- [ ] Title. *(API built)*
+- [ ] Date: an exact date, a month, or not decided. *(API built)*
+- [ ] Note for players, shown at the top of the game page with no author's name. The form tells the organiser it usually says where the game is and when it starts.
+- [ ] Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars. They decide which factions are available and how many players the game can have. *(API built)*
+- [ ] Players: 3 to 6 with any expansions, 7 or 8 with Prophecy of Kings, 9 with Prophecy of Kings and Thunder's Edge under house rules. Player numbers on the form are not the order around the table. *(API built)*
+- [ ] How factions are decided, how the map is made, and how seats, the speaker and colours are decided. Each is described below.
+- [ ] The number of victory points needed to win. 10 by default.
+- [ ] Whether the site is used to keep track of the game on game day.
 
-- Title.
-- Date: an exact date, a month, or not decided.
-- Note for players, shown at the top of the game page with no author's name. The form tells the organiser it usually says where the game is and when it starts. *Designed.*
-- Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars. They decide which factions are available and how many players the game can have.
-- Players: 3 to 6 with any expansions, 7 or 8 with Prophecy of Kings, 9 with Prophecy of Kings and Thunder's Edge under house rules. Player numbers on the form are not the order around the table.
-- How factions are decided, how the map is made, and how seats, the speaker and colours are decided. Each is described below.
-- The number of victory points needed to win. 10 by default. *Planned.*
-- Whether the site is used to keep track of the game on game day. *Planned.*
-
-Before the game starts, the organiser can change these settings, and can add, remove or replace players.
+- [ ] Before the game starts, the organiser can change these settings, and can add, remove or replace players. *(API built)*
 
 ## Before game day
 
 ### Factions
 
-**Ban and rank. Built.**
-- Each player may ban one faction, or decide not to ban. Bans are hidden until every player has decided, then revealed together.
-- Each player then ranks at least four of the factions that remain (three in a 3-player game), favourite first. Rankings are hidden until factions are assigned.
-- The site draws a random order of players, then moves everyone who did not ban ahead of everyone who did. Each player in that order is assigned the highest faction on their ranking that is still free.
-- A player whose ranked factions have all been taken chooses any faction that is left.
-- A player can change a ban or ranking until the last player submits.
+**Ban and rank.**
+- [ ] Each player may ban one faction, or decide not to ban. Bans are hidden until every player has decided, then revealed together. *(API built)*
+- [ ] Each player then ranks at least four of the factions that remain (three in a 3-player game), favourite first. Rankings are hidden until factions are assigned. *(API built)*
+- [ ] The site draws a random order of players, then moves everyone who did not ban ahead of everyone who did. Each player in that order is assigned the highest faction on their ranking that is still free. *(API built)*
+- [ ] A player whose ranked factions have all been taken chooses any faction that is left. *(API built)*
+- [ ] A player can change a ban or ranking until the last player submits. *(API built)*
 
-**Choose from a hand. Built.**
-- Each player is dealt a hand of factions at random and chooses one of them. No faction is dealt to more than one player.
-- The organiser sets how many factions are dealt, and whether players can see each other's hands.
-- Choices are hidden until every player has chosen.
+**Choose from a hand.**
+- [ ] Each player is dealt a hand of factions at random and chooses one of them. No faction is dealt to more than one player. *(API built)*
+- [ ] The organiser sets how many factions are dealt, and whether players can see each other's hands. *(API built)*
+- [ ] Choices are hidden until every player has chosen. *(API built)*
 
-**Milty draft. Planned.**
-- Players take turns to choose a faction, a slice of the map and a seat, until each player has one of each.
+**Milty draft.**
+- [ ] Players take turns to choose a faction, a slice of the map and a seat, until each player has one of each.
 
-**Organiser entering choices for a player. Built.**
-- The organiser can enter a ban, ranking or choice for a player who has not submitted. They cannot do this where it would show them something hidden, such as another player's hand.
+**Organiser entering choices for a player.**
+- [ ] The organiser can enter a ban, ranking or choice for a player who has not submitted. They cannot do this where it would show them something hidden, such as another player's hand. *(API built)*
 
 ### Seats, speaker and colours
 
-**Seats. Built.** Drawn at random when the draft starts, or set by the organiser.
+**Seats.** One of:
+- [ ] Drawn at random when the draft starts. *(API built)*
+- [ ] Set by the organiser. *(API built)*
 
 **Speaker.** One of:
-- The player who got their lowest choice of faction, with a tie settled at random. Only with ban and rank. *Designed. The backend currently gives it to the player last in the random order.*
-- Chosen at random. *Built.*
-- Chosen by the organiser. *Built.*
-- Decided at the table on game day. *Built.*
+- [ ] The player who got their lowest choice of faction, with a tie settled at random. Only with ban and rank. *(The backend currently gives it to the player last in the random order.)*
+- [ ] Chosen at random. *(API built)*
+- [ ] Chosen by the organiser. *(API built)*
+- [ ] Decided at the table on game day. *(API built)*
 
-**Assigned colours. Built.** One of:
-- By faction: each player gets the colour usually associated with their faction.
-- Chosen by players, who rank colours when they choose their faction.
-- At random.
+**Assigned colours.** One of:
+- [ ] By faction: each player gets the colour usually associated with their faction. *(API built)*
+- [ ] Chosen by players, who rank colours when they choose their faction. *(API built)*
+- [ ] At random. *(API built)*
 
 ### Map
 
-**Planned.** One of:
-- **Prebuilt.** The organiser enters the map string of a map made elsewhere.
-- **Generated.** The site generates a random map for the number of players.
-- **Built by the players online before the game.** Players place system tiles one at a time according to the rules after factions are assigned.
-- Not made on this site.
+One of:
+- [ ] **Prebuilt.** The organiser enters the map string of a map made elsewhere.
+- [ ] **Generated.** The site generates a random map for the number of players.
+- [ ] **Built by the players online before the game.** Players place system tiles one at a time according to the rules after factions are assigned.
+- [ ] Not made on this site.
 
-Any map can be copied out as a map string.
+- [ ] Any map can be copied out as a map string.
 
 ## The game page
 
-**Designed.**
-
 One page per game. What it shows depends on how far the game has got and on who is looking.
 
-- **Top of the page:** the game's title, its date with the number of days to go, a status such as "Your turn" or "Waiting for others", and the organiser's note.
-- **Steps to game day:** one step for each thing to settle, such as bans, choosing factions and the map, ending with game day. The current step is open. Finished steps close to a one-line result and can be reopened. Later steps are greyed.
-- **Beside the steps:** where everyone sits, and the game's settings.
-- **For the organiser:** each player's link, and the controls to change the game.
-- Players can see which players have finished a step and which have not.
-- The page says who you are viewing it as.
-- **Check for updates:** the page fetches when it opens, when you return to it, after you submit, and when you press the button. It does not poll.
+- [ ] **Top of the page:** the game's title, its date with the number of days to go, a status such as "Your turn" or "Waiting for others", and the organiser's note.
+- [ ] **Steps to game day:** one step for each thing to settle, such as bans, choosing factions and the map, ending with game day. The current step is open. Finished steps close to a one-line result and can be reopened. Later steps are greyed.
+- [ ] **Beside the steps:** where everyone sits, and the game's settings.
+- [ ] **For the organiser:** each player's link, and the controls to change the game.
+- [ ] Players can see which players have finished a step and which have not.
+- [ ] The page says who you are viewing it as.
+- [ ] **Check for updates:** the page fetches when it opens, when you return to it, after you submit, and when you press the button. It does not poll.
 
-**Faction information. Designed.**
-- Selecting a faction's icon anywhere on the site opens a panel with the faction's name and expansion, and links to its reference pages.
-- The site links to rules references wherever it can.
+**Faction information.**
+- [ ] Selecting a faction's icon anywhere on the site opens a panel with the faction's name and expansion, and links to its reference pages.
+- [ ] The site links to rules references wherever it can.
 
 ## On game day
 
-**Planned. The rules below are the agreed starting point.**
+The rules below are the agreed starting point.
 
 Once the game starts, the game page changes from the steps to the game in play.
 
 ### Who can change what
 
-- Any player can change any part of the game's state, for themselves or for any other player. In practice one or two people at the table keep it up to date.
-- Every change is recorded with the player who made it and when.
-- Any player can undo a change.
-- Viewers and the shared screen cannot change anything.
+- [ ] Any player can change any part of the game's state, for themselves or for any other player. In practice one or two people at the table keep it up to date.
+- [ ] Every change is recorded with the player who made it and when.
+- [ ] Any player can undo a change.
+- [ ] Viewers and the shared screen cannot change anything.
 
 ### Rounds and phases
 
-- A round has four phases in order: strategy, action, status, agenda.
-- The agenda phase is skipped until the custodians token has been taken from Mecatol Rex. From the round in which it is taken, every round ends with an agenda phase. The site knows this from the custodians victory point being recorded.
-- Players can move to the next phase or back to the previous one.
-- When a new round starts, the site clears the strategy card assignments and every player's passed state.
-- The game cannot move on from the strategy phase until the strategy cards have been assigned: one card each with 5 or more players, two cards each with 3 or 4 players.
-- *Proposed:* the game cannot move on from the action phase until every player has passed.
+- [ ] A round has four phases in order: strategy, action, status, agenda.
+- [ ] The agenda phase is skipped until the custodians token has been taken from Mecatol Rex. From the round in which it is taken, every round ends with an agenda phase. The site knows this from the custodians victory point being recorded.
+- [ ] Players can move to the next phase or back to the previous one.
+- [ ] When a new round starts, the site clears the strategy card assignments and every player's passed state.
+- [ ] The game cannot move on from the strategy phase until the strategy cards have been assigned: one card each with 5 or more players, two cards each with 3 or 4 players.
+- [ ] *Proposed:* the game cannot move on from the action phase until every player has passed.
 
 ### Strategy cards and turn order
 
-- Players record which player chose each strategy card. Cards nobody chose are shown as not chosen.
-- Turn order follows the strategy cards, lowest number first. A player with two cards acts on their lower number.
-- The page shows which player is acting. Players can end the acting player's turn, mark them as passed, or make a different player the acting player.
-- The speaker is shown, and players can change who holds the speaker token.
-- A 9-player game needs a ninth strategy card. The organiser names it and sets its number.
+- [ ] Players record which player chose each strategy card. Cards nobody chose are shown as not chosen.
+- [ ] Turn order follows the strategy cards, lowest number first. A player with two cards acts on their lower number.
+- [ ] The page shows which player is acting. Players can end the acting player's turn, mark them as passed, or make a different player the acting player.
+- [ ] The speaker is shown, and players can change who holds the speaker token.
+- [ ] A 9-player game needs a ninth strategy card. The organiser names it and sets its number.
 
 ### Victory points
 
-- Every victory point is recorded against where it came from. A player's total is always the sum of their records and is never entered directly.
-- The page normally shows totals. The breakdown by source can be opened.
-- Sources:
-  - Public objectives: stage I, 1 point each; stage II, 2 points each.
-  - Secret objectives.
-  - The custodians token.
-  - The Imperial strategy card, while controlling Mecatol Rex.
-  - Support for the Throne promissory notes, recorded with who gave it and who holds it.
-  - Relics: Shard of the Throne, Crown of Emphidia, Book of Latvinia, The Silver Flame.
-  - Legendary planets: Styx.
-  - Action cards: Imperial Rider.
-  - Agendas: Political Censure, Mutiny, Seed of an Empire, and without Prophecy of Kings also Holy Planet of Ixth, Shard of the Throne and Crown of Emphidia.
-  - Galactic events.
-  - Other, with a description, for house rules and anything not listed.
-- Some points can be lost or pass to another player, so a record can be removed or moved.
-- The game is won at the number of victory points set for the game.
+- [ ] Every victory point is recorded against where it came from. A player's total is always the sum of their records and is never entered directly.
+- [ ] The page normally shows totals. The breakdown by source can be opened.
+- [ ] Sources:
+  - [ ] Public objectives: stage I, 1 point each; stage II, 2 points each.
+  - [ ] Secret objectives.
+  - [ ] The custodians token.
+  - [ ] The Imperial strategy card, while controlling Mecatol Rex.
+  - [ ] Support for the Throne promissory notes, recorded with who gave it and who holds it.
+  - [ ] Relics: Shard of the Throne, Crown of Emphidia, Book of Latvinia, The Silver Flame.
+  - [ ] Legendary planets: Styx.
+  - [ ] Action cards: Imperial Rider.
+  - [ ] Agendas: Political Censure, Mutiny, Seed of an Empire, and without Prophecy of Kings also Holy Planet of Ixth, Shard of the Throne and Crown of Emphidia.
+  - [ ] Galactic events.
+  - [ ] Other, with a description, for house rules and anything not listed.
+- [ ] Some points can be lost or pass to another player, so a record can be removed or moved.
+- [ ] The game is won at the number of victory points set for the game.
 
 ### Objectives
 
-- Players reveal public objectives as the game reveals them. Unrevealed objectives are shown face down.
-- Each revealed objective shows its name, its condition and which players have scored it.
-- Players mark an objective as scored by any player, and can remove the mark.
+- [ ] Players reveal public objectives as the game reveals them. Unrevealed objectives are shown face down.
+- [ ] Each revealed objective shows its name, its condition and which players have scored it.
+- [ ] Players mark an objective as scored by any player, and can remove the mark.
 
 ### Laws
 
-- Players record the laws in play.
+- [ ] Players record the laws in play.
 
 ## The shared screen
 
-**Designed.**
-
 A display page for a screen at the table. It is a single landscape page with no controls, and everything on it comes from what players enter on their own game pages.
 
-- The game's title, the round, the current phase and the speaker.
-- Turn order by strategy card, with the acting player marked and passed players dimmed.
-- A victory point track with each player's faction icon on their score.
-- Public objectives as cards, stage I above stage II, each with its condition, its value and the players who have scored it.
-- Sections for the other sources of victory points: secret objectives, custodians, Imperial, Support for the Throne, and relics, laws and other.
-- Laws in play.
-- It does not show the map.
-- It must stay readable in an 8-player game with every objective revealed and every Support for the Throne held.
-- It checks for updates every 10 seconds.
+- [ ] The game's title, the round, the current phase and the speaker.
+- [ ] Turn order by strategy card, with the acting player marked and passed players dimmed.
+- [ ] A victory point track with each player's faction icon on their score.
+- [ ] Public objectives as cards, stage I above stage II, each with its condition, its value and the players who have scored it.
+- [ ] Sections for the other sources of victory points: secret objectives, custodians, Imperial, Support for the Throne, and relics, laws and other.
+- [ ] Laws in play.
+- [ ] It does not show the map.
+- [ ] It must stay readable in an 8-player game with every objective revealed and every Support for the Throne held.
+- [ ] It checks for updates every 10 seconds.
 
 ## After the game
 
-**Planned.**
-
-- When the game ends, the game page becomes a report: the winner, the final victory points, the victory points after each round, where the points came from, the factions and the map.
-- Anyone with the link can view the report.
+- [ ] When the game ends, the game page becomes a report: the winner, the final victory points, the victory points after each round, where the points came from, the factions and the map.
+- [ ] Anyone with the link can view the report.
 
 ## Other pages
 
-**Designed.**
-
-- **Homepage:** says what the site is for and shows what it does before, during and after a game. It has the sign-in buttons, with Google's and Discord's own branding.
-- **My games:** the organiser's games, each with its date and how far it has got.
-- **New game:** one form with the settings above.
-- **Look:** Material UI with the dark "Imperial" theme, navy and gold.
-- **Wording:** text on the site explains what a step is, what to do and what happens next, in plain statements. It does not describe how the site works inside.
-- The site says it is a fan project and is not affiliated with Fantasy Flight Games.
+- [ ] **Homepage:** says what the site is for and shows what it does before, during and after a game. It has the sign-in buttons, with Google's and Discord's own branding.
+- [ ] **My games:** the organiser's games, each with its date and how far it has got.
+- [ ] **New game:** one form with the settings above.
+- [ ] **Look:** Material UI with the dark "Imperial" theme, navy and gold.
+- [ ] **Wording:** text on the site explains what a step is, what to do and what happens next, in plain statements. It does not describe how the site works inside.
+- [ ] The site says it is a fan project and is not affiliated with Fantasy Flight Games.
 
 ## Updates and scale
 
 The site runs on Cloudflare's free plan, which allows 100,000 requests a day across every game.
 
-- Game pages do not poll.
-- The shared screen checks every 10 seconds. That is 360 requests an hour, or about 2,900 for an 8-hour game. Thirty games with a shared screen on the same day would use most of the day's allowance by themselves.
-- So the 10-second check is a starting point. *Proposed* ways to keep its cost down:
-  - check only while the display is visible
-  - answer the check from a version number, without loading the game
-  - stop checking once the game has finished or has been idle for a long time
-- **Later:** replace the check with the server pushing changes to open pages, so that players' pages and the shared screen update at once without polling.
+- [ ] Game pages do not poll.
+- [ ] The shared screen checks every 10 seconds. That is 360 requests an hour, or about 2,900 for an 8-hour game. Thirty games with a shared screen on the same day would use most of the day's allowance by themselves.
+- [ ] So the 10-second check is a starting point. *Proposed* ways to keep its cost down:
+  - [ ] check only while the display is visible
+  - [ ] answer the check from a version number, without loading the game
+  - [ ] stop checking once the game has finished or has been idle for a long time
+- [ ] **Later:** replace the check with the server pushing changes to open pages, so that players' pages and the shared screen update at once without polling.
 
 ## Open decisions
 
-- **Undo:** whether undoing a change leaves later changes in place, or whether only the most recent change can be undone.
-- **Privacy notice:** whether Google requires a link to one before it will show the site's name on its sign-in screen.
-- **Maps in the first build of the pages:** whether maps are built with the first pages or follow them.
-- **Milty draft:** how slices are generated and what the organiser can set.
-- **Agenda phase:** whether the site records agendas and votes, or only the laws that result.
-- **Timing:** whether the site times turns or the whole game.
+- [ ] **Undo:** whether undoing a change leaves later changes in place, or whether only the most recent change can be undone.
+- [ ] **Privacy notice:** whether Google requires a link to one before it will show the site's name on its sign-in screen.
+- [ ] **Maps in the first build of the pages:** whether maps are built with the first pages or follow them.
+- [ ] **Milty draft:** how slices are generated and what the organiser can set.
+- [ ] **Agenda phase:** whether the site records agendas and votes, or only the laws that result.
+- [ ] **Timing:** whether the site times turns or the whole game.
