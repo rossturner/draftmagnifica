@@ -65,7 +65,7 @@ Every route under `/api/games/:gameId` except `/enter` runs one of two middlewar
 - `access('anyone')`: loads the game (`findGame`) and identifies the caller (`actorIn`). The caller must be this game's organiser or hold a valid player cookie.
 - `access('manager')`: the same, then `requireManager`, so only the organiser gets through.
 
-`actorIn` returns an `Actor`: `{ organiser, playerId }`. The organiser wins if they're signed in, even when they also hold a player cookie. If they play in their own game, `playerId` is their seat.
+`actorIn` returns an `Actor`: `{ organiser, playerId }`. A signed-in organiser is always the organiser. If that browser has also opened one of the game's player links, `playerId` is that player, which is how an organiser plays in their own game.
 
 Every change goes through `changeGame(c, change)`:
 
@@ -92,7 +92,7 @@ This holds for the organiser too. An organiser who submits for a player can't se
 
 ## Identity and links
 
-**Organisers** sign in with Google (`openid profile`) or Discord (`identify`), using the authorisation code flow with PKCE and no outside auth service. No email address is ever requested or stored. The same person on Google and Discord is two separate organisers. A session is a random 32-byte token in an HttpOnly cookie, `session`, lasting 30 days. Only its SHA-256 hash is stored. Signing in again revokes the previous session. A successful sign-in lands on `/games`. Cancelling at the provider returns to `/`, and any other failure to `/?sign-in=failed`.
+**Organisers** sign in with Google (`openid profile email`) or Discord (`identify email`), using the authorisation code flow with PKCE and no outside auth service. The email address is stored only when the provider says it is verified, and is refreshed at each sign-in. The same person on Google and Discord is two separate organisers. A session is a random 32-byte token in an HttpOnly cookie, `session`, lasting 30 days. Using the site restarts the 30 days, at most once a day, so a session only ends after 30 days without a visit. Only its SHA-256 hash is stored. Signing in again revokes the previous session. A successful sign-in lands on `/games`. Cancelling at the provider returns to `/`, and any other failure to `/?sign-in=failed`.
 
 `DELETE /api/auth/me` deletes the signed-in organiser. The schema's cascades remove their identities, sessions and games.
 

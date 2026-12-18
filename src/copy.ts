@@ -507,7 +507,7 @@ export const copy = {
         heading: "Organisers",
         body: [
           "When you sign in with Google or Discord, the site stores the display name and the account ID that the provider gives it. It also stores the email address the provider gives it, and will use it only to send you emails about your games, such as reminders. It never sends marketing emails. You can change your name on your account page.",
-          "A cookie keeps you signed in for 30 days.",
+          "A cookie keeps you signed in until you sign out, or until 30 days pass without a visit.",
         ],
       },
       {
