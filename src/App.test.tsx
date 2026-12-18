@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { refuse, renderAt } from './test/render.tsx'
 
@@ -21,20 +21,23 @@ describe('every page', () => {
 
   it('offers sign-in to someone who is not signed in', async () => {
     renderAt('/terms')
-    expect((await screen.findByRole('link', { name: 'Sign in' })).getAttribute('href')).toBe('/')
+    expect(screen.queryByRole('link', { name: 'Sign in with Google' })).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }))
+    expect((await screen.findByRole('link', { name: 'Sign in with Google' })).getAttribute('href')).toBe('/api/auth/google/start')
+    expect(screen.getByRole('link', { name: 'Sign in with Discord' }).getAttribute('href')).toBe('/api/auth/discord/start')
     expect(screen.queryByRole('link', { name: 'My games' })).toBeNull()
   })
 
   it('offers sign-in when the sign-in check fails', async () => {
     renderAt('/terms', { 'GET /api/auth/me': refuse(500, 'Failed.') })
-    expect((await screen.findByRole('link', { name: 'Sign in' })).getAttribute('href')).toBe('/')
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
   })
 
   it('shows a signed-in organiser their name and a way to their games', async () => {
     renderAt('/terms', { 'GET /api/auth/me': { organiser: { displayName: 'Rachel' } } })
     expect(await screen.findByText('Rachel')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'My games' }).getAttribute('href')).toBe('/games')
-    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   })
 })
 

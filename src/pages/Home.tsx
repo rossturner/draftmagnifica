@@ -1,15 +1,15 @@
-import { Alert, Box, Button, Card, CardContent, Paper, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, Card, CardContent, Paper, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router'
 import type { GameView } from '../../worker/draft/view.ts'
 import { Layout } from '../components/Layout.tsx'
+import { SignInButtons } from '../components/SignInButtons.tsx'
 import { copy } from '../copy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { shortName, useFactionName } from '../factions/names.ts'
 import { SeatingRing } from '../game/SeatingRing.tsx'
 import { useMe } from '../queries.ts'
 import { cinzel } from '../theme.ts'
-import { DiscordMark, GoogleMark } from './brands.tsx'
 
 const h = copy.home
 const ranked = ['emirates-of-hacan', 'federation-of-sol', 'naalu-collective', 'nekro-virus']
@@ -76,34 +76,7 @@ function SignIn() {
       </Button>
     )
   }
-  return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ justifyContent: 'center' }}>
-      <Button
-        size="large"
-        href="/api/auth/google/start"
-        startIcon={<GoogleMark />}
-        sx={{
-          bgcolor: '#131314',
-          color: '#E3E3E3',
-          border: '1px solid #8E918F',
-          fontFamily: '"Roboto", sans-serif',
-          fontWeight: 500,
-          px: 2.5,
-          '&:hover': { bgcolor: '#1F1F20' },
-        }}
-      >
-        {h.google}
-      </Button>
-      <Button
-        size="large"
-        href="/api/auth/discord/start"
-        startIcon={<DiscordMark />}
-        sx={{ bgcolor: '#5865F2', color: '#FFFFFF', px: 2.5, '&:hover': { bgcolor: '#4752C4' } }}
-      >
-        {h.discord}
-      </Button>
-    </Stack>
-  )
+  return <SignInButtons />
 }
 
 export function Home() {
