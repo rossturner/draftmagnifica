@@ -11,7 +11,6 @@ export interface FormValues {
   note: string
   expansionIds: string[]
   players: { key: string; id: string | null; name: string }[]
-  organiserIndex: number | null
   method: Method
   setSize: number
   setsVisible: boolean
@@ -35,7 +34,6 @@ export const blank: FormValues = {
   note: '',
   expansionIds: ['pok', 'te'],
   players: [newRow(), newRow(), newRow()],
-  organiserIndex: 0,
   method: 'ban_rank',
   setSize: 3,
   setsVisible: true,
@@ -46,7 +44,6 @@ export const blank: FormValues = {
 
 export function fromGame(game: GameView): FormValues {
   const date = game.plannedDate
-  const index = game.players.findIndex((p) => p.id === game.me?.playerId)
   return {
     title: game.title,
     dateKind: !date ? 'none' : date.length === 7 ? 'month' : 'day',
@@ -55,7 +52,6 @@ export function fromGame(game: GameView): FormValues {
     note: game.note,
     expansionIds: game.expansionIds,
     players: game.players.map((p) => newRow(p.id, p.name)),
-    organiserIndex: index === -1 ? null : index,
     method: game.method,
     setSize: game.setSize ?? 3,
     setsVisible: game.setsVisible ?? true,

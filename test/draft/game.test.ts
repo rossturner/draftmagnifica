@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   addPlayer,
-  createGame,
   leftoverTurn,
   removePlayer,
   renamePlayer,
-  replacePlayer,
   resetLink,
   setSeats,
   setSpeaker,
@@ -25,29 +23,6 @@ const same = ['base-1', 'base-2', 'base-3', 'base-4']
 
 it('names its errors', () => {
   expect(new GameError('invalid', 'Nope.').name).toBe('GameError')
-})
-
-describe('creating a game', () => {
-  const create = (organiserSeat: number | null) =>
-    createGame(
-      { ...settings, title: 'Test', plannedDate: null, note: '', playerNames: ['A', 'B', 'C'], organiserSeat },
-      'organiser',
-      '2026-01-01T00:00:00.000Z',
-      catalogue,
-      seeded(),
-    )
-
-  it.each([0, 4, 1.5, -1])('refuses organiser seat %s', (seat) => {
-    expect(failure(() => create(seat))).toEqual({
-      code: 'invalid',
-      message: "The organiser's seat must be one of the players.",
-    })
-  })
-
-  it('marks the player in the organiser seat', () => {
-    expect(create(3).players.map((p) => p.isOrganiser)).toEqual([false, false, true])
-    expect(create(null).players.some((p) => p.isOrganiser)).toBe(false)
-  })
 })
 
 describe('organiser changes', () => {
@@ -203,32 +178,6 @@ describe('players choosing colours', () => {
   })
 })
 
-describe('the organiser as a player', () => {
-  it('lets the organiser join as a new player', () => {
-    const game = addPlayer(newGame(3), 'Olive', catalogue, seeded(8), true)
-    expect(game.players.map((p) => p.isOrganiser)).toEqual([false, false, false, true])
-  })
-
-  it('lets the organiser take over a seat', () => {
-    const game = newGame(3)
-    const after = replacePlayer(game, game.players[1]!.id, 'Olive', true)
-    expect(after.players[1]).toMatchObject({ name: 'Olive', isOrganiser: true, linkVersion: 2 })
-  })
-
-  it('allows only one player to be the organiser', () => {
-    const game = addPlayer(newGame(3), 'Olive', catalogue, seeded(8), true)
-    const again = { code: 'invalid', message: 'You are already one of the players.' }
-    expect(failure(() => addPlayer(game, 'Again', catalogue, seeded(9), true))).toEqual(again)
-    expect(failure(() => replacePlayer(game, game.players[0]!.id, 'Again', true))).toEqual(again)
-    expect(replacePlayer(game, game.players[3]!.id, 'Olive', true).players[3]!.isOrganiser).toBe(true)
-  })
-
-  it('stops the organiser being a player when someone else takes their seat', () => {
-    const game = addPlayer(newGame(3), 'Olive', catalogue, seeded(8), true)
-    expect(replacePlayer(game, game.players[3]!.id, 'Dee').players[3]!.isOrganiser).toBe(false)
-  })
-})
-
 describe('organiser picks', () => {
   const dealt = (setsVisible: boolean) =>
     startDraft(newGame(3, { method: 'dealt_sets', setSize: 3, setsVisible }), catalogue, seeded())
@@ -267,7 +216,6 @@ describe('saving the whole game form', () => {
     plannedDate: game.plannedDate,
     note: game.note,
     players: game.players.map((p) => ({ id: p.id as string | null, name: p.name })),
-    organiserPlayerIndex: null as number | null,
   })
 
   it('changes the details, the settings and the players together', () => {
@@ -288,18 +236,17 @@ describe('saving the whole game form', () => {
           { id: null, name: 'New player' },
           { id: b!.id, name: b!.name },
         ],
-        organiserPlayerIndex: 2,
       },
       catalogue,
       seeded(7),
     )
     expect(after).toMatchObject({ title: 'Renamed', plannedDate: '2027-03', note: 'Doors at 10.', colourMode: 'random' })
     expect(after.expansionIds).toEqual(['pok'])
-    expect(after.players.map((p) => [p.name, p.seat, p.isOrganiser])).toEqual([
-      [d!.name, 1, false],
-      ['Renamed player', 2, false],
-      ['New player', 3, true],
-      [b!.name, 4, false],
+    expect(after.players.map((p) => [p.name, p.seat])).toEqual([
+      [d!.name, 1],
+      ['Renamed player', 2],
+      ['New player', 3],
+      [b!.name, 4],
     ])
     expect(after.players[1]).toMatchObject({ id: a!.id, linkVersion: a!.linkVersion })
     expect(ids(game)).not.toContain(after.players[2]!.id)
@@ -309,23 +256,6 @@ describe('saving the whole game form', () => {
     const game = newGame(3)
     const after = updateGame(game, { ...form(game), title: 'Only the title' }, catalogue, seeded())
     expect(after.players.every((p, i) => p === game.players[i])).toBe(true)
-  })
-
-  it('moves the organiser from one player to another', () => {
-    const game = newGame(3)
-    const first = updateGame(game, { ...form(game), organiserPlayerIndex: 0 }, catalogue, seeded())
-    expect(first.players.map((p) => p.isOrganiser)).toEqual([true, false, false])
-    const moved = updateGame(first, { ...form(first), organiserPlayerIndex: 2 }, catalogue, seeded())
-    expect(moved.players.map((p) => p.isOrganiser)).toEqual([false, false, true])
-    expect(moved.players[1]).toBe(first.players[1])
-  })
-
-  it('clears the organiser player when the form names none', () => {
-    const game = newGame(3)
-    const chosen = updateGame(game, { ...form(game), organiserPlayerIndex: 1 }, catalogue, seeded())
-    expect(chosen.players.map((p) => p.isOrganiser)).toEqual([false, true, false])
-    const cleared = updateGame(chosen, { ...form(chosen), organiserPlayerIndex: null }, catalogue, seeded())
-    expect(cleared.players.map((p) => p.isOrganiser)).toEqual([false, false, false])
   })
 
   it('checks the settings against the new number of players', () => {
@@ -361,10 +291,6 @@ describe('saving the whole game form', () => {
         message: 'The players have changed.',
       })
     }
-    expect(failure(() => updateGame(game, { ...form(game), organiserPlayerIndex: 3 }, catalogue, seeded()))).toEqual({
-      code: 'invalid',
-      message: 'The organiser must be one of the players.',
-    })
   })
 
   it('is refused once the draft has started', () => {

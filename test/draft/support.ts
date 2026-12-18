@@ -9,7 +9,7 @@ export const as = (playerId: string) => ({ organiser: false, playerId })
 
 export function newGame(count: number, changes: Partial<Settings> = {}, chance: Chance = seeded()): Game {
   const playerNames = Array.from({ length: count }, (_, i) => `Player ${i + 1}`)
-  const input = { ...settings, ...changes, title: 'Test', plannedDate: null, note: '', playerNames, organiserSeat: null }
+  const input = { ...settings, ...changes, title: 'Test', plannedDate: null, note: '', playerNames }
   return createGame(input, 'organiser', '2026-01-01T00:00:00.000Z', catalogue, chance)
 }
 

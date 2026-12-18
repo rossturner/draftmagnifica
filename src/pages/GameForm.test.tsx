@@ -32,7 +32,6 @@ describe('creating a game', () => {
       colourMode: 'faction',
       speakerMode: 'draft',
       playerNames: ['Rachel', 'Hannah', 'Marcus'],
-      organiserSeat: 1,
     })
   })
 
@@ -166,11 +165,10 @@ describe('creating a game', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('does not offer to play when no players are left', async () => {
-    const { user } = renderAt('/games/new', organiser)
-    await screen.findByLabelText('Title')
-    for (let n = 3; n >= 1; n--) await user.click(screen.getByRole('button', { name: `Remove player ${n}` }))
-    expect((screen.getByRole('checkbox', { name: 'I am playing in this game' }) as HTMLInputElement).disabled).toBe(true)
+  it('does not ask whether the organiser is playing', async () => {
+    renderAt('/games/new', organiser)
+    await screen.findByLabelText('Player 1')
+    expect(screen.queryByRole('checkbox', { name: 'I am playing in this game' })).toBeNull()
     expect(screen.queryByRole('combobox', { name: 'Playing as' })).toBeNull()
   })
 
@@ -216,7 +214,6 @@ describe('changing a game before the draft starts', () => {
     const { user, calls } = renderAt('/game/g1/edit', { ...organiser, 'GET /api/games/g1': game, 'PUT /api/games/g1': game })
     expect(((await screen.findByLabelText('Title')) as HTMLInputElement).value).toBe('Solstice Showdown')
     expect((screen.getByRole('checkbox', { name: 'Prophecy of Kings' }) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByRole('checkbox', { name: 'I am playing in this game' }) as HTMLInputElement).checked).toBe(false)
     await user.clear(screen.getByLabelText('Player 2'))
     await user.type(screen.getByLabelText('Player 2'), 'Marc')
     await user.click(screen.getByRole('button', { name: 'Remove player 4' }))
@@ -240,15 +237,7 @@ describe('changing a game before the draft starts', () => {
         { id: 'p3', name: 'Priya' },
         { id: null, name: 'Player 4' },
       ],
-      organiserPlayerIndex: null,
     })
-  })
-
-  it('marks the player the organiser is playing as', async () => {
-    const playing = { ...game, me: { playerId: 'p3', ban: null, ranking: null, colourRanking: [], set: [], pick: null } }
-    renderAt('/game/g1/edit', { ...organiser, 'GET /api/games/g1': playing })
-    expect(((await screen.findByRole('checkbox', { name: 'I am playing in this game' })) as HTMLInputElement).checked).toBe(true)
-    expect(screen.getByRole('combobox', { name: 'Playing as' }).textContent).toBe('Player 3: Priya')
   })
 
   it('says the form is closed once the draft has started', async () => {

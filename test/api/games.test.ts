@@ -10,7 +10,7 @@ const lists = [
   ['nomad', 'winnu', 'xxcha-kingdom'],
   ['empyrean', 'winnu', 'xxcha-kingdom'],
 ]
-const settingsOf = ({ title: _t, plannedDate: _d, playerNames: _p, organiserSeat: _o, ...rest }: typeof newGame) => rest
+const settingsOf = ({ title: _t, plannedDate: _d, playerNames: _p, ...rest }: typeof newGame) => rest
 const rank = (i: number) => ({ factionIds: lists[i], colourIds: [] })
 
 async function atRanking(changes: object = {}) {
@@ -84,7 +84,7 @@ describe('a whole game', () => {
     const { links } = await organiser.ok<{ links: { playerId: string; url: string }[] }>('GET', `${path}/links`)
     const key = new URL(links.find((l) => l.playerId === a!.id)!.url).searchParams.get('key')
     const standIn = new Browser()
-    expect(await standIn.ok('POST', `${path}/enter`, { key })).toEqual({ playerName: 'Dee', asOrganiser: false, switched: false })
+    expect(await standIn.ok('POST', `${path}/enter`, { key })).toEqual({ playerName: 'Dee', switched: false })
     expect((await standIn.ok<GameView>('GET', path)).me!.ranking).toEqual(rank(0).factionIds)
   })
 
@@ -143,13 +143,25 @@ describe('access', () => {
     expect((await players[2]!.browser.send('GET', path)).status).toBe(200)
   })
 
-  it("keeps the organiser as themselves when they open a player's link", async () => {
-    const { organiser, path, players } = await setUp({ organiserSeat: 1 })
+  it("makes the organiser that player as well when they open a player's link", async () => {
+    const { organiser, path, players } = await setUp()
+    expect((await organiser.ok<GameView>('GET', path)).me).toBeNull()
     const reply = await organiser.ok('POST', `${path}/enter`, { key: players[1]!.key })
-    expect(reply).toEqual({ playerName: 'Ben', asOrganiser: true, switched: false })
+    expect(reply).toEqual({ playerName: 'Ben', switched: false })
     const view = await organiser.ok<GameView>('GET', path)
-    expect(view.me!.playerId).toBe(players[0]!.id)
-    expect([...organiser.cookies.keys()]).toEqual(['session'])
+    expect(view.isOrganiser).toBe(true)
+    expect(view.me!.playerId).toBe(players[1]!.id)
+  })
+
+  it('keeps the organiser in charge when the link they opened is reset', async () => {
+    const { organiser, path, players } = await setUp()
+    await organiser.ok('POST', `${path}/enter`, { key: players[1]!.key })
+    await organiser.ok('POST', `${players[1]!.path}/reset-link`)
+    const response = await organiser.send('GET', path)
+    expect(response.status).toBe(200)
+    const view = await response.json<GameView>()
+    expect(view.isOrganiser).toBe(true)
+    expect(view.me).toBeNull()
   })
 
   it('hides choices from everyone else until they are revealed', async () => {
@@ -172,7 +184,6 @@ describe('saving the whole form', () => {
     note: view.note,
     ...settingsOf(newGame),
     players: view.players.map((p) => ({ id: p.id as string | null, name: p.name })),
-    organiserPlayerIndex: null as number | null,
   })
 
   it("changes the game in one request and leaves the remaining players' links working", async () => {
@@ -351,7 +362,6 @@ describe('input', () => {
       { expansionIds: [], playerNames: ['Hannah', 'Marcus', 'Priya', 'Rachel', 'Thomas', 'Georgia', 'Walter'] },
       { error: 'These expansions allow up to 6 players. Add Prophecy of Kings for 7 or 8.' },
     ],
-    [{ organiserSeat: 4 }, { error: "The organiser's seat must be one of the players." }],
   ])('explains what is wrong with %j', async (changes, body) => {
     const response = await (await signedIn()).send('POST', '/games', { ...newGame, ...changes })
     expect(response.status).toBe(400)
@@ -447,16 +457,16 @@ describe('player cookies', () => {
 })
 
 describe("opening another player's link", () => {
-  type Entered = { playerName: string; asOrganiser: boolean; switched: boolean }
+  type Entered = { playerName: string; switched: boolean }
 
   it('says when the browser has switched from one player to another', async () => {
     const { id, path, players } = await setUp()
     const [a, b] = players
     const browser = new Browser()
     const enter = (key: string) => browser.ok<Entered>('POST', `/games/${id}/enter`, { key })
-    expect(await enter(a!.key)).toEqual({ playerName: 'Ana', asOrganiser: false, switched: false })
-    expect(await enter(a!.key)).toEqual({ playerName: 'Ana', asOrganiser: false, switched: false })
-    expect(await enter(b!.key)).toEqual({ playerName: 'Ben', asOrganiser: false, switched: true })
+    expect(await enter(a!.key)).toEqual({ playerName: 'Ana', switched: false })
+    expect(await enter(a!.key)).toEqual({ playerName: 'Ana', switched: false })
+    expect(await enter(b!.key)).toEqual({ playerName: 'Ben', switched: true })
     expect((await browser.ok<GameView>('GET', path)).me!.playerId).toBe(b!.id)
   })
 
@@ -468,26 +478,11 @@ describe("opening another player's link", () => {
     expect(entered.switched).toBe(false)
   })
 
-  it('never switches the organiser', async () => {
+  it('tells the organiser when their browser switches player', async () => {
     const { organiser, id, players } = await setUp()
-    const entered = await organiser.ok<Entered>('POST', `/games/${id}/enter`, { key: players[0]!.key })
-    expect(entered).toEqual({ playerName: 'Ana', asOrganiser: true, switched: false })
-  })
-})
-
-describe('the organiser playing', () => {
-  it('lets the organiser join a game they created without a seat', async () => {
-    const { organiser, path } = await setUp()
-    const view = await organiser.ok<GameView>('POST', `${path}/players`, { name: 'Olive', asOrganiser: true })
-    expect(view.me!.playerId).toBe(view.players[3]!.id)
-  })
-
-  it("lets the organiser take over a player's seat", async () => {
-    const { organiser, path, players } = await setUp()
-    const view = await organiser.ok<GameView>('POST', `${players[1]!.path}/replace`, { name: 'Olive', asOrganiser: true })
-    expect(view.me!.playerId).toBe(players[1]!.id)
-    const again = await organiser.send('POST', `${path}/players`, { name: 'Twin', asOrganiser: true })
-    expect(again.status).toBe(400)
+    await organiser.ok<Entered>('POST', `/games/${id}/enter`, { key: players[0]!.key })
+    const entered = await organiser.ok<Entered>('POST', `/games/${id}/enter`, { key: players[1]!.key })
+    expect(entered).toEqual({ playerName: 'Ben', switched: true })
   })
 })
 

@@ -3,16 +3,12 @@ import {
   Box,
   Button,
   Checkbox,
-  FormControl,
   FormControlLabel,
   FormGroup,
   FormHelperText,
   IconButton,
-  InputLabel,
-  MenuItem,
   Radio,
   RadioGroup,
-  Select,
   Stack,
   Switch,
   TextField,
@@ -147,12 +143,7 @@ function Form({
     })
   }
   const removePlayer = (index: number) => {
-    const at = values.organiserIndex
-    const players = values.players.filter((_, i) => i !== index)
-    set({
-      players,
-      organiserIndex: at === null || at === index || players.length === 0 ? null : at > index ? at - 1 : at,
-    })
+    set({ players: values.players.filter((_, i) => i !== index) })
     setErrors((now) => ({ ...now, players: undefined }))
   }
   const onSubmit = () => {
@@ -248,35 +239,6 @@ function Form({
         >
           {f.addPlayer}
         </Button>
-        <Stack direction="row" spacing={2} sx={{ mt: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={values.organiserIndex !== null}
-                disabled={values.players.length === 0}
-                onChange={(event) => set({ organiserIndex: event.target.checked ? 0 : null })}
-              />
-            }
-            label={f.playing}
-          />
-          {values.organiserIndex !== null && (
-            <FormControl size="small" sx={{ minWidth: 200 }}>
-              <InputLabel id="playing-as">{f.playingAs}</InputLabel>
-              <Select
-                labelId="playing-as"
-                label={f.playingAs}
-                value={Math.min(values.organiserIndex, values.players.length - 1)}
-                onChange={(event) => set({ organiserIndex: Number(event.target.value) })}
-              >
-                {values.players.map((player, index) => (
-                  <MenuItem key={index} value={index}>
-                    {f.playerOption(index + 1, player.name.trim())}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          )}
-        </Stack>
       </Section>
       <Section title={f.factions} help={f.factionsHelp}>
         <Choices
@@ -369,7 +331,6 @@ export function NewGame() {
     const json = {
       ...toBody(values),
       playerNames: values.players.map((p, index) => playerName(p.name, index)),
-      organiserSeat: values.organiserIndex === null ? null : values.organiserIndex + 1,
     }
     const { id } = await answer<{ id: string }>(api.games.$post({ json }))
     await client.invalidateQueries({ queryKey: keys.games })
@@ -402,7 +363,6 @@ export function EditGame() {
     const json = {
       ...toBody(values),
       players: values.players.map((p, index) => ({ id: p.id, name: playerName(p.name, index) })),
-      organiserPlayerIndex: values.organiserIndex,
     }
     await change.mutateAsync(() => answer<GameView>(api.games[':gameId'].$put({ param: { gameId }, json })))
     return back

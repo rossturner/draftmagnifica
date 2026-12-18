@@ -61,7 +61,6 @@ export async function loadGame(db: Db, id: string): Promise<Game | null> {
         name: p.name,
         seat: p.seat,
         linkVersion: p.link_version,
-        isOrganiser: p.is_organiser === 1,
         joinedAfterBans: p.joined_after_bans === 1,
         ban: ban ? { id: ban.id, factionId: ban.faction_id, byOrganiser: ban.by_organiser === 1 } : null,
         ranking: ranking
@@ -212,7 +211,6 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
             name: eb.ref('excluded.name'),
             seat: eb.ref('excluded.seat'),
             link_version: eb.ref('excluded.link_version'),
-            is_organiser: eb.ref('excluded.is_organiser'),
             joined_after_bans: eb.ref('excluded.joined_after_bans'),
           })),
         ),
@@ -312,7 +310,7 @@ function playerRow(game: Game, p: Player) {
     name: p.name,
     seat: p.seat,
     link_version: p.linkVersion,
-    is_organiser: flag(p.isOrganiser),
+    is_organiser: 0,
     joined_after_bans: flag(p.joinedAfterBans),
   }
 }

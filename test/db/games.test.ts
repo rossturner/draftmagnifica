@@ -30,7 +30,7 @@ beforeEach(async () => {
 
 async function create(count: number, changes: object = {}): Promise<Game> {
   const playerNames = Array.from({ length: count }, (_, i) => `Player ${i + 1}`)
-  const input = { ...settings, ...changes, title: 'Test', plannedDate: null, note: '', playerNames, organiserSeat: 1 }
+  const input = { ...settings, ...changes, title: 'Test', plannedDate: null, note: '', playerNames }
   const game = createGame(input, organiserId, '2026-01-01T00:00:00.000Z', catalogue, chance)
   await insertGame(db, env.DB, game)
   return stored(game)
@@ -101,7 +101,7 @@ it('allows fifty games even when two are created at the same moment', async () =
   for (let i = 0; i < 49; i++) await create(3)
   const make = () => {
     const names = ['A', 'B', 'C']
-    const input = { ...settings, title: 'Race', plannedDate: null, note: '', playerNames: names, organiserSeat: 1 }
+    const input = { ...settings, title: 'Race', plannedDate: null, note: '', playerNames: names }
     return createGame(input, organiserId, '2026-01-01T00:00:00.000Z', catalogue, chance)
   }
   const results = await Promise.allSettled([insertGame(db, env.DB, make()), insertGame(db, env.DB, make())])

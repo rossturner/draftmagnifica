@@ -23,7 +23,6 @@ export interface NewGame extends Settings {
   plannedDate: string | null
   note: string
   playerNames: string[]
-  organiserSeat: number | null
 }
 
 export interface GameForm extends Settings {
@@ -31,7 +30,6 @@ export interface GameForm extends Settings {
   plannedDate: string | null
   note: string
   players: { id: string | null; name: string }[]
-  organiserPlayerIndex: number | null
 }
 
 export interface Actor {
@@ -50,7 +48,7 @@ const noDraft = {
 } satisfies Partial<Player>
 
 function newPlayer(chance: Chance, name: string, seat: number): Player {
-  return { id: chance.id(), name, seat, linkVersion: 1, isOrganiser: false, ...noDraft }
+  return { id: chance.id(), name, seat, linkVersion: 1, ...noDraft }
 }
 
 const noResult: Result = {
@@ -71,11 +69,8 @@ export function createGame(
   catalogue: Catalogue,
   chance: Chance,
 ): Game {
-  const { playerNames, organiserSeat, ...rest } = input
+  const { playerNames, ...rest } = input
   checkSettings(rest, playerNames.length, catalogue)
-  if (organiserSeat !== null && !playerNames.some((_, i) => i + 1 === organiserSeat)) {
-    throw new GameError('invalid', "The organiser's seat must be one of the players.")
-  }
   return {
     ...rest,
     id: chance.id(),
@@ -85,10 +80,7 @@ export function createGame(
     stage: 'setting_up',
     version: 1,
     removedPlayersBans: [],
-    players: playerNames.map((name, i) => ({
-      ...newPlayer(chance, name, i + 1),
-      isOrganiser: organiserSeat === i + 1,
-    })),
+    players: playerNames.map((name, i) => newPlayer(chance, name, i + 1)),
   }
 }
 
@@ -101,21 +93,18 @@ export function updateDetails(
 
 export function updateGame(game: Game, form: GameForm, catalogue: Catalogue, chance: Chance): Game {
   if (game.stage !== 'setting_up') throw new GameError('conflict', 'The draft has already started.')
-  const { players: entries, organiserPlayerIndex, title, plannedDate, note, ...settings } = form
+  const { players: entries, title, plannedDate, note, ...settings } = form
   const known = entries.flatMap((entry) => (entry.id === null ? [] : [entry.id]))
   if (new Set(known).size !== known.length || known.some((id) => !game.players.some((p) => p.id === id))) {
     throw new GameError('conflict', 'The players have changed.')
   }
-  if (organiserPlayerIndex !== null && !entries[organiserPlayerIndex]) {
-    throw new GameError('invalid', 'The organiser must be one of the players.')
-  }
   checkSettings(settings, entries.length, catalogue)
   const players = entries.map((entry, i) => {
-    const [seat, isOrganiser] = [i + 1, organiserPlayerIndex === i]
+    const seat = i + 1
     const existing = game.players.find((p) => p.id === entry.id)
-    if (!existing) return { ...newPlayer(chance, entry.name, seat), isOrganiser }
-    const same = existing.name === entry.name && existing.seat === seat && existing.isOrganiser === isOrganiser
-    return same ? existing : { ...existing, name: entry.name, seat, isOrganiser }
+    if (!existing) return newPlayer(chance, entry.name, seat)
+    const same = existing.name === entry.name && existing.seat === seat
+    return same ? existing : { ...existing, name: entry.name, seat }
   })
   return {
     ...game,
@@ -284,18 +273,15 @@ export function resetLink(game: Game, playerId: string): Game {
   return replace(game, { ...player, linkVersion: player.linkVersion + 1 })
 }
 
-export function replacePlayer(game: Game, playerId: string, name: string, asOrganiser = false): Game {
+export function replacePlayer(game: Game, playerId: string, name: string): Game {
   const player = findPlayer(game, playerId)
-  checkOrganiserSeat(game, playerId, asOrganiser)
-  return replace(game, { ...player, name, isOrganiser: asOrganiser, linkVersion: player.linkVersion + 1 })
+  return replace(game, { ...player, name, linkVersion: player.linkVersion + 1 })
 }
 
-export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance: Chance, asOrganiser = false): Game {
+export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance: Chance): Game {
   const count = game.players.length + 1
   checkPlayerCount(game.expansionIds, count)
   let player = newPlayer(chance, name, count)
-  checkOrganiserSeat(game, player.id, asOrganiser)
-  player = { ...player, isOrganiser: asOrganiser }
   let stage = game.stage
   if (game.stage === 'setting_up') {
     const max = maxSetSize(game.expansionIds, count, catalogue)
@@ -447,12 +433,6 @@ function submitter(
     throw new GameError('conflict', 'This player has already submitted.')
   }
   return player
-}
-
-function checkOrganiserSeat(game: Game, playerId: string, asOrganiser: boolean): void {
-  if (asOrganiser && game.players.some((p) => p.isOrganiser && p.id !== playerId)) {
-    throw new GameError('invalid', 'You are already one of the players.')
-  }
 }
 
 function checkList(ids: readonly string[], allowed: readonly string[], noun: string): void {

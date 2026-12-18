@@ -365,9 +365,14 @@ describe('players and links', () => {
     await user.click(await row.findByRole('button', { name: 'Copy link' }))
     expect(written).toHaveBeenCalledWith('http://localhost/game/g1?key=key-p2')
     expect(await row.findByText('Copied')).toBeTruthy()
-    expect(
-      screen.getByText('Opening a player’s link while you are signed in keeps you as the organiser. To act as a player, open their link in a private window.'),
-    ).toBeTruthy()
+    expect(screen.getByText('To play in this game yourself, open your own link in this browser.')).toBeTruthy()
+  })
+
+  it('marks the player whose link the organiser opened', async () => {
+    renderAt('/game/g1', organising(view({ isOrganiser: true, me: me('p2') })))
+    const row = within(await screen.findByRole('listitem', { name: 'Marcus' }))
+    expect(row.getByText('You')).toBeTruthy()
+    expect(within(screen.getByRole('listitem', { name: 'Hannah' })).queryByText('You')).toBeNull()
   })
 
   it('stops saying a link was copied once the link has changed', async () => {

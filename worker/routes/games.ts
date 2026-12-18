@@ -74,11 +74,10 @@ export const gameRoutes = new Hono<AppEnv>()
     const { key } = c.req.valid('json')
     const player = await playerFromKey(c.env.LINK_SECRET, game, key)
     if (!player) throw new GameError('forbidden', 'This link no longer works. Ask the organiser for a new one.')
-    const asOrganiser = c.get('organiser')?.id === game.organiserId
-    const previous = asOrganiser ? null : await rememberedPlayer(c, game)
-    if (!asOrganiser) setPlayer(c, game.id, key)
+    const previous = await rememberedPlayer(c, game)
+    setPlayer(c, game.id, key)
     const switched = previous !== null && previous.id !== player.id
-    return c.json({ playerName: player.name, asOrganiser, switched }, 200)
+    return c.json({ playerName: player.name, switched }, 200)
   })
   .get('/games/:gameId/links', manager, async (c) => {
     const game = c.get('game')!
@@ -110,16 +109,16 @@ export const gameRoutes = new Hono<AppEnv>()
   .post('/games/:gameId/start', manager, (c) => manage(c, (game, catalogue) => startDraft(game, catalogue, chance)))
   .post('/games/:gameId/restart', manager, (c) => manage(c, restartDraft))
   .post('/games/:gameId/players', manager, body(schemas.player), (c) => {
-    const { name, asOrganiser } = c.req.valid('json')
-    return manage(c, (game, catalogue) => addPlayer(game, name, catalogue, chance, asOrganiser))
+    const { name } = c.req.valid('json')
+    return manage(c, (game, catalogue) => addPlayer(game, name, catalogue, chance))
   })
   .put('/games/:gameId/players/:playerId/name', manager, body(schemas.name), (c) => {
     const { name } = c.req.valid('json')
     return manage(c, (game) => renamePlayer(game, c.req.param('playerId'), name))
   })
   .post('/games/:gameId/players/:playerId/replace', manager, body(schemas.player), (c) => {
-    const { name, asOrganiser } = c.req.valid('json')
-    return manage(c, (game) => replacePlayer(game, c.req.param('playerId'), name, asOrganiser))
+    const { name } = c.req.valid('json')
+    return manage(c, (game) => replacePlayer(game, c.req.param('playerId'), name))
   })
   .post('/games/:gameId/players/:playerId/reset-link', manager, (c) =>
     manage(c, (game) => resetLink(game, c.req.param('playerId'))),

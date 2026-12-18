@@ -34,7 +34,6 @@ export interface Player {
   name: string
   seat: number
   linkVersion: number
-  isOrganiser: boolean
   joinedAfterBans: boolean
   ban: Ban | null
   ranking: Ranking | null

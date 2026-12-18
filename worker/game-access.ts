@@ -47,10 +47,11 @@ export async function rememberedPlayer(c: Ctx, game: Game): Promise<Player | nul
 }
 
 export async function actorIn(c: Ctx, game: Game): Promise<Actor> {
-  if (c.get('organiser')?.id === game.organiserId) {
-    return { organiser: true, playerId: game.players.find((p) => p.isOrganiser)?.id ?? null }
-  }
   const player = await rememberedPlayer(c, game)
+  if (c.get('organiser')?.id === game.organiserId) {
+    if (!player) forgetPlayer(c, game.id)
+    return { organiser: true, playerId: player?.id ?? null }
+  }
   if (!player) {
     forgetPlayer(c, game.id)
     throw new GameError('forbidden', 'Open your personal link to see this game.')

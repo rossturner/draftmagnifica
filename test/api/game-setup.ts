@@ -11,7 +11,6 @@ export const newGame = {
   colourMode: 'faction',
   speakerMode: 'draft',
   playerNames: ['Ana', 'Ben', 'Cy'],
-  organiserSeat: null,
 }
 
 export async function setUp(changes: object = {}) {

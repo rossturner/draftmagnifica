@@ -104,7 +104,7 @@ This holds for the organiser too. An organiser who submits for a player can't se
 - One browser can be a player in several games, because each game has its own cookie.
 - A cookie that no longer checks out is deleted.
 - The response to entering has a `switched` field, true when the browser was already remembered as a different player of the same game, so the page can say who it is now playing as.
-- An organiser who opens a player's link stays the organiser. To act as that player, open the link in a private window.
+- An organiser who opens a player's link in their browser stays the organiser and also becomes that player, so one page shows both. There is no stored record of which player is the organiser: it is whichever player's link that browser last opened. The `player.is_organiser` column is no longer read and is written as 0 until a later migration drops it.
 
 All cookies are `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api`. Every API response sends `Cache-Control: no-store` and `Referrer-Policy: no-referrer`, and pages send `no-referrer` through `public/_headers`, so player keys don't leak through the Referer header. `hono/csrf` refuses cross-site requests that change things.
 

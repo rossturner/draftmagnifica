@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   CardContent,
+  Chip,
   FormControl,
   IconButton,
   InputLabel,
@@ -135,12 +136,17 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
           </Box>
         )}
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          {p.privateWindow}
+          {p.playing}
         </Typography>
         <List dense disablePadding>
           {game.players.map((each) => (
             <ListItem key={each.id} aria-label={each.name} disableGutters divider sx={{ gap: 1, flexWrap: 'wrap' }}>
-              <Typography sx={{ flexGrow: 1, fontWeight: 600 }}>{each.name}</Typography>
+              <Typography sx={{ flexGrow: 1, fontWeight: 600 }}>
+                {each.name}
+                {game.me?.playerId === each.id && (
+                  <Chip label={p.you} size="small" color="primary" variant="outlined" sx={{ ml: 1 }} />
+                )}
+              </Typography>
               {copied?.playerId === each.id && copied.url === linkOf(each.id) && (
                 <Typography variant="caption" color="primary" role="status">
                   {p.copied}
