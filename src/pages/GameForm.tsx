@@ -30,13 +30,19 @@ import { Failed, LoadingCards } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
 import { useChange } from '../game/useChange.ts'
 import { keys, useCatalogue, useGame, useMe } from '../queries.ts'
-import { blank, check, type FormErrors, type FormValues, fromGame, maxDealt, newRow, toBody } from './gameForm.ts'
+import { blank, check, type FormErrors, type FormValues, fromGame, maxDealt, newRow, playerName, toBody } from './gameForm.ts'
 
 const f = copy.form
 
 function useOrganiser() {
   const me = useMe()
-  return { known: !!me.data, signedIn: !!me.data?.organiser, error: me.error, retry: () => void me.refetch() }
+  return {
+    known: !!me.data,
+    signedIn: !!me.data?.organiser,
+    name: me.data?.organiser?.displayName ?? '',
+    error: me.error,
+    retry: () => void me.refetch(),
+  }
 }
 
 function Section({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
@@ -248,6 +254,7 @@ function Form({
                 size="small"
                 fullWidth
                 label={f.player(index + 1)}
+                placeholder={f.player(index + 1)}
                 value={player.name}
                 onChange={(event) => setName(player.key, event.target.value)}
                 error={!!errors.names?.[player.key]}
@@ -383,13 +390,13 @@ function Form({
 }
 
 export function NewGame() {
-  const { known, signedIn, error, retry } = useOrganiser()
+  const { known, signedIn, name, error, retry } = useOrganiser()
   const client = useQueryClient()
   if (known && !signedIn) return <Navigate to="/" replace />
   const save = async (values: FormValues) => {
     const json = {
       ...toBody(values),
-      playerNames: values.players.map((p) => p.name.trim()),
+      playerNames: values.players.map((p, index) => playerName(p.name, index)),
       organiserSeat: values.organiserIndex === null ? null : values.organiserIndex + 1,
     }
     const { id } = await answer<{ id: string }>(api.games.$post({ json }))
@@ -405,7 +412,7 @@ export function NewGame() {
           <LoadingCards />
         )
       ) : (
-        <Form heading={f.newTitle} initial={blank} submitLabel={f.create} cancelTo="/games" save={save} />
+        <Form heading={f.newTitle} initial={{ ...blank, players: [newRow(null, name), newRow(), newRow()] }} submitLabel={f.create} cancelTo="/games" save={save} />
       )}
     </Layout>
   )
@@ -422,7 +429,7 @@ export function EditGame() {
   const save = async (values: FormValues) => {
     const json = {
       ...toBody(values),
-      players: values.players.map((p) => ({ id: p.id, name: p.name.trim() })),
+      players: values.players.map((p, index) => ({ id: p.id, name: playerName(p.name, index) })),
       organiserPlayerIndex: values.organiserIndex,
     }
     await change.mutateAsync(() => answer<GameView>(api.games[':gameId'].$put({ param: { gameId }, json })))

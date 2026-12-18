@@ -81,8 +81,7 @@ export function check(values: FormValues, catalogue: Catalogue | undefined): For
   const names: Record<string, string> = {}
   for (const player of values.players) {
     const name = player.name.trim()
-    if (!name) names[player.key] = e.name
-    else if (name.length > 40) names[player.key] = e.nameLong
+    if (name.length > 40) names[player.key] = e.nameLong
   }
   if (Object.keys(names).length > 0) errors.names = names
   const count = values.players.length
@@ -95,6 +94,8 @@ export function check(values: FormValues, catalogue: Catalogue | undefined): For
   }
   return errors
 }
+
+export const playerName = (name: string, index: number) => name.trim() || copy.form.player(index + 1)
 
 export function toBody(values: FormValues) {
   const hand = values.method === 'dealt_sets'

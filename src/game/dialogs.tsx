@@ -45,12 +45,13 @@ export function AskName({
   confirm,
   label,
   initial = '',
+  fallback = '',
   onClose,
   onConfirm,
-}: Common & { label: string; initial?: string; onConfirm: (name: string) => void }) {
+}: Common & { label: string; initial?: string; fallback?: string; onConfirm: (name: string) => void }) {
   const id = useId()
   const [name, setName] = useState(initial)
-  const trimmed = name.trim()
+  const trimmed = name.trim() || fallback
   const submit = () => {
     if (!trimmed || trimmed.length > 40) return
     onConfirm(trimmed)
@@ -70,6 +71,7 @@ export function AskName({
           fullWidth
           size="small"
           label={label}
+          placeholder={fallback || undefined}
           value={name}
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => event.key === 'Enter' && submit()}

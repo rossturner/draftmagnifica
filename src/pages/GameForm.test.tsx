@@ -9,7 +9,6 @@ const sent = (calls: { method: string; path: string; body: unknown }[], method: 
 
 async function fillThree(user: UserEvent) {
   await user.type(await screen.findByLabelText('Title'), 'Solstice Showdown')
-  await user.type(screen.getByLabelText('Player 1'), 'Rachel')
   await user.type(screen.getByLabelText('Player 2'), 'Hannah')
   await user.type(screen.getByLabelText('Player 3'), 'Marcus')
 }
@@ -101,29 +100,30 @@ describe('creating a game', () => {
     expect(stars.checked).toBe(false)
   })
 
-  it('checks the form before sending it, and says what is wrong beside each field', async () => {
-    const { user, calls } = renderAt('/games/new', organiser)
-    await user.click(await screen.findByRole('button', { name: 'Create game' }))
-    expect(screen.getByText('Enter a title.')).toBeTruthy()
-    expect(screen.getAllByText('Enter a name.')).toHaveLength(3)
-    expect(sent(calls, 'POST', '/api/games')).toBeUndefined()
+  it('fills in the organiser’s name as the first player', async () => {
+    renderAt('/games/new', organiser)
+    expect(((await screen.findByLabelText('Player 1')) as HTMLInputElement).value).toBe('Rachel')
+    expect((screen.getByLabelText('Player 2') as HTMLInputElement).value).toBe('')
+    expect(screen.getByLabelText('Player 2').getAttribute('placeholder')).toBe('Player 2')
   })
 
-  it('keeps each name’s error on its own row and clears it when the name is typed', async () => {
-    const { user } = renderAt('/games/new', organiser)
+  it('names a player left blank by their number', async () => {
+    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
     await user.type(await screen.findByLabelText('Title'), 'Solstice Showdown')
-    await user.type(screen.getByLabelText('Player 2'), 'Hannah')
-    await user.type(screen.getByLabelText('Player 3'), 'Marcus')
+    await user.type(screen.getByLabelText('Player 3'), '  ')
     await user.click(screen.getByRole('button', { name: 'Create game' }))
-    expect(screen.getByLabelText('Player 1').getAttribute('aria-invalid')).toBe('true')
-    await user.type(screen.getByLabelText('Player 1'), 'R')
-    expect(screen.queryByText('Enter a name.')).toBeNull()
-    await user.clear(screen.getByLabelText('Player 1'))
+    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ playerNames: ['Rachel', 'Player 2', 'Player 3'] }))
+  })
+
+  it('checks the form before sending it, and says what is wrong beside each field', async () => {
+    const { user, calls } = renderAt('/games/new', organiser)
+    await user.type(await screen.findByLabelText('Player 2'), 'x'.repeat(41))
     await user.click(screen.getByRole('button', { name: 'Create game' }))
-    expect(screen.getByText('Enter a name.')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Remove player 1' }))
-    expect(screen.queryByText('Enter a name.')).toBeNull()
+    expect(screen.getByText('Enter a title.')).toBeTruthy()
+    expect(screen.getAllByText('A name can be at most 40 characters.')).toHaveLength(1)
+    expect(screen.getByLabelText('Player 2').getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByLabelText('Player 1').getAttribute('aria-invalid')).not.toBe('true')
+    expect(sent(calls, 'POST', '/api/games')).toBeUndefined()
   })
 
   it('shows a refused number of dealt factions beside that field', async () => {
@@ -195,7 +195,6 @@ describe('changing a game before the draft starts', () => {
     await user.type(screen.getByLabelText('Player 2'), 'Marc')
     await user.click(screen.getByRole('button', { name: 'Remove player 4' }))
     await user.click(screen.getByRole('button', { name: 'Add a player' }))
-    await user.type(screen.getByLabelText('Player 4'), 'Olivia')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/game/g1'))
     expect(sent(calls, 'PUT', '/api/games/g1')).toEqual({
@@ -213,7 +212,7 @@ describe('changing a game before the draft starts', () => {
         { id: 'p1', name: 'Hannah' },
         { id: 'p2', name: 'Marc' },
         { id: 'p3', name: 'Priya' },
-        { id: null, name: 'Olivia' },
+        { id: null, name: 'Player 4' },
       ],
       organiserPlayerIndex: null,
     })

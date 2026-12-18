@@ -53,7 +53,7 @@ export const copy = {
   account: {
     rename: 'Change my name',
     renameTitle: 'Change your name',
-    renameBody: 'Only you see this name. It is shown at the top of each page while you are signed in.',
+    renameBody: 'This name is shown at the top of each page while you are signed in, and is filled in as the first player when you create a game. Changing it does not rename you in games you have already created.',
     nameLabel: 'Name',
     save: 'Save',
     cancel: 'Cancel',
@@ -118,7 +118,7 @@ export const copy = {
     fanExpansion: ' (fan expansion, requires Prophecy of Kings)',
     players: 'Players',
     playersHelp:
-      '3 to 6 players. A game of 7 or 8 requires Prophecy of Kings. A game of 9 also requires Thunder’s Edge, and house rules. Player numbers here are not the order around the table, which is decided separately.',
+      '3 to 6 players. A game of 7 or 8 requires Prophecy of Kings. A game of 9 also requires Thunder’s Edge, and house rules. Player numbers here are not the order around the table, which is decided separately. A player left blank is named by their number, and you can rename them later.',
     player: (number: number) => `Player ${number}`,
     removeSymbol: '✕',
     onlyOrganiser: 'Only the organiser can change this game.',

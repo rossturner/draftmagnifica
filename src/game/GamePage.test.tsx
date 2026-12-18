@@ -561,6 +561,17 @@ describe('players and links', () => {
     await waitFor(() => expect(did(calls, 'POST', '/api/games/g1/players')[0]?.body).toEqual({ name: 'Olivia' }))
   })
 
+  it('names a player added with no name by their number', async () => {
+    const { user, calls } = renderAt('/game/g1', organising(asOrganiser, { 'POST /api/games/g1/players': asOrganiser }))
+    await user.click(await screen.findByRole('button', { name: 'Add a player' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Add a player' }))
+    const field = dialog.getByLabelText('Name')
+    const next = `Player ${asOrganiser.players.length + 1}`
+    expect(field.getAttribute('placeholder')).toBe(next)
+    await user.click(dialog.getByRole('button', { name: 'Add' }))
+    await waitFor(() => expect(did(calls, 'POST', '/api/games/g1/players')[0]?.body).toEqual({ name: next }))
+  })
+
   it('restarts the draft after confirming, once it has started', async () => {
     const banning = { ...asOrganiser, stage: 'banning' as const }
     const { user, calls } = renderAt('/game/g1', organising(banning, { 'POST /api/games/g1/restart': asOrganiser }))

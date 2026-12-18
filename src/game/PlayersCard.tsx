@@ -217,6 +217,7 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
           title={p.add}
           body={joiningEffect(game)}
           label={p.name}
+          fallback={copy.form.player(game.players.length + 1)}
           confirm={p.addConfirm}
           onClose={close}
           onConfirm={(name) => run(() => answer(api.games[':gameId'].players.$post({ param: { gameId }, json: { name } })))}
