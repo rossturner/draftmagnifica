@@ -6,6 +6,7 @@ See [README.md](README.md) for commands, database changes and deployment. Run `n
 
 ## Read first
 
+- [Roadmap](docs/roadmap.md): what the site should do, what is built and what is planned, including the rules for keeping track of a game on game day. Add to it when a requirement is agreed.
 - [Architecture and development practices](docs/architecture.md): the layers, the request path, secrecy, links and sign-in, the data model, testing and conventions. Read it before changing code.
 - [Twilight Imperium reference](docs/twilight-imperium.md): the game, its expansions, faction lists and player counts. Check it before writing anything that depends on game rules or faction data.
 - [TI4 Lab (tidraft.com)](docs/tidraft.md): how an existing TI4 draft tool works, with ideas worth considering.
