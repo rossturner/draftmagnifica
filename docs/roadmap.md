@@ -2,14 +2,7 @@
 
 What Draft Magnifica should do. This is the list to design and build from, so add to it when a requirement is agreed and correct it when one changes.
 
-A box is ticked when a person can use that feature on the site. Nothing is ticked yet, because the site has no pages.
-
-Two notes appear on some lines:
-
-- *(API built)*: the part behind the pages exists and is tested, but nobody can use it until its page is built.
-- *Proposed*: a suggestion that hasn't been agreed.
-
-Open decisions are collected at the end.
+A box is ticked when the feature works in the site as built. The site can be run locally with `npm run dev` and is not deployed yet. *Proposed* marks a suggestion that has not been agreed. Open decisions are collected at the end.
 
 ## What the site is for
 
@@ -20,16 +13,16 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 ## People and access
 
 **Organisers.**
-- [ ] An organiser signs in with Google or Discord. The site never asks for an email address. *(API built)*
-- [ ] An organiser can have up to 50 games at a time. The site does not mention the limit until an organiser reaches it. *(API built)*
-- [ ] An organiser can delete any of their games. *(API built)*
-- [ ] An organiser can delete their account. This deletes every game they have created, including games not yet played and games under way, so they must type a confirmation first. *(API built)*
+- [x] An organiser signs in with Google or Discord. The site never asks for an email address.
+- [x] An organiser can have up to 50 games at a time. The site does not mention the limit until an organiser reaches it.
+- [x] An organiser can delete any of their games.
+- [x] An organiser can delete their account. This deletes every game they have created, including games not yet played and games under way, so they must type a confirmation first.
 
 **Players.**
-- [ ] Players have no accounts. The organiser sends each player a personal link, and the player's browser remembers it. *(API built)*
-- [ ] If a browser that remembers one player opens another player's link for the same game, it switches to the new player and says so. *(API built)*
-- [ ] The organiser can copy a player's link again at any time, or reset it, which cancels the old link. *(API built)*
-- [ ] The organiser may also be a player in the game. *(API built)*
+- [x] Players have no accounts. The organiser sends each player a personal link, and the player's browser remembers it.
+- [x] If a browser that remembers one player opens another player's link for the same game, it switches to the new player and says so.
+- [x] The organiser can copy a player's link again at any time, or reset it, which cancels the old link.
+- [x] The organiser may also be a player in the game.
 
 **Viewers.**
 - [ ] Anyone with the game's link can view the game page without being able to change anything. The organiser can turn this off.
@@ -39,57 +32,57 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 
 ## Creating a game
 
-- [ ] Title. *(API built)*
-- [ ] Date: an exact date, a month, or not decided. *(API built)*
-- [ ] Note for players, shown at the top of the game page with no author's name. The form tells the organiser it usually says where the game is and when it starts. *(API built)*
-- [ ] Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars. They decide which factions are available and how many players the game can have. *(API built)*
-- [ ] Players: 3 to 6 with any expansions, 7 or 8 with Prophecy of Kings, 9 with Prophecy of Kings and Thunder's Edge under house rules. Player numbers on the form are not the order around the table. *(API built)*
+- [x] Title.
+- [x] Date: an exact date, a month, or not decided.
+- [x] Note for players, shown at the top of the game page with no author's name. The form tells the organiser it usually says where the game is and when it starts.
+- [x] Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars. They decide which factions are available and how many players the game can have.
+- [x] Players: 3 to 6 with any expansions, 7 or 8 with Prophecy of Kings, 9 with Prophecy of Kings and Thunder's Edge under house rules. Player numbers on the form are not the order around the table.
 - [ ] How factions are decided, how the map is made, and how seats, the speaker and colours are decided. Each is described below.
 - [ ] The number of victory points needed to win. 10 by default.
 - [ ] Whether the site is used to keep track of the game on game day.
 - [ ] How many strategy cards each player chooses in a 3 or 4 player game.
 - [ ] Which ninth strategy card a 9-player game uses.
 
-- [ ] Before the game starts, the organiser can change these settings, and can add, remove or replace players. *(API built)*
+- [x] Before the game starts, the organiser can change these settings, and can add, remove or replace players.
 
 ## Before game day
 
 ### Factions
 
 **Ban and rank.**
-- [ ] Each player may ban one faction, or decide not to ban. Bans are hidden until every player has decided, then revealed together. *(API built)*
-- [ ] Each player then ranks at least four of the factions that remain (three in a 3-player game), favourite first. Rankings are hidden until factions are assigned. *(API built)*
-- [ ] The site draws a random order of players, then moves everyone who did not ban ahead of everyone who did. Each player in that order is assigned the highest faction on their ranking that is still free. *(API built)*
-- [ ] A player whose ranked factions have all been taken chooses any faction that is left. *(API built)*
-- [ ] A player can change a ban or ranking until the last player submits. *(API built)*
+- [x] Each player may ban one faction, or decide not to ban. Bans are hidden until every player has decided, then revealed together.
+- [x] Each player then ranks at least four of the factions that remain (three in a 3-player game), favourite first. Rankings are hidden until factions are assigned.
+- [x] The site draws a random order of players, then moves everyone who did not ban ahead of everyone who did. Each player in that order is assigned the highest faction on their ranking that is still free.
+- [x] A player whose ranked factions have all been taken chooses any faction that is left.
+- [x] A player can change a ban or ranking until the last player submits.
 
 **Choose from a hand.**
-- [ ] Each player is dealt a hand of factions at random and chooses one of them. No faction is dealt to more than one player. *(API built)*
-- [ ] The organiser sets how many factions are dealt, and whether players can see each other's hands. *(API built)*
-- [ ] Choices are hidden until every player has chosen. *(API built)*
+- [x] Each player is dealt a hand of factions at random and chooses one of them. No faction is dealt to more than one player.
+- [x] The organiser sets how many factions are dealt, and whether players can see each other's hands.
+- [x] Choices are hidden until every player has chosen.
 
 **Milty draft.**
 - [ ] Players take turns to choose a faction, a slice of the map and a seat, until each player has one of each.
 
 **Organiser entering choices for a player.**
-- [ ] The organiser can enter a ban, ranking or choice for a player who has not submitted. They cannot do this where it would show them something hidden, such as another player's hand. *(API built)*
+- [x] The organiser can enter a ban, ranking or choice for a player who has not submitted. They cannot do this where it would show them something hidden, such as another player's hand. The page tells them to open that player's link in a private window.
 
 ### Seats, speaker and colours
 
 **Seats.** One of:
-- [ ] Drawn at random when the draft starts. *(API built)*
-- [ ] Set by the organiser. *(API built)*
+- [x] Drawn at random when the draft starts.
+- [x] Set by the organiser.
 
 **Speaker.** One of:
-- [ ] The player who got their lowest choice of faction, with a tie going to the player latest in the random draw. Only with ban and rank. *(API built)*
-- [ ] Chosen at random. *(API built)*
-- [ ] Chosen by the organiser. *(API built)*
-- [ ] Decided at the table on game day. *(API built)*
+- [x] The player who got their lowest choice of faction, with a tie going to the player latest in the random draw. Only with ban and rank.
+- [x] Chosen at random.
+- [x] Chosen by the organiser.
+- [x] Decided at the table on game day.
 
 **Assigned colours.** One of:
-- [ ] By faction: each player gets the colour usually associated with their faction. *(API built)*
-- [ ] Chosen by players, who rank colours when they choose their faction. *(API built)*
-- [ ] At random. *(API built)*
+- [x] By faction: each player gets the colour usually associated with their faction.
+- [x] Chosen by players, who rank colours when they choose their faction.
+- [x] At random.
 
 ### Map
 
@@ -105,17 +98,17 @@ One of:
 
 One page per game. What it shows depends on how far the game has got and on who is looking.
 
-- [ ] **Top of the page:** the game's title, its date with the number of days to go, a status such as "Your turn" or "Waiting for others", and the organiser's note.
-- [ ] **Steps to game day:** one step for each thing to settle, such as bans, choosing factions and the map, ending with game day. The current step is open. Finished steps close to a one-line result and can be reopened. Later steps are greyed.
-- [ ] **Beside the steps:** where everyone sits, and the game's settings.
-- [ ] **For the organiser:** each player's link, and the controls to change the game.
-- [ ] Players can see which players have finished a step and which have not.
-- [ ] The page says who you are viewing it as.
-- [ ] **Check for updates:** the page fetches when it opens, when you return to it, after you submit, and when you press the button. It does not poll.
+- [x] **Top of the page:** the game's title, its date with the number of days to go, a status such as "Your turn" or "Waiting for others", and the organiser's note.
+- [x] **Steps to game day:** one step for each thing to settle, such as bans, choosing factions and the map, ending with game day. The current step is open. Finished steps close to a one-line result and can be reopened. Later steps are greyed.
+- [x] **Beside the steps:** where everyone sits, and the game's settings.
+- [x] **For the organiser:** each player's link, and the controls to change the game.
+- [x] Players can see which players have finished a step and which have not.
+- [x] The page says who you are viewing it as.
+- [x] **Check for updates:** the page fetches when it opens, when you return to it, after you submit, and when you press the button. It does not poll.
 
 **Faction information.**
-- [ ] Selecting a faction's icon anywhere on the site opens a panel with the faction's name and expansion, and links to its reference pages.
-- [ ] The site links to rules references wherever it can.
+- [x] Selecting a faction's icon anywhere on the site opens a panel with the faction's name and expansion, and links to its reference pages.
+- [x] The site links to rules references wherever it can.
 
 ## On game day
 
@@ -203,21 +196,22 @@ A display page for a screen at the table. It is a single landscape page with no 
 
 ## Other pages
 
-- [ ] **Homepage:** says what the site is for and shows what it does before, during and after a game. It has the sign-in buttons, with Google's and Discord's own branding.
-- [ ] **My games:** the organiser's games, each with its date and how far it has got.
-- [ ] **New game:** one form with the settings above.
-- [ ] **Look:** Material UI with the dark "Imperial" theme, navy and gold.
-- [ ] **Wording:** text on the site explains what a step is, what to do and what happens next, in plain statements. It does not describe how the site works inside.
-- [ ] The site says it is a fan project and is not affiliated with Fantasy Flight Games.
-- [ ] **Privacy notice:** a page on the site's own domain, linked from the homepage, saying what the site stores about organisers (the name and account ID from Google or Discord) and about players (the names the organiser types in). Google requires it before it will show the site's name on its sign-in screen.
-- [ ] **Terms of use:** a short page, linked beside the privacy notice. Google lists it as part of the sign-in screen's branding but does not appear to require it.
+- [x] **Homepage:** says what the site is for and shows what it does before game day. It has the sign-in buttons, with Google's and Discord's own branding.
+- [ ] The homepage also shows what the site does during and after the game, once those are built.
+- [x] **My games:** the organiser's games, each with its date and how far it has got.
+- [x] **New game:** one form with the settings above.
+- [x] **Look:** Material UI with the dark "Imperial" theme, navy and gold.
+- [x] **Wording:** text on the site explains what a step is, what to do and what happens next, in plain statements. It does not describe how the site works inside.
+- [x] The site says it is a fan project and is not affiliated with Fantasy Flight Games.
+- [x] **Privacy notice:** a page on the site's own domain, linked from the homepage, saying what the site stores about organisers (the name and account ID from Google or Discord) and about players (the names the organiser types in). Google requires it before it will show the site's name on its sign-in screen.
+- [x] **Terms of use:** a short page, linked beside the privacy notice. Google lists it as part of the sign-in screen's branding but does not appear to require it.
 - [ ] **Google sign-in approval:** the site's domain is verified with Google and the sign-in screen is submitted for brand verification before the site opens to the public.
 
 ## Updates and scale
 
 The site runs on Cloudflare's free plan, which allows 100,000 requests a day across every game.
 
-- [ ] Game pages do not poll.
+- [x] Game pages do not poll.
 - [ ] The shared screen checks every 10 seconds. That is 360 requests an hour, or about 2,900 for an 8-hour game. Thirty games with a shared screen on the same day would use most of the day's allowance by themselves.
 - [ ] So the 10-second check is a starting point. *Proposed* ways to keep its cost down:
   - [ ] check only while the display is visible

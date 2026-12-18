@@ -1,0 +1,85 @@
+import type { GameView } from '../../worker/draft/view.ts'
+import { copy } from '../copy.ts'
+import { inSentence } from '../factions/names.ts'
+
+export type Game = GameView
+export type GamePlayer = GameView['players'][number]
+export type StepKey = 'bans' | 'factions' | 'choose' | 'gameDay'
+
+export const drafting = (game: Game) => game.stage === 'banning' || game.stage === 'ranking' || game.stage === 'picking'
+
+export const draftStages = ['banning', 'ranking', 'picking'] as const
+export type DraftStage = (typeof draftStages)[number]
+export const isDraftStage = (stage: Game['stage']): stage is DraftStage => (draftStages as readonly string[]).includes(stage)
+
+export const hasFinished = (player: GamePlayer) => player.submitted || !!player.result
+
+export const myPlayer = (game: Game) => game.players.find((p) => p.id === game.me?.playerId) ?? null
+
+export const playerName = (game: Game, playerId: string | null) => game.players.find((p) => p.id === playerId)?.name ?? ''
+
+export function statusOf(game: Game): { label: string; mine: boolean } {
+  const s = copy.game.status
+  const me = myPlayer(game)
+  if (!me) {
+    return { label: game.stage === 'setting_up' ? s.notStarted : game.stage === 'ready' ? s.ready : s.underWay, mine: false }
+  }
+  if (game.stage === 'setting_up') return { label: s.notStartedYet, mine: false }
+  if (game.stage === 'ready') return { label: s.ready, mine: false }
+  if (game.stage === 'leftover') {
+    const mine = game.turnPlayerId === me.id
+    return { label: mine ? s.yourTurn : s.waitingForOne, mine }
+  }
+  return me.submitted || me.result ? { label: s.waitingForOthers, mine: false } : { label: s.yourTurn, mine: true }
+}
+
+export function stepsOf(game: Game): { steps: { key: StepKey; title: string; summary: string }[]; at: number } {
+  const t = copy.game.step
+  if (game.method === 'dealt_sets') {
+    const at = { setting_up: -1, picking: 0, ready: 1 }[game.stage as 'setting_up' | 'picking' | 'ready'] ?? 0
+    return {
+      at,
+      steps: [
+        { key: 'choose', title: t.choose, summary: t.assigned },
+        { key: 'gameDay', title: t.gameDay, summary: '' },
+      ],
+    }
+  }
+  const banned = new Set([...game.players.flatMap((p) => (p.ban?.factionId ? [p.ban.factionId] : [])), ...game.removedPlayersBans])
+  const at = { setting_up: -1, banning: 0, ranking: 1, leftover: 1, picking: 1, ready: 2 }[game.stage]
+  return {
+    at,
+    steps: [
+      { key: 'bans', title: t.bans, summary: t.banned(banned.size) },
+      { key: 'factions', title: t.factions, summary: t.assigned },
+      { key: 'gameDay', title: t.gameDay, summary: '' },
+    ],
+  }
+}
+
+const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+export const numberWord = (count: number) => words[count] ?? String(count)
+
+export function ordinal(place: number): string {
+  const tens = place % 100
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][place % 10] ?? 'th')
+  return `${place}${suffix}`
+}
+
+export function seatLabel(game: Game, player: GamePlayer, names: { faction: string | null; colour: string | null }): string {
+  const t = copy.game.table
+  const you = player.id === game.me?.playerId
+  const done = player.submitted || !!player.result?.factionId
+  return [
+    t.seat(player.seat!, player.name + (you ? t.you : '')),
+    ...(drafting(game) ? [done ? t.finished : t.stillTo] : []),
+    ...(names.faction ? [inSentence(names.faction)] : []),
+    ...(names.colour ? [names.colour.toLowerCase()] : []),
+    ...(game.speakerPlayerId === player.id ? [t.speaker] : []),
+  ].join(', ')
+}
+
+export function onlyOneLeft(game: Game, playerId: string): boolean {
+  const waiting = game.players.filter((p) => !hasFinished(p))
+  return waiting.length === 1 && waiting[0]!.id === playerId
+}

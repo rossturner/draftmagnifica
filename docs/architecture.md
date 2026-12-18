@@ -1,6 +1,6 @@
 # Architecture and development practices
 
-How Draft Magnifica is put together, how a request flows through it, and the practices the code follows. The site's pages aren't built yet: everything here describes the Worker and API. [README.md](../README.md) has the commands, database workflow and deployment steps.
+How Draft Magnifica is put together, how a request flows through it, and the practices the code follows. The Worker and API come first below, then the pages. [README.md](../README.md) has the commands, database workflow and deployment steps.
 
 ## The shape of the system
 
@@ -99,7 +99,7 @@ This holds for the organiser too. An organiser who submits for a player can't se
 **Players** have no accounts.
 
 - A player's link is `/game/{gameId}?key={playerId}.{hmac}`. The HMAC signs `player-link:{gameId}:{playerId}:{linkVersion}` with `LINK_SECRET`, and nothing about it is stored.
-- The page posts the key to `/api/games/{id}/enter`, which checks it with `sameText` and sets the cookie `player_{gameId}`, valid for 400 days. The game page (still to be built) then removes the key from the address bar.
+- The page posts the key to `/api/games/{id}/enter`, which checks it with `sameText` and sets the cookie `player_{gameId}`, valid for 400 days. The game page then removes the key from the address bar.
 - Resetting or replacing a player raises `linkVersion`, which cancels the old link and cookie at once.
 - One browser can be a player in several games, because each game has its own cookie.
 - A cookie that no longer checks out is deleted.
@@ -139,11 +139,50 @@ Rule and access code throw `GameError`. `worker/index.ts` maps the codes to stat
 
 Every error body is `{ "error": "<message to show the user>" }`. Input that fails validation also carries `"field"`, the name of the part of the request body that was wrong, and gets the schema's own message. Input no page could send, and any `HTTPException` (for example a body that is not JSON, or a cross-site request refused by the CSRF check), answer "The page sent something the site cannot accept. Reload the page and try again." Unexpected errors are logged and answer a generic 500 saying "Something went wrong."
 
-Messages are shown to people as they are, so they follow the site's wording standard: plain statements, no contractions, "hand" for the factions a player is dealt, and "choose from a hand" for the method the code calls `dealt_sets`.
+Messages are shown to people as they are, so they follow the [wording standard](#wording), and use "hand" for the factions a player is dealt and "choose from a hand" for the method the code calls `dealt_sets`.
+
+## Pages (`src/`)
+
+A React single-page app, served by the Worker as static files. It calls the API through the typed Hono client and holds server data in TanStack Query.
+
+- `api.ts`: `api`, the typed client, and `answer`, which returns a response's body or throws `ApiError` with the server's message and field. A request that never reaches the site throws an `ApiError` with status 0, and a successful answer that cannot be read fails.
+- `queries.ts`: the query keys, the default query options and the hooks that read (`useMe`, `useCatalogue`, `useGames`, `useGame`, `useLinks`). `Me` and `ListedGame` are inferred from the typed client, so they follow the API.
+- `copy.ts`: every piece of text a person reads. Components take their words from here, so wording can be changed without touching them.
+- `theme.ts`: the Material UI theme (dark only) and the player colours, which are separate from the theme.
+- `factions/`: the icon and reference link for each faction, `FactionIcon`, `FactionInfo` (the panel that any icon opens), and `useFactionName` and `useColourName` in `names.ts`, which turn an ID from the game view into the name from the catalogue.
+- `components/`: the site bar, the account menu, the page layout, and loading and error states.
+- `pages/`: the homepage, "My games", the new game and edit forms, and the privacy, terms and not-found pages.
+- `game/`: the game page. `GamePage` enters with the key, loads the game and lays the page out. `model.ts` works out status, steps and wording from the game view. `Steps` draws the steps, and `stepContent` in `GamePage.tsx` chooses what each step shows for the stage and the person. `BanRank`, `Hand`, `GameDay` and `Results` are the step contents (`GameDay` ends with "How the factions were assigned", which explains the result for ban and rank games and for choose from a hand games, including the tie-break on the draw order), `PlayersCard`, `Manage` and `dialogs.tsx` are the organiser's controls, and `useChange.ts` is how any of them changes the game.
+
+**Types.** The pages import `AppType` and `GameView` from the Worker as types. `tsconfig.app.json` references `tsconfig.worker.json`, which emits declarations, so the page code is checked with browser types and the Worker code with Workers types.
+
+**Fetching.** A page fetches when it opens, when the tab regains focus, after the person changes something, and when they press "Check for updates". It never fetches on a timer. `queryDefaults` sets this for every query. If a fetch fails after the game has loaded, the page keeps showing the game and adds an alert above it.
+
+**Changing a game.** Every control that changes a game goes through `useChange(gameId)`, including the edit form's save. The only exception is deleting a game, which returns no game. The game the API returns replaces the one on the page. A conflict (409) fetches the game again, and the server's message is shown beside the control. Errors show near the control that caused them. `PlayersCard` and `Manage` each have their own `useChange`, so their errors show in their own card. `Header` has its own `useChange` for the Edit details dialog, which resets it when it opens, so a refused save never shows in a step. The "Enter for" and "Choose for" dialogs reset the step's mutation when they open or close, so an old error does not reappear. The edit form, on a 409, rebuilds itself from the game it fetched again, with the server's message above.
+
+**Entering by link.** `useEntry` in `GamePage.tsx` posts the key from `?key=` to `/api/games/{id}/enter`, then removes the key from the address so that copying the address shares only the game. Only a refused link (403) says so. Any other failure keeps the key in the address and offers another try. While a link is being entered the page shows loading, never a game an earlier link loaded. Both routers run with `useTransitions={false}` so the address changes at once.
+
+**What is drawn.** Components draw other players' bans, rankings, hands and choices only from fields the game view fills in once they are revealed. Nothing hidden is kept in the page's own state.
+
+**Faction icons.** `FactionIcon` is the only way to draw an icon, so selecting it opens the faction's information. It is itself a button, and a button cannot sit inside another button. So where a control selects a faction, the icon and the control are siblings inside a wrapper that is not interactive, such as a list item. `FactionGrid` and `Hand` are lists of tiles, each with an icon and a button with `aria-pressed`.
+
+**Faction icon files.** `npm run icons` fetches the 63 icons named in `scripts/faction-icon-sources.ts` and writes them to `public/factions/` at 128px. They are committed. A test checks every faction in the reference data has an icon and a reference link.
+
+## Wording
+
+Text people read follows one standard. All of it lives in `src/copy.ts`, except the API's error messages, which follow the same standard.
+
+**The standard.** Text states what the step is, what to do, and what happens next, in order, as a rulebook would. It uses "players" for rules and "you" only where something affects the reader. It does not reassure, persuade, defend the design or describe the system. No contractions. No sentence lists players by name: use counts ("Two players still have to decide") and let ticks and chips show who.
+
+**The owner's own paragraph**, shown above the steps in ban and rank games and used exactly as written:
+
+> In this game, first players may optionally ban a faction. Then players can choose from all of the factions that remain, with ranked preferences. Not banning a faction means that your choices will have priority over those players who do ban a faction.
+
+**Fixed wording**, also used exactly as written: "Check for updates", "Factions assigned", "Assigned colours" and "Choose from a hand". The speaker option reads "The player who got their lowest choice".
 
 ## Testing
 
-Tests run with Vitest inside the Workers runtime (`@cloudflare/vitest-plugin`), against a real local D1 with every migration applied (`test/setup.ts`). Only Google and Discord are faked. Test files mirror the code:
+Tests run with Vitest in two projects. `worker` runs in the Workers runtime (`@cloudflare/vitest-plugin`) against a real local D1 with every migration applied (`test/setup.ts`), and only Google and Discord are faked. Its files are in `test/`, mirroring `worker/`. `pages` runs in jsdom, with its files beside the code in `src/` and its helpers in `src/test/`. `src/test/render.tsx` renders the app at an address with the API answered from a table of routes, and records the calls made. Page tests check what a person would notice, by role and text. The Worker tests are:
 
 - `test/draft/`: the rules as plain functions. `support.ts` and `fixtures.ts` build games at any stage with a seeded `Chance`. This is where the draft's guarantees are pinned down, including the design's worked example and the check that a dishonest ranking never beats an honest one.
 - `test/db/`: storage, the schema's constraints and the reference data.
@@ -161,5 +200,4 @@ Write the failing test first, and watch it fail for the expected reason before w
 - **Comments:** only where the code can't be understood without one.
 - **Migrations:** add a new numbered file, then run `npm run db:types` and `npm run db:migrate`. Never edit a migration once merged, and never put `BEGIN` or `COMMIT` in one. Each migration must work with the code already running, because migrations are applied just before new code goes live.
 - **CI** (`.github/workflows/ci.yml`): on every pull request and push to `main`, it checks that merged migrations are unchanged, that the database ID matches across `cloudflare.config.ts`, `package.json` and the GitHub variable, and that the generated types are current. It then runs lint, the tests and the build. On a push to `main`, once `D1_DATABASE_ID` is set, it applies migrations and deploys.
-- **Pages:** fetch when the page opens, when the tab becomes visible again, after a submit, and on a refresh button. Never on a timer.
 - **Design documents:** `docs/superpowers/` holds working documents for each piece of work. Nothing outside that folder refers to them, so durable knowledge belongs here, in the README, or in the game reference.

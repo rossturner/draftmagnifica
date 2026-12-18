@@ -1,0 +1,50 @@
+import { type DefaultOptions, useQuery } from '@tanstack/react-query'
+import type { InferResponseType } from 'hono/client'
+import type { Catalogue } from '../worker/draft/model.ts'
+import type { GameView } from '../worker/draft/view.ts'
+import { answer, api } from './api.ts'
+
+export const queryDefaults: DefaultOptions = {
+  queries: { refetchOnWindowFocus: true, refetchInterval: false, retry: false, staleTime: 0 },
+  mutations: { retry: false },
+}
+
+export type Me = InferResponseType<typeof api.auth.me.$get, 200>
+
+export const keys = {
+  me: ['me'] as const,
+  games: ['games'] as const,
+  catalogue: ['catalogue'] as const,
+  game: (id: string) => ['game', id] as const,
+  links: (id: string) => ['game', id, 'links'] as const,
+}
+
+export const useCatalogue = () =>
+  useQuery({
+    queryKey: keys.catalogue,
+    queryFn: () => answer<Catalogue>(api.catalogue.$get()),
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: false,
+  })
+
+export type ListedGame = InferResponseType<typeof api.games.$get, 200>['games'][number]
+
+export const useGames = (enabled = true) =>
+  useQuery({ queryKey: keys.games, queryFn: () => answer<{ games: ListedGame[] }>(api.games.$get()), enabled })
+
+export const useGame = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: keys.game(id),
+    queryFn: () => answer<GameView>(api.games[':gameId'].$get({ param: { gameId: id } })),
+    enabled,
+  })
+
+export const useLinks = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: keys.links(id),
+    queryFn: () =>
+      answer<{ links: { playerId: string; url: string }[] }>(api.games[':gameId'].links.$get({ param: { gameId: id } })),
+    enabled,
+  })
+
+export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => answer<Me>(api.auth.me.$get()) })

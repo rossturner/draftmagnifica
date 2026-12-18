@@ -24,10 +24,12 @@ To sign in locally, create an OAuth app with Google or Discord and put its ID an
 
 | Command | What it does |
 |---|---|
-| `npm test` | Runs all tests against a local database |
+| `npm test` | Runs the Worker tests against a local database and the page tests |
 | `npm run typecheck` | Checks types |
 | `npm run lint` | Checks for common mistakes |
 | `npm run build` | Typechecks and builds for production |
+| `npx vitest run --project pages` | Runs only the page tests (`--project worker` runs only the Worker tests) |
+| `npm run icons` | Fetches the faction icons again. Only needed when the list of factions changes |
 | `npm run db:migrate` | Applies migrations to the local database |
 | `npm run db:types` | Regenerates `worker/db/types.ts` from the migrations |
 | `npm run check:migrations` | Checks that merged migrations are unchanged and that none contains `BEGIN` or `COMMIT` |

@@ -1,0 +1,222 @@
+import { Alert, Box, Button, Stack, Typography } from '@mui/material'
+import { useQueryClient } from '@tanstack/react-query'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { useParams, useSearchParams } from 'react-router'
+import { ApiError, answer, api } from '../api.ts'
+import { Layout } from '../components/Layout.tsx'
+import { Failed, LoadingCards } from '../components/Loading.tsx'
+import { copy } from '../copy.ts'
+import { keys, useGame } from '../queries.ts'
+import { About } from './About.tsx'
+import { BanEditor, Banning, BansList, Leftover, RankEditor, Ranking } from './BanRank.tsx'
+import { GameDay } from './GameDay.tsx'
+import { HandEditor, OtherHands, Picking } from './Hand.tsx'
+import { Header } from './Header.tsx'
+import { Manage } from './Manage.tsx'
+import { type Game, myPlayer, numberWord, type StepKey } from './model.ts'
+import { PlayersCard } from './PlayersCard.tsx'
+import { Progress } from './Progress.tsx'
+import { AssignedList } from './Results.tsx'
+import { TableCard } from './SeatingRing.tsx'
+import { Steps } from './Steps.tsx'
+import { type Change, useChange } from './useChange.ts'
+
+const g = copy.game
+const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
+
+interface Entry {
+  status: 'entering' | 'done' | 'refused' | 'failed'
+  notice?: string
+  error?: Error
+}
+
+function useEntry(gameId: string): Entry & { retry: () => void } {
+  const [params, setParams] = useSearchParams()
+  const key = params.get('key')
+  const [entry, setEntry] = useState<Entry>({ status: key ? 'entering' : 'done' })
+  const [attempt, setAttempt] = useState(0)
+  const started = useRef<string | null>(null)
+  const client = useQueryClient()
+  useEffect(() => {
+    if (!key) return
+    const id = `${gameId}:${key}:${attempt}`
+    if (started.current === id) return
+    started.current = id
+    setEntry({ status: 'entering' })
+    const finish = (next: Entry) => {
+      if (next.status === 'done') void client.resetQueries({ queryKey: keys.game(gameId) })
+      setEntry(next)
+    }
+    answer<{ playerName: string; switched: boolean }>(
+      api.games[':gameId'].enter.$post({ param: { gameId }, json: { key } }),
+    ).then(
+      (entered) => finish({ status: 'done', notice: entered.switched ? g.switched(entered.playerName) : undefined }),
+      (error: Error) =>
+        finish({ status: error instanceof ApiError && error.status === 403 ? 'refused' : 'failed', error }),
+    )
+  }, [key, gameId, attempt, client])
+  useEffect(() => {
+    if (!key || entry.status === 'entering' || entry.status === 'failed') return
+    const next = new URLSearchParams(params)
+    next.delete('key')
+    setParams(next, { replace: true })
+  }, [key, entry.status, params, setParams])
+  return { ...entry, retry: () => setAttempt((count) => count + 1) }
+}
+
+function stepContent(game: Game, change: Change, key: StepKey, state: 'now' | 'done'): ReactNode {
+  const playing = !!game.me
+  if (key === 'bans') {
+    if (state === 'done') return <BansList game={game} />
+    return (
+      <>
+        {playing && <Banning game={game} change={change} />}
+        {game.isOrganiser && (
+          <Progress
+            game={game}
+            change={change}
+            editor={(player, close) => <BanEditor game={game} playerId={player.id} change={change} onDone={close} />}
+          />
+        )}
+      </>
+    )
+  }
+  if (key === 'factions') {
+    if (state === 'done') return <AssignedList game={game} />
+    if (game.stage === 'leftover') return <Leftover game={game} change={change} />
+    return (
+      <>
+        {playing && <Ranking game={game} change={change} />}
+        {game.isOrganiser && (
+          <Progress
+            game={game}
+            change={change}
+            editor={(player, close) => <RankEditor game={game} playerId={player.id} change={change} onDone={close} />}
+          />
+        )}
+      </>
+    )
+  }
+  if (key === 'choose') {
+    if (state === 'done') {
+      return (
+        <>
+          <AssignedList game={game} />
+          <OtherHands game={game} everyone />
+        </>
+      )
+    }
+    return (
+      <>
+        {playing && <Picking game={game} change={change} />}
+        {game.isOrganiser && (
+          <Progress
+            game={game}
+            change={change}
+            blocked={game.setsVisible ? undefined : g.hand.hiddenFromOrganiser}
+            editor={(player, close) => (
+              <HandEditor game={game} playerId={player.id} hand={player.set ?? []} change={change} onDone={close} />
+            )}
+          />
+        )}
+      </>
+    )
+  }
+  if (key === 'gameDay') return <GameDay game={game} />
+  return null
+}
+
+function Loaded({
+  game,
+  updatedAt,
+  refresh,
+  notice,
+  problem,
+}: {
+  game: Game
+  updatedAt: number
+  refresh: () => void
+  notice?: string
+  problem?: string
+}) {
+  const change = useChange(game.id)
+  const playersChange = useChange(game.id)
+  const manageChange = useChange(game.id)
+  const intro = game.method === 'dealt_sets' ? g.introHand(numberWord(game.setSize ?? 0)) : g.introBanRank
+  const side = (
+    <Stack spacing={3}>
+      <TableCard game={game} />
+      {game.isOrganiser && <PlayersCard game={game} change={playersChange} />}
+      <About game={game} />
+    </Stack>
+  )
+  return (
+    <>
+      {notice && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          {notice}
+        </Alert>
+      )}
+      {problem && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {problem}
+        </Alert>
+      )}
+      <Header game={game} />
+      <Box component="section" aria-label={g.steps} sx={{ mt: 3 }}>
+        <Stack direction="row" sx={{ mb: 1.5, alignItems: 'center', flexWrap: 'wrap', columnGap: 1 }}>
+          <Typography variant="overline" color="primary" component="h2" sx={{ flexGrow: 1 }}>
+            {g.steps}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {g.updatedAt(time.format(new Date(updatedAt)))}
+          </Typography>
+          <Button size="small" onClick={refresh}>
+            {g.checkForUpdates}
+          </Button>
+        </Stack>
+        <Typography sx={{ mb: 2.5, maxWidth: 760 }}>{intro}</Typography>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: 3, alignItems: 'start' }}>
+          <Stack spacing={3}>
+            {game.stage === 'setting_up' && !game.isOrganiser && <Typography>{g.setup.player}</Typography>}
+            {game.isOrganiser && <Manage game={game} change={manageChange} />}
+            <Steps game={game} render={(key, state) => stepContent(game, change, key, state)} />
+          </Stack>
+          {side}
+        </Box>
+      </Box>
+    </>
+  )
+}
+
+export function GamePage() {
+  const gameId = useParams().gameId!
+  const entry = useEntry(gameId)
+  const game = useGame(gameId, entry.status === 'done')
+  const me = game.data ? myPlayer(game.data) : null
+  const playingAs = game.data && !game.data.isOrganiser ? me?.name : undefined
+  const refusal = (error: unknown) => error instanceof ApiError && (error.status === 403 || error.status === 404)
+  const needsLink = game.error instanceof ApiError && game.error.status === 403
+  const fatal = refusal(game.error)
+  const problem = game.data && !fatal ? game.error?.message : undefined
+  const message = (text: string) => (
+    <>
+      <Typography variant="h5" component="h1" gutterBottom>
+        {text}
+      </Typography>
+      {needsLink && <Typography color="text.secondary">{g.needLink}</Typography>}
+    </>
+  )
+  let content: ReactNode
+  if (entry.status === 'refused') content = message(entry.error!.message)
+  else if (entry.status === 'failed') content = <Failed error={entry.error!} retry={entry.retry} />
+  else if (entry.status === 'entering') content = <LoadingCards />
+  else if (game.data && !fatal)
+    content = (
+      <Loaded game={game.data} updatedAt={game.dataUpdatedAt} refresh={() => void game.refetch()} notice={entry.notice} problem={problem} />
+    )
+  else if (fatal) content = message(game.error!.message)
+  else if (game.error) content = <Failed error={game.error} retry={() => void game.refetch()} />
+  else content = <LoadingCards />
+  return <Layout playingAs={playingAs}>{content}</Layout>
+}

@@ -7,7 +7,7 @@ See [README.md](README.md) for commands, database changes and deployment. Run `n
 ## Read first
 
 - [Roadmap](docs/roadmap.md): what the site should do, what is built and what is planned, including the rules for keeping track of a game on game day. Add to it when a requirement is agreed.
-- [Architecture and development practices](docs/architecture.md): the layers, the request path, secrecy, links and sign-in, the data model, testing and conventions. Read it before changing code.
+- [Architecture and development practices](docs/architecture.md): the layers, the request path, secrecy, links and sign-in, the data model, the pages and the wording standard, testing and conventions. Read it before changing code.
 - [Twilight Imperium reference](docs/twilight-imperium.md): the game, its expansions, faction lists and player counts. Check it before writing anything that depends on game rules or faction data.
 - [TI4 Lab (tidraft.com)](docs/tidraft.md): how an existing TI4 draft tool works, with ideas worth considering.
 - [Material UI documentation index](https://mui.com/material-ui/llms.txt): the pages use Material UI 9. Fetch this index, then the `.md` page it lists for the component or theming topic, before writing MUI code. Don't rely on memory of older versions.
@@ -15,14 +15,16 @@ See [README.md](README.md) for commands, database changes and deployment. Run `n
 
 ## Architecture in brief
 
-One Cloudflare Worker serves the React app and a Hono API under `/api`, with one D1 database. Pages aren't built yet.
+One Cloudflare Worker serves the React app and a Hono API under `/api`, with one D1 database. The pages are in `src/`.
 
 - `worker/draft/`: the draft rules, as pure functions from one `Game` to a new one. `viewGame` decides what each person may see.
 - `worker/db/`: loads a whole game and saves only what changed, in one batch that fails as `StaleGame` if someone saved first.
 - `worker/auth/`: Google and Discord sign-in for organisers, and HMAC-signed personal links for players.
 - `worker/game-access.ts`: `access('anyone' | 'manager')` identifies the caller, and `changeGame` loads, applies a rule and saves, retrying once.
 - `worker/routes/`: the routes and their input schemas.
-- `test/`: mirrors `worker/` and runs in the Workers runtime against a real local D1. Write the failing test first.
+- `src/`: the pages. `copy.ts` holds every piece of text people read, `game/` is the game page, and `useChange` in `src/game/useChange.ts` is how a page changes a game. Every control that changes a game uses it, except deleting a game, which returns no game.
+- `test/`: the `worker` Vitest project. It mirrors `worker/` and runs in the Workers runtime against a real local D1. Write the failing test first.
+- Page tests are the `pages` project: they run in jsdom beside the code in `src/`, with helpers in `src/test/`.
 
 ## Differences from the stack document
 
@@ -39,3 +41,5 @@ One Cloudflare Worker serves the React app and a Hono API under `/api`, with one
 - Build every response that describes a game with `viewGame`, which decides what each person may see.
 - Keep `worker/draft/` free of database, HTTP, clock and randomness. Pass randomness in as `Chance`.
 - Rule functions must return the same `Player` object for players they don't change. `saveGame` uses that to find what to write.
+- Text people read goes in `src/copy.ts`, in the voice set out under "Wording" in `docs/architecture.md`: what the step is, what to do and what happens next, with no contractions and no sentence built from a list of player names.
+- Draw a faction's icon with `FactionIcon`, so that selecting it opens the faction's information. Put it beside a button, never inside one.
