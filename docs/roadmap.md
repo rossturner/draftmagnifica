@@ -13,7 +13,9 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 ## People and access
 
 **Organisers.**
-- [x] An organiser signs in with Google or Discord. The site never asks for an email address.
+- [x] An organiser signs in with Google or Discord. The site takes the verified email address the provider gives, and refreshes it at each sign-in.
+- [x] An organiser has an account page where they change their display name, see their email address, sign out and delete their account. The email address cannot be changed there.
+- [x] The organiser's display name is filled in as the first player of a new game.
 - [x] An organiser can have up to 50 games at a time. The site does not mention the limit until an organiser reaches it.
 - [x] An organiser can delete any of their games.
 - [x] An organiser can delete their account. This deletes every game they have created, including games not yet played and games under way, so they must type a confirmation first.
@@ -27,13 +29,15 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 **Viewers.**
 - [ ] Anyone with the game's link can view the game page without being able to change anything. The organiser can turn this off.
 
-**Sending links by email.**
+**Email.**
+- [ ] The site sends only transactional email about games, such as reminders, never marketing.
 - [ ] The organiser can have the site email each player their link.
+- [ ] Players give their own email address if they want emails; the site never takes one for them.
 
 ## Creating a game
 
 - [x] Title.
-- [x] Date: an exact date, a month, or not decided.
+- [x] Date: no date yet, a month, or an exact day, chosen from a calendar.
 - [x] Note for players, shown at the top of the game page with no author's name. The form tells the organiser it usually says where the game is and when it starts.
 - [x] Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars. They decide which factions are available and how many players the game can have.
 - [x] Players: 3 to 6 with any expansions, 7 or 8 with Prophecy of Kings, 9 with Prophecy of Kings and Thunder's Edge under house rules. Player numbers on the form are not the order around the table.
