@@ -63,3 +63,18 @@ export const iconSources: Record<string, string> = {
   'monks-of-kolume': 'ds/kolume.png',
   'nokar-sellships': 'ds/nokar.png',
 }
+
+export type IconCorrection = { dx?: number; dy?: number; scale?: number }
+
+export const iconCorrections: Record<string, IconCorrection> = {
+  'argent-flight': { dx: 4, dy: -5 },
+  'berserkers-of-kjalengard': { dy: -4 },
+  'celdauri-trade-confederation': { dy: -5 },
+  'emirates-of-hacan': { dx: -8, dy: 2 },
+  'florzen-profiteers': { dx: 5, dy: -5 },
+  'ltokk-khrask': { dy: 6 },
+  'mentak-coalition': { dy: -4 },
+  'olradin-league': { dy: -4 },
+  'vaylerian-scourge': { dy: -4 },
+  'zealots-of-rhodun': { dy: 6 },
+}
