@@ -1,0 +1,1 @@
+ALTER TABLE organiser ADD COLUMN email TEXT;

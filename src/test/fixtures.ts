@@ -79,4 +79,4 @@ export const view = (changes: Partial<View> = {}): View => ({
   ...changes,
 })
 
-export const organiser = { 'GET /api/auth/me': { organiser: { displayName: 'Rachel' } } }
+export const organiser = { 'GET /api/auth/me': { organiser: { displayName: 'Rachel', email: 'rachel@example.com' } } }

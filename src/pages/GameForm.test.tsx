@@ -24,7 +24,7 @@ describe('creating a game', () => {
       title: 'Solstice Showdown',
       plannedDate: null,
       note: 'Doors at 10.',
-      expansionIds: [],
+      expansionIds: ['pok', 'te'],
       method: 'ban_rank',
       setSize: null,
       setsVisible: null,
@@ -77,6 +77,7 @@ describe('creating a game', () => {
   it('holds the number of players to what the expansions allow', async () => {
     const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
     await fillThree(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Prophecy of Kings' }))
     for (let n = 4; n <= 7; n++) {
       await user.click(screen.getByRole('button', { name: 'Add a player' }))
       await user.type(screen.getByLabelText(`Player ${n}`), `Player ${n}`)
@@ -86,12 +87,21 @@ describe('creating a game', () => {
     expect(sent(calls, 'POST', '/api/games')).toBeUndefined()
     await user.click(screen.getByRole('checkbox', { name: 'Prophecy of Kings' }))
     await user.click(screen.getByRole('button', { name: 'Create game' }))
-    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ expansionIds: ['pok'] }))
+    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ expansionIds: ['pok', 'te'] }))
+  })
+
+  it('starts with Prophecy of Kings and Thunder’s Edge ticked', async () => {
+    renderAt('/games/new', organiser)
+    expect(((await screen.findByRole('checkbox', { name: 'Prophecy of Kings' })) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('checkbox', { name: 'Thunder’s Edge' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('checkbox', { name: /Discordant Stars/ }) as HTMLInputElement).checked).toBe(false)
   })
 
   it('needs Prophecy of Kings before Discordant Stars can be ticked', async () => {
     const { user } = renderAt('/games/new', organiser)
     const stars = (await screen.findByRole('checkbox', { name: /Discordant Stars/ })) as HTMLInputElement
+    expect(stars.disabled).toBe(false)
+    await user.click(screen.getByRole('checkbox', { name: 'Prophecy of Kings' }))
     expect(stars.disabled).toBe(true)
     await user.click(screen.getByRole('checkbox', { name: 'Prophecy of Kings' }))
     await user.click(stars)

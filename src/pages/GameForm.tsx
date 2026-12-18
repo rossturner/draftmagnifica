@@ -260,8 +260,14 @@ function Form({
                 error={!!errors.names?.[player.key]}
                 helperText={errors.names?.[player.key]}
               />
-              <IconButton aria-label={f.removePlayer(index + 1)} onClick={() => removePlayer(index)}>
-                {f.removeSymbol}
+              <IconButton
+                aria-label={f.removePlayer(index + 1)}
+                onClick={() => removePlayer(index)}
+                sx={{ width: 40, height: 40, color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+                  <path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                </svg>
               </IconButton>
             </Stack>
           ))}

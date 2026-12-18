@@ -96,6 +96,7 @@ export interface GameExpansion {
 export interface Organiser {
   created_at: string;
   display_name: string;
+  email: string | null;
   id: string;
 }
 

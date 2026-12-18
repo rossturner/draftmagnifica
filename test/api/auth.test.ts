@@ -17,12 +17,12 @@ async function start(browser: Browser, provider: string): Promise<URL> {
   return new URL(response.headers.get('Location')!)
 }
 
-const me = (browser: Browser) => browser.ok<{ organiser: { displayName: string } | null }>('GET', '/auth/me')
+const me = (browser: Browser) => browser.ok<{ organiser: { displayName: string; email: string | null } | null }>('GET', '/auth/me')
 
 describe('organiser sign-in', () => {
   it.each([
-    ['google', { sub: '1', name: 'Olive' }, 'openid profile'],
-    ['discord', { id: '1', username: 'olive', global_name: 'Olive' }, 'identify'],
+    ['google', { sub: '1', name: 'Olive' }, 'openid profile email'],
+    ['discord', { id: '1', username: 'olive', global_name: 'Olive' }, 'identify email'],
   ])('signs in with %s', async (provider, profile, scope) => {
     const browser = new Browser()
     const url = await start(browser, provider)
@@ -33,7 +33,7 @@ describe('organiser sign-in', () => {
     expect(response.headers.get('Location')).toBe('/games')
     const sent = fetched.mock.calls[0]![1]!.body as URLSearchParams
     expect(sent.get('code_verifier')).toBeTruthy()
-    expect((await me(browser)).organiser).toEqual({ displayName: 'Olive' })
+    expect((await me(browser)).organiser).toEqual({ displayName: 'Olive', email: null })
   })
 
   it('rejects a callback that this browser did not start', async () => {
@@ -171,11 +171,60 @@ describe('organiser sign-in', () => {
   })
 })
 
+describe('the organiser’s email address', () => {
+  const signInWith = async (provider: string, profile: object) => {
+    const browser = new Browser()
+    const url = await start(browser, provider)
+    replyWith(profile)
+    await browser.send('GET', `/auth/${provider}/callback?code=c&state=${url.searchParams.get('state')}`)
+    vi.restoreAllMocks()
+    return browser
+  }
+  const emailOf = async (provider: 'google' | 'discord', id: string) =>
+    (
+      await db
+        .selectFrom('organiser')
+        .innerJoin('organiser_identity', 'organiser_identity.organiser_id', 'organiser.id')
+        .select('organiser.email')
+        .where('provider', '=', provider)
+        .where('provider_user_id', '=', id)
+        .executeTakeFirstOrThrow()
+    ).email
+
+  it.each([
+    ['google', { sub: 'mail-g', name: 'Olive', email: 'olive@example.com', email_verified: true }],
+    ['discord', { id: 'mail-d', username: 'olive', email: 'olive@example.com', verified: true }],
+  ] as const)('stores the verified address %s gives', async (provider, profile) => {
+    await signInWith(provider, profile)
+    expect(await emailOf(provider, 'sub' in profile ? profile.sub : profile.id)).toBe('olive@example.com')
+  })
+
+  it.each([
+    ['google', { sub: 'unverified-g', name: 'Olive', email: 'olive@example.com', email_verified: false }],
+    ['discord', { id: 'unverified-d', username: 'olive', email: 'olive@example.com', verified: false }],
+    ['discord', { id: 'none-d', username: 'olive' }],
+  ] as const)('stores no address when %s has not verified one', async (provider, profile) => {
+    await signInWith(provider, profile)
+    expect(await emailOf(provider, 'sub' in profile ? profile.sub : profile.id)).toBeNull()
+  })
+
+  it('keeps the address up to date at each sign-in', async () => {
+    await signInWith('google', { sub: 'moves', name: 'Olive', email: 'old@example.com', email_verified: true })
+    await signInWith('google', { sub: 'moves', name: 'Olive', email: 'new@example.com', email_verified: true })
+    expect(await emailOf('google', 'moves')).toBe('new@example.com')
+  })
+
+  it('shows the organiser their own address', async () => {
+    const browser = await signInWith('google', { sub: 'own', name: 'Olive', email: 'olive@example.com', email_verified: true })
+    expect((await me(browser)).organiser).toEqual({ displayName: 'Olive', email: 'olive@example.com' })
+  })
+})
+
 describe('changing the display name', () => {
   it('renames the organiser, trimming the name', async () => {
     const browser = await signedIn('rename')
-    expect(await browser.ok('PUT', '/auth/me', { displayName: '  Ross  ' })).toEqual({ organiser: { displayName: 'Ross' } })
-    expect((await me(browser)).organiser).toEqual({ displayName: 'Ross' })
+    expect(await browser.ok('PUT', '/auth/me', { displayName: '  Ross  ' })).toEqual({ organiser: { displayName: 'Ross', email: null } })
+    expect((await me(browser)).organiser).toEqual({ displayName: 'Ross', email: null })
   })
 
   it('keeps the chosen name when the organiser signs in again', async () => {
@@ -184,7 +233,7 @@ describe('changing the display name', () => {
     const url = await start(browser, 'discord')
     replyWith({ id: 'keeps-name', username: 'ross', global_name: 'Ross Taylor-Turner' })
     await browser.send('GET', `/auth/discord/callback?code=c&state=${url.searchParams.get('state')}`)
-    expect((await me(browser)).organiser).toEqual({ displayName: 'Ross' })
+    expect((await me(browser)).organiser).toMatchObject({ displayName: 'Ross' })
   })
 
   it.each([
@@ -195,7 +244,7 @@ describe('changing the display name', () => {
     const refused = await browser.send('PUT', '/auth/me', { displayName })
     expect(refused.status).toBe(400)
     expect(await refused.json()).toEqual({ error, field: 'displayName' })
-    expect((await me(browser)).organiser).toEqual({ displayName: 'Olive' })
+    expect((await me(browser)).organiser).toMatchObject({ displayName: 'Olive' })
   })
 
   it('needs a signed-in organiser', async () => {

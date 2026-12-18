@@ -14,12 +14,13 @@ const redirectUri = (url: string, provider: ProviderName) => new URL(`/api/auth/
 export const authRoutes = new Hono<AppEnv>()
   .get('/me', (c) => {
     const organiser = c.get('organiser')
-    return c.json({ organiser: organiser && { displayName: organiser.displayName } }, 200)
+    return c.json({ organiser: organiser && { displayName: organiser.displayName, email: organiser.email } }, 200)
   })
   .put('/me', body(schemas.displayName), async (c) => {
     const { displayName } = c.req.valid('json')
-    await renameOrganiser(c.get('db'), requireOrganiser(c).id, displayName)
-    return c.json({ organiser: { displayName } }, 200)
+    const organiser = requireOrganiser(c)
+    await renameOrganiser(c.get('db'), organiser.id, displayName)
+    return c.json({ organiser: { displayName, email: organiser.email } }, 200)
   })
   .delete('/me', async (c) => {
     await deleteOrganiser(c.get('db'), requireOrganiser(c).id)

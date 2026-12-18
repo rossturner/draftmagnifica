@@ -51,12 +51,12 @@ export const copy = {
     ],
   },
   account: {
-    rename: 'Change my name',
-    renameTitle: 'Change your name',
-    renameBody: 'This name is shown at the top of each page while you are signed in, and is filled in as the first player when you create a game. Changing it does not rename you in games you have already created.',
+    title: 'Your account',
     nameLabel: 'Name',
     save: 'Save',
-    cancel: 'Cancel',
+    saved: 'Saved.',
+    email: 'Email address',
+    noEmail: 'Not known yet. It is taken from Google or Discord when you sign in.',
     signOut: 'Sign out',
     delete: 'Delete my account',
     deleteTitle: 'Delete your account',
@@ -120,7 +120,6 @@ export const copy = {
     playersHelp:
       '3 to 6 players. A game of 7 or 8 requires Prophecy of Kings. A game of 9 also requires Thunder’s Edge, and house rules. Player numbers here are not the order around the table, which is decided separately. A player left blank is named by their number, and you can rename them later.',
     player: (number: number) => `Player ${number}`,
-    removeSymbol: '✕',
     onlyOrganiser: 'Only the organiser can change this game.',
     monthPlaceholder: '2027-03',
     removePlayer: (number: number) => `Remove player ${number}`,
@@ -449,7 +448,7 @@ export const copy = {
       {
         heading: 'Organisers',
         body: [
-          'When you sign in with Google or Discord, the site stores the display name and the account ID that the provider gives it. You can change the name with “Change my name” in the menu under your name. The site does not ask for or store your email address.',
+          'When you sign in with Google or Discord, the site stores the display name and the account ID that the provider gives it. It also stores the email address the provider gives it, and will use it only to send you emails about your games, such as reminders. It never sends marketing emails. You can change your name on your account page.',
           'A cookie keeps you signed in for 30 days.',
         ],
       },
@@ -471,7 +470,7 @@ export const copy = {
         heading: 'Removing your information',
         body: [
           'An organiser removes a game by deleting it from the game page.',
-          'An organiser removes their account, and every game they have created, with “Delete my account” in the menu under their name.',
+          'An organiser removes their account, and every game they have created, with “Delete my account” on their account page.',
           'A player who wants their name removed from a game asks the organiser of that game.',
         ],
       },

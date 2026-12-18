@@ -35,7 +35,7 @@ describe('every page', () => {
 
   it('shows a signed-in organiser their name and a way to their games', async () => {
     renderAt('/terms', { 'GET /api/auth/me': { organiser: { displayName: 'Rachel' } } })
-    expect(await screen.findByText('Rachel')).toBeTruthy()
+    expect((await screen.findByRole('link', { name: 'Rachel' })).getAttribute('href')).toBe('/account')
     expect(screen.getByRole('link', { name: 'My games' }).getAttribute('href')).toBe('/games')
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   })
@@ -45,7 +45,8 @@ describe('the static pages', () => {
   it('says what is stored and how to remove it', () => {
     renderAt('/privacy')
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy' })).toBeTruthy()
-    expect(screen.getByText(/does not ask for or store your email address/)).toBeTruthy()
+    expect(screen.getByText(/only to send you emails about your games/)).toBeTruthy()
+    expect(screen.getByText(/never sends marketing emails/)).toBeTruthy()
     expect(screen.getByText(/Delete my account/)).toBeTruthy()
   })
 

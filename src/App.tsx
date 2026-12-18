@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router'
+import { Account } from './pages/Account.tsx'
 import { FactionInfo } from './factions/FactionInfo.tsx'
 import { GamePage } from './game/GamePage.tsx'
 import { EditGame, NewGame } from './pages/GameForm.tsx'
@@ -12,6 +13,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<Games />} />
+        <Route path="/account" element={<Account />} />
         <Route path="/games/new" element={<NewGame />} />
         <Route path="/game/:gameId" element={<GamePage />} />
         <Route path="/game/:gameId/edit" element={<EditGame />} />

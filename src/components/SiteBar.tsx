@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { Link as RouterLink } from 'react-router'
 import { copy, rulesSummaryUrl } from '../copy.ts'
 import { useMe } from '../queries.ts'
-import { AccountMenu } from './AccountMenu.tsx'
 import { SignInButtons } from './SignInButtons.tsx'
 
 export function SiteBar({ playingAs }: { playingAs?: string }) {
@@ -39,7 +38,18 @@ export function SiteBar({ playingAs }: { playingAs?: string }) {
               size="small"
             />
           )}
-          {organiser && <AccountMenu name={organiser.displayName} />}
+          {organiser && (
+            <Chip
+              component={RouterLink}
+              to="/account"
+              clickable
+              avatar={<Avatar aria-hidden>{organiser.displayName[0]}</Avatar>}
+              label={organiser.displayName}
+              variant="outlined"
+              size="small"
+              sx={{ maxWidth: { xs: 160, sm: 280 } }}
+            />
+          )}
           {(me || isError) && !organiser && !playingAs && <SignInPopout />}
         </Toolbar>
       </Container>

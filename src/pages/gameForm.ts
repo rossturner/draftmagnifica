@@ -33,7 +33,7 @@ export const blank: FormValues = {
   day: '',
   month: '',
   note: '',
-  expansionIds: [],
+  expansionIds: ['pok', 'te'],
   players: [newRow(), newRow(), newRow()],
   organiserIndex: 0,
   method: 'ban_rank',
