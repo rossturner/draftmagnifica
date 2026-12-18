@@ -260,13 +260,13 @@ describe('catalogue', () => {
 })
 
 describe('the game limit', () => {
-  it('stops an eleventh game until one is deleted', async () => {
+  it('stops a fifty-first game until one is deleted', async () => {
     const organiser = await signedIn()
     const ids: string[] = []
-    for (let i = 0; i < 10; i++) ids.push((await organiser.ok<{ id: string }>('POST', '/games', newGame)).id)
+    for (let i = 0; i < 50; i++) ids.push((await organiser.ok<{ id: string }>('POST', '/games', newGame)).id)
     const refused = await organiser.send('POST', '/games', newGame)
     expect(refused.status).toBe(409)
-    expect(await refused.json()).toEqual({ error: 'You can have 10 games at once. Delete one to make room.' })
+    expect(await refused.json()).toEqual({ error: 'You can have 50 games at once. Delete one to make room.' })
     await organiser.ok('DELETE', `/games/${ids[0]}`)
     expect((await organiser.send('POST', '/games', newGame)).status).toBe(201)
   })

@@ -92,13 +92,13 @@ it('refuses to save over a newer version, and changes nothing', async () => {
   expect((await loadGame(db, game.id))!).toEqual(started)
 })
 
-it('allows ten games each', async () => {
-  for (let i = 0; i < 10; i++) await create(3)
-  await expect(create(3)).rejects.toThrow('10 games at once')
+it('allows fifty games each', async () => {
+  for (let i = 0; i < 50; i++) await create(3)
+  await expect(create(3)).rejects.toThrow('50 games at once')
 })
 
-it('allows ten games even when two are created at the same moment', async () => {
-  for (let i = 0; i < 9; i++) await create(3)
+it('allows fifty games even when two are created at the same moment', async () => {
+  for (let i = 0; i < 49; i++) await create(3)
   const make = () => {
     const names = ['A', 'B', 'C']
     const input = { ...settings, title: 'Race', plannedDate: null, playerNames: names, organiserSeat: 1 }
@@ -108,13 +108,13 @@ it('allows ten games even when two are created at the same moment', async () => 
   expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
   const failed = results.find((r) => r.status === 'rejected') as PromiseRejectedResult
   expect(failed.reason).toBeInstanceOf(GameError)
-  expect(failed.reason.message).toContain('10 games at once')
+  expect(failed.reason.message).toContain('50 games at once')
   const { n } = await db
     .selectFrom('game')
     .select((eb) => eb.fn.countAll<number>().as('n'))
     .where('organiser_id', '=', organiserId)
     .executeTakeFirstOrThrow()
-  expect(n).toBe(10)
+  expect(n).toBe(50)
 })
 
 describe('removing players', () => {

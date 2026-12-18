@@ -3,7 +3,7 @@ import { type Game, GameError, type Player } from '../draft/model.ts'
 import { type Db, runBatch } from './client.ts'
 import type { DB } from './types.ts'
 
-export const MAX_GAMES = 10
+export const MAX_GAMES = 50
 const MAX_PARAMETERS = 100
 
 type PlayerTable = 'ban' | 'ranking' | 'preference' | 'colour_preference' | 'dealt_faction' | 'assignment'

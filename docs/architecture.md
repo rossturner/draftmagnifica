@@ -50,7 +50,7 @@ Rule functions never mutate their input. They return the same `Player` object fo
 3. Each per-player table that differs is rewritten for the changed players only, in inserts chunked to stay under 100 bound parameters.
 4. If the game row was deleted meanwhile, it throws `GameError('not_found')`.
 
-`insertGame` uses the same trick for the 10-game limit: the new row's `version` is `NULL` when the organiser already has 10 games, so two simultaneous creates can't both succeed.
+`insertGame` uses the same trick for the 50-game limit: the new row's `version` is `NULL` when the organiser already has 50 games, so two simultaneous creates can't both succeed.
 
 ### Access and the request path (`worker/game-access.ts`)
 
