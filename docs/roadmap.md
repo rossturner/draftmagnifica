@@ -45,6 +45,8 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [ ] How factions are decided, how the map is made, and how seats, the speaker and colours are decided. Each is described below.
 - [ ] The number of victory points needed to win. 10 by default.
 - [ ] Whether the site is used to keep track of the game on game day.
+- [ ] How many strategy cards each player chooses in a 3 or 4 player game.
+- [ ] Which ninth strategy card a 9-player game uses.
 
 - [ ] Before the game starts, the organiser can change these settings, and can add, remove or replace players. *(API built)*
 
@@ -131,17 +133,23 @@ Once the game starts, the game page changes from the steps to the game in play.
 - [ ] A round has four phases in order: strategy, action, status, agenda.
 - [ ] The agenda phase is skipped until the custodians token has been taken from Mecatol Rex. From the round in which it is taken, every round ends with an agenda phase. The site knows this from the custodians victory point being recorded.
 - [ ] Players can move to the next phase or back to the previous one.
-- [ ] When a new round starts, the site clears the strategy card assignments and every player's passed state.
-- [ ] The game cannot move on from the strategy phase until the strategy cards have been assigned: one card each with 5 or more players, two cards each with 3 or 4 players.
-- [ ] *Proposed:* the game cannot move on from the action phase until every player has passed.
+- [ ] When the status phase ends, the site clears the strategy card assignments and every player's passed state.
+- [ ] The game cannot move on from the strategy phase until the strategy cards have been assigned.
+- [ ] The site does not require every player to be marked as passed before the action phase ends. Passing is recorded to help the table keep track, and players can move on whenever they agree the phase is over.
 
 ### Strategy cards and turn order
 
 - [ ] Players record which player chose each strategy card. Cards nobody chose are shown as not chosen.
+- [ ] Each player chooses one strategy card with 5 or more players. With 3 or 4 players, a game setting decides how many each player chooses. The standard rule is two each.
+- [ ] The site tracks the trade goods on strategy cards that were not chosen. Each unchosen card gains a trade good at the end of the strategy phase, and the page shows how many each card holds. They are cleared from a card when a player chooses it.
 - [ ] Turn order follows the strategy cards, lowest number first. A player with two cards acts on their lower number.
+- [ ] The Naalu Collective act first whatever strategy card they hold, as if it were numbered 0. For one round they can give this to another player with their promissory note, Gift of Prescience. Players can mark which player has the 0 token each round, and the turn order follows it.
 - [ ] The page shows which player is acting. Players can end the acting player's turn, mark them as passed, or make a different player the acting player.
 - [ ] The speaker is shown, and players can change who holds the speaker token.
-- [ ] A 9-player game needs a ninth strategy card. The organiser names it and sets its number.
+- [ ] A 9-player game needs a ninth strategy card. This comes with 9-player support, later. A game setting chooses one of:
+  - [ ] a custom card as the 8th, with Imperial moved to 9th
+  - [ ] a custom card as the 9th
+  - [ ] Bureaucracy as the 8th, with Imperial moved to 9th
 
 ### Victory points
 
