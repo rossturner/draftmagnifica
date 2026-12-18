@@ -120,7 +120,7 @@ export const copy = {
     fanExpansion: ' (fan expansion, requires Prophecy of Kings)',
     players: 'Players',
     playersHelp: (max: number) =>
-      `Add everyone who will be playing. With the expansions chosen above, a game can have up to ${max} players. The order of this list is not the seating order, which is decided separately. A player left blank is called by their number until you rename them.`,
+      `Add everyone who will be playing. With the expansions chosen above, a game can have up to ${max} players. The order of this list is not the seating order, which is decided separately.`,
     nine: 'A game of 9 players needs house rules, and a set of player components to go with the grey units from Thunder’s Edge.',
     player: (number: number) => `Player ${number}`,
     onlyOrganiser: 'Only the organiser can change this game.',
