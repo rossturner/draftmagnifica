@@ -50,6 +50,7 @@ export const schemas = {
   seats: z.object({ playerIds: ids }),
   speaker: z.object({ playerId: id }),
   name: z.object({ name }),
+  displayName: z.object({ displayName: name }),
   player: z.object({ name, asOrganiser: z.boolean().optional() }),
   key: z.object({ key: z.string().max(200) }),
   ban: z.object({ factionId: id.nullable() }),

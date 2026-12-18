@@ -51,6 +51,12 @@ export const copy = {
     ],
   },
   account: {
+    rename: 'Change my name',
+    renameTitle: 'Change your name',
+    renameBody: 'Only you see this name. It is shown at the top of each page while you are signed in.',
+    nameLabel: 'Name',
+    save: 'Save',
+    cancel: 'Cancel',
     signOut: 'Sign out',
     delete: 'Delete my account',
     deleteTitle: 'Delete your account',
@@ -443,7 +449,7 @@ export const copy = {
       {
         heading: 'Organisers',
         body: [
-          'When you sign in with Google or Discord, the site stores the display name and the account ID that the provider gives it. It does not ask for or store your email address.',
+          'When you sign in with Google or Discord, the site stores the display name and the account ID that the provider gives it. You can change the name with “Change my name” in the menu under your name. The site does not ask for or store your email address.',
           'A cookie keeps you signed in for 30 days.',
         ],
       },

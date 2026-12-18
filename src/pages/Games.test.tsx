@@ -128,6 +128,41 @@ describe('the account menu', () => {
     expect(calls.some((call) => call.method === 'DELETE' && call.path === '/api/auth/me')).toBe(true)
   })
 
+  it('changes the organiser’s name from the menu', async () => {
+    const { user, calls } = renderAt('/games', {
+      ...signedIn,
+      'GET /api/games': { games },
+      'PUT /api/auth/me': ({ body }: { body: { displayName: string } }) => ({ organiser: { displayName: body.displayName.trim() } }),
+    })
+    await user.click(await screen.findByRole('button', { name: 'Rachel' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Change my name' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Change your name' }))
+    const field = dialog.getByRole('textbox', { name: 'Name' }) as HTMLInputElement
+    expect(field.value).toBe('Rachel')
+    await user.clear(field)
+    await user.type(field, 'Rach')
+    await user.click(dialog.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(await screen.findByRole('button', { name: 'Rach' })).toBeTruthy()
+    expect(calls.find((call) => call.method === 'PUT' && call.path === '/api/auth/me')?.body).toEqual({ displayName: 'Rach' })
+  })
+
+  it('keeps the dialog open and explains when the name is refused', async () => {
+    const { user } = renderAt('/games', {
+      ...signedIn,
+      'GET /api/games': { games },
+      'PUT /api/auth/me': () => refuse(400, 'A name can be at most 40 characters.', 'displayName'),
+    })
+    await user.click(await screen.findByRole('button', { name: 'Rachel' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Change my name' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Change your name' }))
+    await user.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(await dialog.findByText('A name can be at most 40 characters.')).toBeTruthy()
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('button', { name: 'Rachel' })).toBeTruthy()
+  })
+
   it('keeps the account when the dialog is cancelled', async () => {
     const { user, calls } = renderAt('/games', { ...signedIn, 'GET /api/games': { games } })
     await user.click(await screen.findByRole('button', { name: 'Rachel' }))

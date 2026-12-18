@@ -152,7 +152,7 @@ describe('organiser sign-in', () => {
     const google = await signIn(db, env.DB, 'google', profile, now)
     const organiser = await organiserFromToken(db, first, now)
     expect(await organiserFromToken(db, second, now)).toEqual(organiser)
-    expect(organiser!.displayName).toBe('Olivia')
+    expect(organiser!.displayName).toBe('Olive')
     expect((await organiserFromToken(db, google, now))!.id).not.toBe(organiser!.id)
     expect(await organiserFromToken(db, first, new Date(now.getTime() + SESSION_SECONDS * 1000))).toBeNull()
 
@@ -168,6 +168,38 @@ describe('organiser sign-in', () => {
     const token = await signIn(db, env.DB, 'discord', { id: 'hash', name: 'Olive' }, new Date())
     const rows = await db.selectFrom('organiser_session').select('token_hash').execute()
     expect(rows.map((r) => r.token_hash)).not.toContain(token)
+  })
+})
+
+describe('changing the display name', () => {
+  it('renames the organiser, trimming the name', async () => {
+    const browser = await signedIn('rename')
+    expect(await browser.ok('PUT', '/auth/me', { displayName: '  Ross  ' })).toEqual({ organiser: { displayName: 'Ross' } })
+    expect((await me(browser)).organiser).toEqual({ displayName: 'Ross' })
+  })
+
+  it('keeps the chosen name when the organiser signs in again', async () => {
+    const browser = await signedIn('keeps-name')
+    await browser.ok('PUT', '/auth/me', { displayName: 'Ross' })
+    const url = await start(browser, 'discord')
+    replyWith({ id: 'keeps-name', username: 'ross', global_name: 'Ross Taylor-Turner' })
+    await browser.send('GET', `/auth/discord/callback?code=c&state=${url.searchParams.get('state')}`)
+    expect((await me(browser)).organiser).toEqual({ displayName: 'Ross' })
+  })
+
+  it.each([
+    ['   ', 'Enter a name.'],
+    ['x'.repeat(41), 'A name can be at most 40 characters.'],
+  ])('refuses the name %j', async (displayName, error) => {
+    const browser = await signedIn('bad-name')
+    const refused = await browser.send('PUT', '/auth/me', { displayName })
+    expect(refused.status).toBe(400)
+    expect(await refused.json()).toEqual({ error, field: 'displayName' })
+    expect((await me(browser)).organiser).toEqual({ displayName: 'Olive' })
+  })
+
+  it('needs a signed-in organiser', async () => {
+    expect((await new Browser().send('PUT', '/auth/me', { displayName: 'Ross' })).status).toBe(403)
   })
 })
 

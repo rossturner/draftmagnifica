@@ -2,7 +2,8 @@ import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { randomToken, sameText, sha256 } from '../auth/crypto.ts'
 import { authorizeUrl, fetchProfile, providers, type ProviderName } from '../auth/providers.ts'
-import { deleteOrganiser, signIn, signOut } from '../auth/sessions.ts'
+import { deleteOrganiser, renameOrganiser, signIn, signOut } from '../auth/sessions.ts'
+import { body, schemas } from './validation.ts'
 import { type AppEnv, clearSession, cookieOptions, requireOrganiser, sessionToken, setSession } from '../context.ts'
 
 const OAUTH_COOKIE = 'oauth'
@@ -14,6 +15,11 @@ export const authRoutes = new Hono<AppEnv>()
   .get('/me', (c) => {
     const organiser = c.get('organiser')
     return c.json({ organiser: organiser && { displayName: organiser.displayName } }, 200)
+  })
+  .put('/me', body(schemas.displayName), async (c) => {
+    const { displayName } = c.req.valid('json')
+    await renameOrganiser(c.get('db'), requireOrganiser(c).id, displayName)
+    return c.json({ organiser: { displayName } }, 200)
   })
   .delete('/me', async (c) => {
     await deleteOrganiser(c.get('db'), requireOrganiser(c).id)

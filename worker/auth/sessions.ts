@@ -25,9 +25,7 @@ export async function signIn(
       .executeTakeFirst()
 
   let organiserId = (await identity())?.organiser_id
-  if (organiserId) {
-    await db.updateTable('organiser').set({ display_name: profile.name }).where('id', '=', organiserId).execute()
-  } else {
+  if (!organiserId) {
     organiserId = crypto.randomUUID()
     try {
       await runBatch(d1, [
@@ -69,6 +67,10 @@ export async function organiserFromToken(db: Db, token: string, now: Date): Prom
 
 export async function signOut(db: Db, token: string): Promise<void> {
   await db.deleteFrom('organiser_session').where('token_hash', '=', await sha256(token)).execute()
+}
+
+export async function renameOrganiser(db: Db, organiserId: string, displayName: string): Promise<void> {
+  await db.updateTable('organiser').set({ display_name: displayName }).where('id', '=', organiserId).execute()
 }
 
 export async function deleteOrganiser(db: Db, organiserId: string): Promise<void> {
