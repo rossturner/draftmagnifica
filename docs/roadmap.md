@@ -23,9 +23,11 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [ ] An organiser signs in with Google or Discord. The site never asks for an email address. *(API built)*
 - [ ] An organiser can have up to 50 games at a time. The site does not mention the limit until an organiser reaches it. *(API built)*
 - [ ] An organiser can delete any of their games. *(API built)*
+- [ ] An organiser can delete their account. This deletes every game they have created, including games not yet played and games under way, so they must type a confirmation first.
 
 **Players.**
 - [ ] Players have no accounts. The organiser sends each player a personal link, and the player's browser remembers it. *(API built)*
+- [ ] If a browser that remembers one player opens another player's link for the same game, it switches to the new player and says so.
 - [ ] The organiser can copy a player's link again at any time, or reset it, which cancels the old link. *(API built)*
 - [ ] The organiser may also be a player in the game. *(API built)*
 
