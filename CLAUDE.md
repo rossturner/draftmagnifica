@@ -1,4 +1,4 @@
-# draftmagnifica
+# Draft Magnifica
 
 A small site for organising games of Twilight Imperium 4th Edition before game day. An organiser creates a game, and each player opens a personal link to take part in the faction draft.
 

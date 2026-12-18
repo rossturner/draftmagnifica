@@ -1,6 +1,6 @@
 # Architecture and development practices
 
-How draftmagnifica is put together, how a request flows through it, and the practices the code follows. The site's pages aren't built yet: everything here describes the Worker and API. [README.md](../README.md) has the commands, database workflow and deployment steps.
+How Draft Magnifica is put together, how a request flows through it, and the practices the code follows. The site's pages aren't built yet: everything here describes the Worker and API. [README.md](../README.md) has the commands, database workflow and deployment steps.
 
 ## The shape of the system
 
