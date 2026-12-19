@@ -4,12 +4,14 @@ import { Layout } from '../components/Layout.tsx'
 import { Failed, LoadingCards } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
 import { formatDate } from '../dates.ts'
+import { assigning } from '../game/model.ts'
 import { type ListedGame, useGames, useMe } from '../queries.ts'
 
 const waitingStages: ListedGame['stage'][] = ['banning', 'ranking', 'leftover', 'picking']
 
 function GameCard({ game, waiting }: { game: ListedGame; waiting: boolean }) {
   const inStep = waitingStages.includes(game.stage)
+  const assigned = assigning(game)
   return (
     <Card sx={{ borderColor: waiting ? 'primary.main' : 'divider' }}>
       <CardActionArea component={RouterLink} to={`/game/${game.id}`} data-waiting={waiting}>
@@ -25,12 +27,12 @@ function GameCard({ game, waiting }: { game: ListedGame; waiting: boolean }) {
           <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
             <Chip
               size="small"
-              label={copy.games.step[game.stage]}
+              label={assigned ? copy.games.assigning : copy.games.step[game.stage]}
               color={waiting ? 'primary' : 'default'}
               variant={waiting ? 'filled' : 'outlined'}
             />
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-              {inStep ? copy.games.progress(game.doneCount, game.playerCount) : copy.games.players(game.playerCount)}
+              {inStep ? (assigned ? copy.games.progressAssigned : copy.games.progress)(game.doneCount, game.playerCount) : copy.games.players(game.playerCount)}
             </Typography>
           </Box>
         </CardContent>

@@ -7,6 +7,12 @@ import { refuse, renderAt } from '../test/render.tsx'
 const sent = (calls: { method: string; path: string; body: unknown }[], method: string, path: string) =>
   calls.find((call) => call.method === method && call.path === path)?.body
 
+const titles = (group: string) =>
+  within(screen.getByRole('radiogroup', { name: group }))
+    .getAllByRole('radio')
+    .map((radio) => document.getElementById(radio.getAttribute('aria-labelledby')!)!.textContent)
+const card = (group: string, name: string) => within(screen.getByRole('radiogroup', { name: group })).getByRole('radio', { name })
+
 async function fillThree(user: UserEvent) {
   await user.type(await screen.findByLabelText('Title'), 'Solstice Showdown')
   await user.type(screen.getByLabelText('Player 2'), 'Hannah')
@@ -25,12 +31,12 @@ describe('creating a game', () => {
       plannedDate: null,
       note: 'Doors at 10.',
       expansionIds: ['pok', 'te'],
-      method: 'ban_rank',
-      setSize: null,
-      setsVisible: null,
+      method: 'dealt_sets',
+      setSize: 3,
+      setsVisible: true,
       seatMode: 'random',
       colourMode: 'faction',
-      speakerMode: 'draft',
+      speakerMode: 'random',
       playerNames: ['Rachel', 'Hannah', 'Marcus'],
     })
   })
@@ -91,24 +97,109 @@ describe('creating a game', () => {
     expect((screen.getByRole('button', { name: 'Add a player' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('offers the settings for choose from a hand only when it is chosen', async () => {
+  it('shows each setup choice as a row of cards, with the defaults chosen', async () => {
+    renderAt('/games/new', organiser)
+    await screen.findByLabelText('Title')
+    expect(titles('Setup')).toEqual(['One step at a time', 'Twilight’s Fall', 'Milty draft'])
+    expect(titles('Factions')).toEqual(['Choose from a selection', 'Ban and rank', 'Assigned by you'])
+    expect(titles('Map')).toEqual(['At the table', 'Built by the players', 'Randomised', 'Built by you', 'Imported'])
+    expect(titles('Seats')).toEqual(['At random', 'Set by you'])
+    expect(titles('Speaker')).toEqual(['At random', 'Chosen by you', 'At the table'])
+    expect(titles('Colours')).toEqual(['Matched to factions', 'Chosen by players', 'At random'])
+    for (const [group, name] of [['Setup', 'One step at a time'], ['Factions', 'Choose from a selection'], ['Map', 'At the table'], ['Seats', 'At random'], ['Speaker', 'At random'], ['Colours', 'Matched to factions']] as const) {
+      expect(card(group, name)).toHaveProperty('checked', true)
+    }
+  })
+
+  it('marks what is not built yet as coming later and does not let it be chosen', async () => {
+    renderAt('/games/new', organiser)
+    await screen.findByLabelText('Title')
+    expect(screen.getAllByText('Coming later')).toHaveLength(6)
+    for (const [group, name] of [['Setup', 'Twilight’s Fall'], ['Setup', 'Milty draft'], ['Map', 'Built by the players'], ['Map', 'Randomised'], ['Map', 'Built by you'], ['Map', 'Imported']] as const) {
+      expect(card(group, name)).toHaveProperty('disabled', true)
+    }
+  })
+
+  it('offers the settings for choose from a selection only while it is chosen', async () => {
+    const { user } = renderAt('/games/new', organiser)
+    expect(await screen.findByLabelText('Factions per player')).toHaveProperty('value', '3')
+    expect(screen.getByRole('checkbox', { name: 'Players can see which factions the others are offered' })).toHaveProperty('checked', true)
+    await user.click(card('Factions', 'Ban and rank'))
+    expect(screen.queryByLabelText('Factions per player')).toBeNull()
+  })
+
+  it('says how many factions each player can be offered before anything is submitted', async () => {
+    renderAt('/games/new', organiser)
+    expect(await screen.findByText('Each player can be offered 2 to 5 factions.')).toBeTruthy()
+  })
+
+  it('gives only the player-count error when the expansions do not allow that many players', async () => {
     const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
     await fillThree(user)
-    expect(screen.queryByLabelText('Factions dealt to each player')).toBeNull()
-    expect(screen.getByRole('radio', { name: /The player who got their lowest choice/ })).toBeTruthy()
-    await user.click(screen.getByRole('radio', { name: /Choose from a hand/ }))
-    expect((screen.getByLabelText('Factions dealt to each player') as HTMLInputElement).value).toBe('3')
-    expect(screen.queryByRole('radio', { name: /The player who got their lowest choice/ })).toBeNull()
-    await user.click(screen.getByRole('switch', { name: 'Players can see the factions dealt to other players' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Prophecy of Kings' }))
+    for (let added = 0; added < 6; added++) await user.click(screen.getByRole('button', { name: 'Add a player' }))
+    expect(screen.queryByText(/Each player can be offered/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Create game' }))
+    expect(await screen.findByText('A game of 9 players requires Prophecy of Kings and Thunder’s Edge.')).toBeTruthy()
+    expect(screen.queryByText(/Each player can be offered/)).toBeNull()
+    expect(screen.getByLabelText('Factions per player').getAttribute('aria-invalid')).toBe('false')
+    expect(sent(calls, 'POST', '/api/games')).toBeUndefined()
+  })
+
+  it('starts with fewer factions per player when 3 would be too many', async () => {
+    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
+    await fillThree(user)
+    for (let added = 0; added < 3; added++) await user.click(screen.getByRole('button', { name: 'Add a player' }))
+    expect(screen.getByLabelText('Factions per player')).toHaveProperty('value', '2')
+    await user.click(screen.getByRole('button', { name: 'Create game' }))
+    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ method: 'dealt_sets', setSize: 2 }))
+  })
+
+  it('offers the lowest-choice speaker only with ban and rank, and first', async () => {
+    const { user } = renderAt('/games/new', organiser)
+    await screen.findByLabelText('Title')
+    await user.click(card('Factions', 'Ban and rank'))
+    expect(titles('Speaker')).toEqual(['Lowest choice', 'At random', 'Chosen by you', 'At the table'])
+    expect(card('Speaker', 'At random')).toHaveProperty('checked', true)
+  })
+
+  it('keeps a speaker or colours choice when the organiser looks at another faction method and comes back', async () => {
+    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
+    await fillThree(user)
+    await user.click(card('Factions', 'Ban and rank'))
+    await user.click(card('Speaker', 'Lowest choice'))
+    await user.click(card('Colours', 'Chosen by players'))
+    card('Factions', 'Ban and rank').focus()
+    await user.keyboard('{ArrowRight}')
+    expect(card('Factions', 'Assigned by you')).toHaveProperty('checked', true)
+    expect(titles('Speaker')).toEqual(['At random', 'Chosen by you', 'At the table'])
+    expect(card('Speaker', 'At random')).toHaveProperty('checked', true)
+    expect(titles('Colours')).toEqual(['Matched to factions', 'At random'])
+    expect(card('Colours', 'Matched to factions')).toHaveProperty('checked', true)
+    await user.keyboard('{ArrowLeft}')
+    expect(card('Speaker', 'Lowest choice')).toHaveProperty('checked', true)
+    expect(card('Colours', 'Chosen by players')).toHaveProperty('checked', true)
+    await user.click(screen.getByRole('button', { name: 'Create game' }))
+    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ method: 'ban_rank', speakerMode: 'draft', colourMode: 'players' }))
+  })
+
+  it('sends a speaker and colours that fit when factions are assigned by the organiser', async () => {
+    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
+    await fillThree(user)
+    await user.click(card('Factions', 'Ban and rank'))
+    await user.click(card('Speaker', 'Lowest choice'))
+    await user.click(card('Colours', 'Chosen by players'))
+    await user.click(card('Factions', 'Assigned by you'))
     await user.click(screen.getByRole('button', { name: 'Create game' }))
     await waitFor(() =>
-      expect(sent(calls, 'POST', '/api/games')).toMatchObject({
-        method: 'dealt_sets',
-        setSize: 3,
-        setsVisible: false,
-        speakerMode: 'random',
-      }),
+      expect(sent(calls, 'POST', '/api/games')).toMatchObject({ method: 'assigned', setSize: null, setsVisible: null, speakerMode: 'random', colourMode: 'faction' }),
     )
+  })
+
+  it('explains the seats and nothing else under a heading', async () => {
+    renderAt('/games/new', organiser)
+    expect(await screen.findByText('This determines the order of the players seated around the game table.')).toBeTruthy()
+    expect(screen.queryByText('How each player ends up with a faction.')).toBeNull()
   })
 
   it('holds the number of players to what the expansions allow', async () => {
@@ -173,16 +264,16 @@ describe('creating a game', () => {
     expect(sent(calls, 'POST', '/api/games')).toBeUndefined()
   })
 
-  it('shows a refused number of dealt factions beside that field', async () => {
+  it('shows a refused number of offered factions beside that field', async () => {
     const { user } = renderAt('/games/new', {
       ...organiser,
-      'POST /api/games': () => refuse(400, 'Each player can be dealt 2 to 5 factions.', 'setSize'),
+      'POST /api/games': () => refuse(400, 'Each player can be offered 2 to 5 factions.', 'setSize'),
     })
     await fillThree(user)
-    await user.click(screen.getByRole('radio', { name: /Choose from a hand/ }))
+    await user.click(screen.getByRole('radio', { name: /Choose from a selection/ }))
     await user.click(screen.getByRole('button', { name: 'Create game' }))
-    expect(await screen.findByText('Each player can be dealt 2 to 5 factions.')).toBeTruthy()
-    expect(screen.getByLabelText('Factions dealt to each player').getAttribute('aria-invalid')).toBe('true')
+    expect(await screen.findByText('Each player can be offered 2 to 5 factions.')).toBeTruthy()
+    expect(screen.getByLabelText('Factions per player').getAttribute('aria-invalid')).toBe('true')
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -191,14 +282,6 @@ describe('creating a game', () => {
     await screen.findByLabelText('Player 1')
     expect(screen.queryByRole('checkbox', { name: 'I am playing in this game' })).toBeNull()
     expect(screen.queryByRole('combobox', { name: 'Playing as' })).toBeNull()
-  })
-
-  it('does not keep the lowest-choice speaker once choose from a hand has been picked', async () => {
-    const { user } = renderAt('/games/new', organiser)
-    await fillThree(user)
-    await user.click(screen.getByRole('radio', { name: /Choose from a hand/ }))
-    await user.click(screen.getByRole('radio', { name: /Ban and rank/ }))
-    expect((screen.getByRole('radio', { name: /Chosen at random/ }) as HTMLInputElement).checked).toBe(true)
   })
 
   it('waits for the sign-in check before showing the form, and says when it fails', async () => {
@@ -235,6 +318,8 @@ describe('changing a game before the draft starts', () => {
     const { user, calls } = renderAt('/game/g1/edit', { ...organiser, 'GET /api/games/g1': game, 'PUT /api/games/g1': game })
     expect(((await screen.findByLabelText('Title')) as HTMLInputElement).value).toBe('Solstice Showdown')
     expect((screen.getByRole('checkbox', { name: 'Prophecy of Kings' }) as HTMLInputElement).checked).toBe(true)
+    expect(card('Factions', 'Ban and rank')).toHaveProperty('checked', true)
+    expect(card('Speaker', 'Lowest choice')).toHaveProperty('checked', true)
     await user.clear(screen.getByLabelText('Player 2'))
     await user.type(screen.getByLabelText('Player 2'), 'Marc')
     await user.click(screen.getByRole('button', { name: 'Remove player 4' }))
@@ -259,6 +344,18 @@ describe('changing a game before the draft starts', () => {
         { id: null, name: 'Player 4' },
       ],
     })
+  })
+
+  it('keeps the lowest-choice speaker of a ban and rank game after looking at other faction methods', async () => {
+    const { user, calls } = renderAt('/game/g1/edit', { ...organiser, 'GET /api/games/g1': game, 'PUT /api/games/g1': game })
+    await screen.findByLabelText('Title')
+    card('Factions', 'Ban and rank').focus()
+    await user.keyboard('{ArrowRight}')
+    expect(card('Factions', 'Assigned by you')).toHaveProperty('checked', true)
+    await user.keyboard('{ArrowLeft}')
+    expect(card('Factions', 'Ban and rank')).toHaveProperty('checked', true)
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(sent(calls, 'PUT', '/api/games/g1')).toMatchObject({ speakerMode: 'draft', method: 'ban_rank' }))
   })
 
   it('says the form is closed once the draft has started', async () => {

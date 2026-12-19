@@ -17,7 +17,15 @@ export function AssignedList({ game }: { game: Game }) {
     <List dense disablePadding aria-label={r.title}>
       {players.map((player) => {
         const { factionId, rankReceived } = player.result!
-        const how = !factionId ? r.choosing : hand ? r.fromHand : rankReceived ? r.choice(ordinal(rankReceived)) : r.fromLeft
+        const how = !factionId
+          ? r.choosing
+          : game.method === 'assigned'
+            ? r.byOrganiser
+            : hand
+              ? r.fromSelection
+              : rankReceived
+                ? r.choice(ordinal(rankReceived))
+                : r.fromLeft
         const detail = factionId ? `${inSentence(name(factionId))}, ${how}` : how
         return (
           <ListItem
@@ -31,7 +39,7 @@ export function AssignedList({ game }: { game: Game }) {
             {factionId && <FactionIcon factionId={factionId} />}
             <Box>
               {factionId && <Typography sx={{ fontWeight: 600, lineHeight: 1.2 }}>{shortName(name(factionId))}</Typography>}
-              <Typography variant="caption" color="text.secondary" sx={{ '&::first-letter': { textTransform: 'uppercase' } }}>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', '&::first-letter': { textTransform: 'uppercase' } }}>
                 {how}
               </Typography>
             </Box>

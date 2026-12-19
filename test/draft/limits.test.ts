@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { availableColours, checkSettings, factionPool, maxPlayers, maxSetSize, minimumRanking } from '../../worker/draft/limits.ts'
 import { catalogue, settings } from './fixtures.ts'
+import { failure } from './support.ts'
 
 describe('limits', () => {
   it.each([
@@ -36,21 +37,40 @@ describe('limits', () => {
     expect(maxSetSize([], 6, catalogue)).toBe(2)
     const dealt = { ...settings, method: 'dealt_sets' as const, setsVisible: true }
     expect(() => checkSettings({ ...dealt, setSize: 2 }, 6, catalogue)).not.toThrow()
-    expect(() => checkSettings({ ...dealt, setSize: 3 }, 6, catalogue)).toThrow('dealt 2 to 2')
-    expect(() => checkSettings({ ...dealt, setSize: 1 }, 6, catalogue)).toThrow('dealt 2 to 2')
+    expect(() => checkSettings({ ...dealt, setSize: 3 }, 6, catalogue)).toThrow('offered 2 to 2')
+    expect(() => checkSettings({ ...dealt, setSize: 1 }, 6, catalogue)).toThrow('offered 2 to 2')
   })
 
-  it('does not let the speaker be chosen by draft when players choose from a hand', () => {
+  it('does not let the speaker be chosen by draft when players choose from a selection', () => {
     const dealt = { ...settings, method: 'dealt_sets' as const, setSize: 2, setsVisible: true }
     expect(() => checkSettings({ ...dealt, speakerMode: 'draft' }, 4, catalogue)).toThrow(
-      'The "Choose from a hand" method has no ranking, so the speaker cannot be the player who got their lowest choice.',
+      'The "Choose from a selection" method has no ranking, so the speaker cannot be the player who got their lowest choice.',
     )
   })
 
-  it('names the method the page labels when hand settings are used with another method', () => {
+  it('names the method the page labels when selection settings are used with another method', () => {
     expect(() => checkSettings({ ...settings, setSize: 3 }, 4, catalogue)).toThrow(
-      'The number of factions dealt and whether hands are visible apply only to the "Choose from a hand" method.',
+      'The number of factions per player and whether players can see what the others are offered apply only to the "Choose from a selection" method.',
     )
+  })
+
+  it('words the refusals for the number of factions offered and for whether others can see them', () => {
+    const tooMany = failure(() => checkSettings({ ...settings, method: 'dealt_sets', setSize: 99, setsVisible: true }, 3, catalogue))
+    expect(tooMany.message).toBe('Each player can be offered 2 to 5 factions.')
+    const undecided = failure(() => checkSettings({ ...settings, method: 'dealt_sets', setSize: 2, setsVisible: null }, 3, catalogue))
+    expect(undecided.message).toBe('Choose whether players can see which factions the others are offered.')
+  })
+
+  it('has no ranking or player choices when the organiser assigns factions', () => {
+    const assigned = { ...settings, method: 'assigned' as const }
+    expect(() => checkSettings(assigned, 3, catalogue)).not.toThrow()
+    expect(failure(() => checkSettings({ ...assigned, speakerMode: 'draft' }, 3, catalogue)).message).toBe(
+      'The organiser assigns factions in this game, so there is no ranking and the speaker cannot be the player who got their lowest choice.',
+    )
+    expect(failure(() => checkSettings({ ...assigned, colourMode: 'players' }, 3, catalogue)).message).toBe(
+      'The organiser assigns factions in this game, so players cannot choose colours.',
+    )
+    expect(failure(() => checkSettings({ ...assigned, setSize: 3, setsVisible: true }, 3, catalogue)).code).toBe('invalid')
   })
 
   it('asks for 3 factions with 3 players and 4 with more', () => {

@@ -34,12 +34,18 @@ describe('the homepage', () => {
     expect(screen.getByText('Sign-in did not work. Try again.')).toBeTruthy()
   })
 
+  it('does not call the factions a player is offered a hand', async () => {
+    renderAt('/')
+    await screen.findByRole('heading', { name: 'Choose from a selection' })
+    expect(document.body.textContent).not.toMatch(/\bhands?\b/i)
+  })
+
   it('describes what this build does, and nothing it does not do yet', async () => {
     renderAt('/')
-    for (const heading of ['More of the day for playing', 'In each player’s own time', 'Nothing for players to set up', 'Ban and rank', 'Choose from a hand', 'Seats, colours and speaker']) {
+    for (const heading of ['More of the day for playing', 'In each player’s own time', 'Nothing for players to set up', 'Ban and rank', 'Choose from a selection', 'Seats, colours and speaker']) {
       expect(screen.getByRole('heading', { name: heading })).toBeTruthy()
     }
-    expect(screen.getByText('Two ways to decide factions')).toBeTruthy()
+    expect(screen.getByText('Ways to decide factions')).toBeTruthy()
     expect(screen.queryByText(/Milty|map|On game day|After the game|shared screen/i)).toBeNull()
     expect(await screen.findByRole('list', { name: 'Seats' })).toBeTruthy()
     expect(screen.getByText(/or be decided at the table\./)).toBeTruthy()

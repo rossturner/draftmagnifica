@@ -5,6 +5,7 @@ import {
   removePlayer,
   renamePlayer,
   resetLink,
+  restartDraft,
   setSeats,
   setSpeaker,
   startDraft,
@@ -69,7 +70,7 @@ describe('organiser changes', () => {
     const game = newGame(3, { method: 'dealt_sets', setSize: 5, setsVisible: true })
     expect(failure(() => addPlayer(game, 'Late', catalogue, seeded()))).toEqual({
       code: 'invalid',
-      message: 'With one more player, each player can be dealt at most 4 factions. Deal fewer factions first.',
+      message: 'With one more player, each player can be offered at most 4 factions. Offer fewer factions first.',
     })
   })
 })
@@ -185,7 +186,7 @@ describe('organiser picks', () => {
   it("refuses to pick for a player whose set is hidden, whatever faction is named", () => {
     const game = dealt(false)
     const [a, b] = game.players as [Game['players'][0], Game['players'][0]]
-    const refusal = { code: 'forbidden', message: 'Hands are hidden. To choose for this player, open their link in a private window.' }
+    const refusal = { code: 'forbidden', message: 'What each player has been offered is hidden. To choose for this player, open their link in a private window.' }
     for (const factionId of [a.dealt[0]!, b.dealt[0]!, 'nonsense', null]) {
       expect(failure(() => submitPick(game, organiser, a.id, factionId, [], catalogue, seeded()))).toEqual(refusal)
     }
@@ -299,5 +300,27 @@ describe('saving the whole game form', () => {
       code: 'conflict',
       message: 'The draft has already started.',
     })
+  })
+})
+
+describe('players the rules do not change', () => {
+  it('keeps the same player when a random seat draw leaves them where they were', () => {
+    const before = newGame(5, { seatMode: 'random' })
+    const results = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) =>
+      startDraft(before, catalogue, seeded(seed)).players.map((p, i) => [p, before.players[i]!] as const),
+    )
+    const unmoved = results.filter(([after, was]) => after.seat === was.seat)
+    expect(unmoved.length).toBeGreaterThan(0)
+    expect(unmoved.every(([after, was]) => after === was)).toBe(true)
+    expect(results.some(([after, was]) => after.seat !== was.seat)).toBe(true)
+  })
+
+  it('keeps the same player on a restart when they have nothing to clear', () => {
+    const started = startDraft(newGame(3), catalogue, seeded())
+    const banned = submitBan(started, as(started.players[0]!.id), started.players[0]!.id, 'base-1', catalogue, seeded())
+    const restarted = restartDraft(banned)
+    expect(restarted.players[0]!.ban).toBeNull()
+    expect(restarted.players[1]).toBe(banned.players[1])
+    expect(restarted.players[2]).toBe(banned.players[2])
   })
 })

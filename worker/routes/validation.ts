@@ -23,7 +23,7 @@ const settings = {
     .array(id)
     .max(10)
     .refine((list) => new Set(list).size === list.length, 'Choose each expansion once.'),
-  method: z.enum(['ban_rank', 'dealt_sets']),
+  method: z.enum(['ban_rank', 'dealt_sets', 'assigned']),
   setSize: z.number().int().nullable(),
   setsVisible: z.boolean().nullable(),
   seatMode: z.enum(['manual', 'random']),
@@ -51,6 +51,7 @@ export const schemas = {
   displayName: z.object({ displayName: name }),
   player: z.object({ name }),
   key: z.object({ key: z.string().max(200) }),
+  faction: z.object({ factionId: id.nullable() }),
   ban: z.object({ factionId: id.nullable() }),
   ranking: z.object({ factionIds: ids, colourIds: ids }),
   pick: z.object({ factionId: id, colourIds: ids }),

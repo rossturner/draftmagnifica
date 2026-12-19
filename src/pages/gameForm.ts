@@ -12,7 +12,7 @@ export interface FormValues {
   expansionIds: string[]
   players: { key: string; id: string | null; name: string }[]
   method: Method
-  setSize: number
+  setSize: number | null
   setsVisible: boolean
   seatMode: SeatMode
   speakerMode: SpeakerMode
@@ -34,11 +34,11 @@ export const blank: FormValues = {
   note: '',
   expansionIds: ['pok', 'te'],
   players: [newRow(), newRow(), newRow()],
-  method: 'ban_rank',
-  setSize: 3,
+  method: 'dealt_sets',
+  setSize: null,
   setsVisible: true,
   seatMode: 'random',
-  speakerMode: 'draft',
+  speakerMode: 'random',
   colourMode: 'faction',
 }
 
@@ -53,7 +53,7 @@ export function fromGame(game: GameView): FormValues {
     expansionIds: game.expansionIds,
     players: game.players.map((p) => newRow(p.id, p.name)),
     method: game.method,
-    setSize: game.setSize ?? 3,
+    setSize: game.setSize,
     setsVisible: game.setsVisible ?? true,
     seatMode: game.seatMode,
     speakerMode: game.speakerMode,
@@ -61,8 +61,19 @@ export function fromGame(game: GameView): FormValues {
   }
 }
 
+export const speakerFor = (values: FormValues): SpeakerMode =>
+  values.speakerMode === 'draft' && values.method !== 'ban_rank' ? 'random' : values.speakerMode
+
+export const colourFor = (values: FormValues): ColourMode =>
+  values.colourMode === 'players' && values.method === 'assigned' ? 'faction' : values.colourMode
+
 export function maxDealt(values: FormValues, catalogue: Catalogue): number {
   return maxSetSize(values.expansionIds, Math.max(values.players.length, 1), catalogue)
+}
+
+export function setSizeFor(values: FormValues, catalogue: Catalogue | undefined): number {
+  if (values.setSize !== null) return values.setSize
+  return catalogue ? Math.max(2, Math.min(3, maxDealt(values, catalogue))) : 3
 }
 
 export function check(values: FormValues, catalogue: Catalogue | undefined): FormErrors {
@@ -86,25 +97,30 @@ export function check(values: FormValues, catalogue: Catalogue | undefined): For
   else if (count > maxPlayers(values.expansionIds)) errors.players = count === 9 ? e.needsTe : e.needsPok
   if (values.method === 'dealt_sets' && catalogue) {
     const max = maxDealt(values, catalogue)
-    if (!Number.isInteger(values.setSize) || values.setSize < 2 || values.setSize > max) errors.setSize = e.dealt(max)
+    const size = setSizeFor(values, catalogue)
+    if (max >= 2 && (!Number.isInteger(size) || size < 2 || size > max)) errors.setSize = e.perPlayer(max)
   }
   return errors
 }
 
 export const playerName = (name: string, index: number) => name.trim() || copy.form.player(index + 1)
 
-export function toBody(values: FormValues) {
-  const hand = values.method === 'dealt_sets'
+export const detailsBody = (values: FormValues) => ({
+  title: values.title.trim(),
+  plannedDate: values.dateKind === 'day' ? values.day : values.dateKind === 'month' ? values.month : null,
+  note: values.note.trim(),
+})
+
+export function toBody(values: FormValues, catalogue: Catalogue | undefined) {
+  const selection = values.method === 'dealt_sets'
   return {
-    title: values.title.trim(),
-    plannedDate: values.dateKind === 'day' ? values.day : values.dateKind === 'month' ? values.month : null,
-    note: values.note.trim(),
+    ...detailsBody(values),
     expansionIds: values.expansionIds,
     method: values.method,
-    setSize: hand ? values.setSize : null,
-    setsVisible: hand ? values.setsVisible : null,
+    setSize: selection ? setSizeFor(values, catalogue) : null,
+    setsVisible: selection ? values.setsVisible : null,
     seatMode: values.seatMode,
-    colourMode: values.colourMode,
-    speakerMode: values.speakerMode,
+    colourMode: colourFor(values),
+    speakerMode: speakerFor(values),
   }
 }

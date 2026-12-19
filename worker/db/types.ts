@@ -49,7 +49,7 @@ export interface DealtFaction {
 
 export interface Draft {
   game_id: string;
-  method: 'ban_rank' | 'dealt_sets';
+  method: 'ban_rank' | 'dealt_sets' | 'assigned';
   set_size: number | null;
   sets_visible: number | null;
 }

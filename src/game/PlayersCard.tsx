@@ -23,7 +23,7 @@ import { Failed } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
 import { useLinks } from '../queries.ts'
 import { AskName, Confirm } from './dialogs.tsx'
-import { drafting, type Game, type GamePlayer, hasFinished } from './model.ts'
+import { assigning, drafting, type Game, type GamePlayer, hasFinished } from './model.ts'
 import type { Change } from './useChange.ts'
 
 const p = copy.game.players
@@ -33,14 +33,17 @@ function removalEffects(game: Game, player: GamePlayer): string[] {
   const waiting = game.players.filter((other) => !hasFinished(other))
   const choosing = game.players.filter((other) => other.result && !other.result.factionId)
   const lastToFinish =
-    (drafting(game) && waiting.length === 1 && waiting[0]!.id === player.id) ||
+    (drafting(game) && !assigning(game) && waiting.length === 1 && waiting[0]!.id === player.id) ||
     (game.stage === 'leftover' && choosing.length === 1 && choosing[0]!.id === player.id)
+  const readyAtOnce =
+    assigning(game) && !player.result?.colourId && game.players.every((other) => other.id === player.id || other.result?.colourId)
   const speaker = { random: r.speakerRandom, draft: r.speakerDraft, organiser: r.speakerOrganiser, table: null }[game.speakerMode]
   return [
     r.link,
     ...(player.seat !== null ? [r.seats] : []),
     ...(player.ban?.factionId ? [r.ban] : []),
     ...(lastToFinish ? [r.last] : []),
+    ...(readyAtOnce ? [r.lastAssigned] : []),
     ...(player.result?.factionId ? [r.faction] : []),
     ...(game.speakerPlayerId === player.id && speaker ? [speaker] : []),
   ]
@@ -48,7 +51,8 @@ function removalEffects(game: Game, player: GamePlayer): string[] {
 
 function joiningEffect(game: Game): string[] {
   if (game.stage === 'setting_up') return []
-  if (game.method === 'dealt_sets') return [p.joining.hand]
+  if (game.method === 'assigned') return [game.stage === 'ready' ? p.joining.assignedConfirmed : p.joining.assignedOpen]
+  if (game.method === 'dealt_sets') return [p.joining.selection]
   if (game.stage === 'banning') return [p.joining.banning]
   if (game.stage === 'ranking') return [p.joining.ranking]
   return [p.joining.assigned]

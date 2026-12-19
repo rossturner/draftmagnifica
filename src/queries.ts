@@ -16,6 +16,7 @@ export const keys = {
   games: ['games'] as const,
   catalogue: ['catalogue'] as const,
   game: (id: string) => ['game', id] as const,
+  assigning: (id: string) => ['assigning', id] as const,
   links: (id: string) => ['game', id, 'links'] as const,
 }
 

@@ -131,6 +131,7 @@ function Table({ game }: { game: Game }) {
 function How({ game }: { game: Game }) {
   const names = useNames()
   const hand = game.method === 'dealt_sets'
+  const ranked = game.method === 'ban_rank'
   const mode = game.speakerMode
   const speakerHow = mode === 'table' ? d.speakerTable : game.speakerPlayerId ? d.speakerHow[mode] : d.speakerUnset
   const priority = (player: GamePlayer) => player.result!.priorityPosition ?? Number.MAX_SAFE_INTEGER
@@ -151,10 +152,10 @@ function How({ game }: { game: Game }) {
         </Typography>
       </AccordionSummary>
       <AccordionDetails id="how-assigned">
-        <Typography sx={{ mb: 1.5 }}>{hand ? d.handBody : d.howBody}</Typography>
-        {hand && game.colourMode === 'players' && <Typography sx={{ mb: 1.5 }}>{d.handColours}</Typography>}
+        <Typography sx={{ mb: 1.5 }}>{game.method === 'assigned' ? d.assignedBody : hand ? d.selectionBody : d.howBody}</Typography>
+        {hand && game.colourMode === 'players' && <Typography sx={{ mb: 1.5 }}>{d.selectionColours}</Typography>}
         <Typography sx={{ mb: 1.5 }}>{speakerHow}</Typography>
-        {!hand && (
+        {ranked && (
           <List dense disablePadding aria-label={d.order}>
             {order.map((player, index) => {
               const banned = player.joinedAfterBans

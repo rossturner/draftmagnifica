@@ -60,13 +60,21 @@ export function checkSettings(settings: Settings, playerCount: number, catalogue
   if (settings.method === 'dealt_sets') {
     const max = maxSetSize(settings.expansionIds, playerCount, catalogue)
     if (settings.setSize === null || settings.setSize < 2 || settings.setSize > max) {
-      throw new GameError('invalid', `Each player can be dealt 2 to ${max} factions.`)
+      throw new GameError('invalid', `Each player can be offered 2 to ${max} factions.`)
     }
-    if (settings.setsVisible === null) throw new GameError('invalid', "Choose whether players can see each other's hands.")
+    if (settings.setsVisible === null) throw new GameError('invalid', 'Choose whether players can see which factions the others are offered.')
     if (settings.speakerMode === 'draft') {
-      throw new GameError('invalid', 'The "Choose from a hand" method has no ranking, so the speaker cannot be the player who got their lowest choice.')
+      throw new GameError('invalid', 'The "Choose from a selection" method has no ranking, so the speaker cannot be the player who got their lowest choice.')
     }
   } else if (settings.setSize !== null || settings.setsVisible !== null) {
-    throw new GameError('invalid', 'The number of factions dealt and whether hands are visible apply only to the "Choose from a hand" method.')
+    throw new GameError('invalid', 'The number of factions per player and whether players can see what the others are offered apply only to the "Choose from a selection" method.')
+  }
+  if (settings.method === 'assigned') {
+    if (settings.speakerMode === 'draft') {
+      throw new GameError('invalid', 'The organiser assigns factions in this game, so there is no ranking and the speaker cannot be the player who got their lowest choice.')
+    }
+    if (settings.colourMode === 'players') {
+      throw new GameError('invalid', 'The organiser assigns factions in this game, so players cannot choose colours.')
+    }
   }
 }

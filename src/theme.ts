@@ -6,13 +6,16 @@ export const outline = 'rgba(226,180,90,0.22)'
 export const cinzel = '"Cinzel", serif'
 export const ownRow = 'rgba(226,180,90,0.08)'
 export const chosenTile = 'rgba(226,180,90,0.14)'
+export const paper = '#131A2B'
+export const chosenCard = 'rgba(226,180,90,0.06)'
+export const chosenArt = 'rgba(226,180,90,0.10)'
 
 export const theme = createTheme({
   palette: {
     mode: 'dark',
     primary: { main: gold },
     secondary: { main: '#6CC7E6' },
-    background: { default: navy, paper: '#131A2B' },
+    background: { default: navy, paper },
     divider: outline,
   },
   shape: { borderRadius: 6 },
@@ -31,7 +34,7 @@ export const theme = createTheme({
     MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
     MuiAppBar: {
       defaultProps: { elevation: 0, color: 'transparent' },
-      styleOverrides: { root: { borderBottom: `1px solid ${outline}`, backgroundColor: '#131A2B' } },
+      styleOverrides: { root: { borderBottom: `1px solid ${outline}`, backgroundColor: paper } },
     },
     MuiAlert: {
       defaultProps: { variant: 'outlined' },

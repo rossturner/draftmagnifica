@@ -200,7 +200,7 @@ Player pieces come in red, blue, yellow, purple, green and black in the base gam
 
 The lists below come from the main colours of each faction's icon in `public/factions/`, best first, leaving out the black, white and grey of outlines. They are a judgement, not a rule of the game, and the owner agreed them in December 2026. A few differ from the colour people usually play: the Yssaril icon has no green and the Winnu icon has no purple. Five factions whose icons show one colour keep a second from AsyncTI4's `preferredColours` lists as a fallback: Mahact, Naaz-Rokha, Nekro, the Cabal and Deepwrought. Edyn, Kortali and Kolume have silver or grey icons, so they are given black.
 
-The site's `faction_colour` table still holds the earlier lists, which were adapted from AsyncTI4 alone and had none for Discordant Stars. It needs a migration to match.
+The site's `faction_colour` table holds these lists.
 
 **Official factions**
 

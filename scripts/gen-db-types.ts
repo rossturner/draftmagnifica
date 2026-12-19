@@ -3,19 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
-
-function allowedValues(sql: string): Record<string, string> {
-  const columns: Record<string, string> = {}
-  for (const [, table, body] of sql.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\) STRICT;/g)) {
-    for (const [line, column] of body!.matchAll(/^\s*(\w+) TEXT\b.*$/gm)) {
-      const check = new RegExp(`CHECK \\(${column} IN \\(([^)]*)\\)\\)`).exec(line)
-      if (!check) continue
-      const union = check[1]!.split(',').map((value) => value.trim()).join(' | ')
-      columns[`${table}.${column}`] = line.includes('NOT NULL') ? union : `${union} | null`
-    }
-  }
-  return columns
-}
+import { allowedValues } from './allowed-values.ts'
 
 const dir = mkdtempSync(join(tmpdir(), 'draftmagnifica-'))
 const file = join(dir, 'schema.sqlite')
@@ -26,7 +14,7 @@ try {
   for (const name of readdirSync('migrations').filter((f) => f.endsWith('.sql')).sort()) {
     const sql = readFileSync(join('migrations', name), 'utf8')
     db.exec(sql)
-    columns = { ...columns, ...allowedValues(sql) }
+    columns = allowedValues(columns, sql)
   }
   db.close()
   execFileSync('npx', [

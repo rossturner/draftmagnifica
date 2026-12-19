@@ -1,5 +1,9 @@
 import { beforeEach, expect, it } from 'vitest'
 import { runBatch } from '../../worker/db/client.ts'
+import { loadCatalogue } from '../../worker/db/catalogue.ts'
+import { insertGame, loadGame } from '../../worker/db/games.ts'
+import { createGame } from '../../worker/draft/game.ts'
+import { chance } from '../../worker/game-access.ts'
 import type { Insertable } from 'kysely'
 import type { DB } from '../../worker/db/types.ts'
 import { db, env } from '../support.ts'
@@ -83,4 +87,18 @@ it('saves nothing from a batch when a later statement fails', async () => {
 
 it('does nothing for an empty batch', async () => {
   await expect(runBatch(env.DB, [])).resolves.toEqual([])
+})
+
+it('stores a draft whose factions are assigned by the organiser', async () => {
+  const organiserId = crypto.randomUUID()
+  await db.insertInto('organiser').values({ id: organiserId, display_name: 'Org', created_at: '2026-01-01' }).execute()
+  const game = createGame(
+    { title: 'Assigned', plannedDate: null, note: '', expansionIds: [], method: 'assigned', setSize: null, setsVisible: null, seatMode: 'manual', colourMode: 'faction', speakerMode: 'table', playerNames: ['Hannah', 'Marcus', 'Priya'] },
+    organiserId,
+    '2026-12-19T00:00:00.000Z',
+    await loadCatalogue(db),
+    chance,
+  )
+  await insertGame(db, env.DB, game)
+  expect((await loadGame(db, game.id))!.method).toBe('assigned')
 })

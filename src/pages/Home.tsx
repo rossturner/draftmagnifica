@@ -132,10 +132,10 @@ export function Home() {
         <Card>
           <CardContent>
             <Typography variant="h6" component="h3" gutterBottom>
-              {copy.form.banRank}
+              {copy.form.cards.factions.ban_rank.title}
             </Typography>
             <Typography color="text.secondary" sx={{ mb: 2 }}>
-              {copy.form.banRankHelp}
+              {copy.form.cards.factions.ban_rank.text}
             </Typography>
             {ranked.map((factionId, index) => (
               <Box key={factionId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 0.75, borderTop: 1, borderColor: 'divider' }}>
@@ -151,10 +151,10 @@ export function Home() {
         <Card>
           <CardContent>
             <Typography variant="h6" component="h3" gutterBottom>
-              {copy.form.hand}
+              {copy.form.cards.factions.dealt_sets.title}
             </Typography>
             <Typography color="text.secondary" sx={{ mb: 2 }}>
-              {copy.form.handHelp}
+              {copy.form.cards.factions.dealt_sets.text}
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
               {hand.map((factionId) => (

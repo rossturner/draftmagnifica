@@ -1,5 +1,5 @@
 export type Stage = 'setting_up' | 'banning' | 'ranking' | 'leftover' | 'picking' | 'ready'
-export type Method = 'ban_rank' | 'dealt_sets'
+export type Method = 'ban_rank' | 'dealt_sets' | 'assigned'
 export type SeatMode = 'manual' | 'random'
 export type ColourMode = 'faction' | 'players' | 'random'
 export type SpeakerMode = 'organiser' | 'random' | 'draft' | 'table'

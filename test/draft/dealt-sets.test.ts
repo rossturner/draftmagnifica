@@ -27,7 +27,7 @@ describe('dealt sets', () => {
   it("takes picks only from the player's own set, and lets them change it", () => {
     let game = dealt(3)
     const [a, b] = game.players as [Game['players'][0], Game['players'][0]]
-    expect(() => submitPick(game, as(a.id), a.id, b.dealt[0]!, [], catalogue, seeded())).toThrow("is not in this player's hand")
+    expect(() => submitPick(game, as(a.id), a.id, b.dealt[0]!, [], catalogue, seeded())).toThrow('is not one this player was offered')
     game = submitPick(game, as(a.id), a.id, a.dealt[0]!, [], catalogue, seeded())
     game = submitPick(game, as(a.id), a.id, a.dealt[1]!, [], catalogue, seeded())
     expect(game.players[0]!.pick!.factionId).toBe(a.dealt[1])
@@ -49,11 +49,11 @@ describe('dealt sets', () => {
     expect(game.players[5]!.dealt.some((f) => held.includes(f))).toBe(false)
   })
 
-  it('gives a late player a smaller set when few are left, and none when all are dealt', () => {
+  it('gives a late player a smaller set when few are left, and none when all are offered', () => {
     expect(addPlayer(dealt(4, 4), 'Late', catalogue, seeded()).players[4]!.dealt).toHaveLength(1)
     expect(() => addPlayer(dealt(8, 3, ['pok', 'te'], 2), 'Late', catalogue, seeded())).not.toThrow()
     const full = dealt(4, 6, ['pok'])
-    expect(() => addPlayer(full, 'Late', catalogue, seeded())).toThrow('once the others have chosen')
+    expect(() => addPlayer(full, 'Late', catalogue, seeded())).toThrow('Every faction has been offered to a player. Add this player once the others have chosen.')
   })
 
   it('lets a player join a finished game from the unpicked factions', () => {

@@ -47,6 +47,9 @@ const noDraft = {
   result: null,
 } satisfies Partial<Player>
 
+const hasDraftData = (p: Player) =>
+  p.joinedAfterBans || p.ban || p.ranking || p.colourIds.length > 0 || p.dealt.length > 0 || p.pick || p.result
+
 function newPlayer(chance: Chance, name: string, seat: number): Player {
   return { id: chance.id(), name, seat, linkVersion: 1, ...noDraft }
 }
@@ -153,7 +156,10 @@ export function startDraft(game: Game, catalogue: Catalogue, chance: Chance): Ga
   let players = game.players
   if (game.seatMode === 'random') {
     const order = shuffle(players, chance)
-    players = players.map((p) => ({ ...p, seat: order.indexOf(p) + 1 }))
+    players = players.map((p) => {
+      const seat = order.indexOf(p) + 1
+      return seat === p.seat ? p : { ...p, seat }
+    })
   }
   if (game.method === 'dealt_sets') {
     const deck = shuffle(factionPool(game.expansionIds, catalogue), chance)
@@ -161,7 +167,7 @@ export function startDraft(game: Game, catalogue: Catalogue, chance: Chance): Ga
   }
   const speakerPlayerId =
     game.speakerMode === 'random' ? players[chance.int(players.length)]!.id : game.speakerPlayerId
-  return { ...game, players, speakerPlayerId, stage: game.method === 'dealt_sets' ? 'picking' : 'banning' }
+  return { ...game, players, speakerPlayerId, stage: game.method === 'ban_rank' ? 'banning' : 'picking' }
 }
 
 export function restartDraft(game: Game): Game {
@@ -170,7 +176,7 @@ export function restartDraft(game: Game): Game {
     stage: 'setting_up',
     speakerPlayerId: game.speakerMode === 'organiser' ? game.speakerPlayerId : null,
     removedPlayersBans: [],
-    players: game.players.map((p) => ({ ...p, ...noDraft })),
+    players: game.players.map((p) => (hasDraftData(p) ? { ...p, ...noDraft } : p)),
   }
 }
 
@@ -253,15 +259,45 @@ export function submitPick(
   const player = submitter(game, actor, playerId, 'picking', (p) => p.pick)
   if (player.result) throw new GameError('conflict', 'This player already has a faction.')
   if (byOrganiser && !game.setsVisible) {
-    throw new GameError('forbidden', 'Hands are hidden. To choose for this player, open their link in a private window.')
+    throw new GameError('forbidden', 'What each player has been offered is hidden. To choose for this player, open their link in a private window.')
   }
   if (!factionId) throw new GameError('invalid', 'Choose a faction.')
-  if (!player.dealt.includes(factionId)) throw new GameError('invalid', "That faction is not in this player's hand.")
+  if (!player.dealt.includes(factionId)) throw new GameError('invalid', 'That faction is not one this player was offered.')
   if (colourIds.length > 0 && game.players.some((p) => p.result?.colourId)) {
     throw new GameError('invalid', 'Colours have already been assigned.')
   }
   checkColours(game, colourIds, catalogue)
   return advance(replace(game, { ...player, pick: { factionId, byOrganiser }, colourIds }), catalogue, chance)
+}
+
+function checkAssigning(game: Game): void {
+  if (game.method !== 'assigned') throw new GameError('conflict', 'The organiser does not assign factions in this game.')
+  if (game.stage === 'setting_up') throw new GameError('conflict', 'Start the draft before assigning factions.')
+}
+
+export function assignFaction(game: Game, playerId: string, factionId: string | null, catalogue: Catalogue): Game {
+  checkAssigning(game)
+  if (game.stage !== 'picking') throw new GameError('conflict', 'The factions have been confirmed. Restart the draft to change them.')
+  const player = findPlayer(game, playerId)
+  if (player.result?.colourId) {
+    throw new GameError('conflict', 'This player’s faction has been confirmed. Restart the draft to change it.')
+  }
+  if (factionId === null) return player.result ? replace(game, { ...player, result: null }) : game
+  if (!factionPool(game.expansionIds, catalogue).includes(factionId)) {
+    throw new GameError('invalid', 'That faction is not in this game.')
+  }
+  if (game.players.some((p) => p.id !== playerId && p.result?.factionId === factionId)) {
+    throw new GameError('conflict', 'Another player has that faction.')
+  }
+  if (player.result?.factionId === factionId) return game
+  return replace(game, { ...player, result: { ...noResult, factionId, byOrganiser: true } })
+}
+
+export function confirmAssignments(game: Game, catalogue: Catalogue, chance: Chance): Game {
+  checkAssigning(game)
+  if (game.stage === 'ready') throw new GameError('conflict', 'The factions have already been confirmed.')
+  if (game.players.some((p) => !p.result?.factionId)) throw new GameError('invalid', 'Give every player a faction first.')
+  return finish(game, catalogue, chance)
 }
 
 export function renamePlayer(game: Game, playerId: string, name: string): Game {
@@ -288,18 +324,20 @@ export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance
     if (game.method === 'dealt_sets' && game.setSize! > max) {
       throw new GameError(
         'invalid',
-        `With one more player, each player can be dealt at most ${max} factions. Deal fewer factions first.`,
+        `With one more player, each player can be offered at most ${max} factions. Offer fewer factions first.`,
       )
     }
     const added = { ...game, players: [...game.players, player] }
     checkSettings(added, added.players.length, catalogue)
     return added
   }
-  if (game.method === 'dealt_sets') {
+  if (game.method === 'assigned') {
+    stage = 'picking'
+  } else if (game.method === 'dealt_sets') {
     const held = new Set(game.players.flatMap((p) => (p.result ? [p.result.factionId] : p.dealt)))
     const free = factionPool(game.expansionIds, catalogue).filter((id) => !held.has(id))
     if (free.length === 0) {
-      throw new GameError('conflict', 'Every faction has been dealt. Add this player once the others have chosen.')
+      throw new GameError('conflict', 'Every faction has been offered to a player. Add this player once the others have chosen.')
     }
     player = { ...player, dealt: shuffle(free, chance).slice(0, game.setSize!) }
     stage = 'picking'
@@ -341,6 +379,9 @@ function advance(game: Game, catalogue: Catalogue, chance: Chance): Game {
     case 'leftover':
       return leftoverTurn(game) ? game : finish(game, catalogue, chance)
     case 'picking':
+      if (game.method === 'assigned') {
+        return game.players.every((p) => p.result?.colourId) ? { ...game, stage: 'ready' } : game
+      }
       return game.players.every((p) => p.pick || p.result) ? closePicking(game, catalogue, chance) : game
     default:
       return game

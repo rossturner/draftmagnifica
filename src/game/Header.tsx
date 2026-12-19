@@ -17,7 +17,7 @@ import { answer, api } from '../api.ts'
 import { PlannedDate } from '../components/PlannedDate.tsx'
 import { copy } from '../copy.ts'
 import { daysToGo, formatDate } from '../dates.ts'
-import { blank, check, type FormValues, fromGame, toBody } from '../pages/gameForm.ts'
+import { blank, check, detailsBody, type FormValues, fromGame } from '../pages/gameForm.ts'
 import { type Game, statusOf } from './model.ts'
 import { type Change, useChange } from './useChange.ts'
 
@@ -32,8 +32,7 @@ function EditDetails({ game, change, onClose }: { game: Game; change: Change; on
     const { title, plannedDate, note } = check(values, undefined)
     setErrors({ title, plannedDate, note })
     if (title || plannedDate || note) return
-    const body = toBody(values)
-    const json = { title: body.title, plannedDate: body.plannedDate, note: body.note }
+    const json = detailsBody(values)
     change.mutate(() => answer(api.games[':gameId'].details.$put({ param: { gameId: game.id }, json })), { onSuccess: onClose })
   }
   return (

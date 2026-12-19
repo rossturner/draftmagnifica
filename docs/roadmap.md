@@ -41,7 +41,9 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] Note for players, shown at the top of the game page with no author's name. The form tells the organiser it usually says where the game is and when it starts.
 - [x] Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars. They decide which factions are available and how many players the game can have.
 - [x] Players: 3 to 6 with any expansions, 7 or 8 with Prophecy of Kings, 9 with Prophecy of Kings and Thunder's Edge under house rules. Player numbers on the form are not the order around the table.
-- [ ] How factions are decided, how the map is made, and how seats, the speaker and colours are decided. Each is described below.
+- [x] How factions are decided, and how seats, the speaker and colours are decided. Each is described below.
+- [ ] How the map is made. Described below.
+- [x] The settings on the game form are shown as rows of cards. Choices that are not built yet are shown disabled and marked "Coming later".
 - [ ] The number of victory points needed to win. 10 by default.
 - [ ] Whether the site is used to keep track of the game on game day.
 - [ ] How many strategy cards each player chooses in a 3 or 4 player game.
@@ -60,16 +62,18 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] A player whose ranked factions have all been taken chooses any faction that is left.
 - [x] A player can change a ban or ranking until the last player submits.
 
-**Choose from a hand.**
-- [x] Each player is dealt a hand of factions at random and chooses one of them. No faction is dealt to more than one player.
-- [x] The organiser sets how many factions are dealt, and whether players can see each other's hands.
+**Choose from a selection.**
+- [x] Each player is offered a selection of factions at random and chooses one of them. No faction is offered to more than one player.
+- [x] The organiser sets how many factions each player is offered, and whether players can see each other's offers. New games start with 3 factions per player and offers visible.
 - [x] Choices are hidden until every player has chosen.
 
-**Milty draft.**
-- [ ] Players take turns to choose a faction, a slice of the map and a seat, until each player has one of each.
+**Assigned by the organiser.**
+- [x] Players do nothing. The organiser gives each player a faction on the game page, in any order, and confirms once every player has one. Players see each faction as soon as it is assigned.
+
+New games start with Choose from a selection, seats at random, the speaker at random and colours matched to factions.
 
 **Organiser entering choices for a player.**
-- [x] The organiser can enter a ban, ranking or choice for a player who has not submitted. They cannot do this where it would show them something hidden, such as another player's hand. The page tells them to open that player's link in a private window.
+- [x] The organiser can enter a ban, ranking or choice for a player who has not submitted. They cannot do this where it would show them something hidden, such as the factions another player is offered. The page tells them to open that player's link in a private window.
 
 ### Seats, speaker and colours
 
@@ -84,19 +88,26 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] Decided at the table on game day.
 
 **Assigned colours.** One of:
-- [x] By faction: each player gets the colour usually associated with their faction.
+- [x] Matched to factions: each player gets the colour usually associated with their faction.
 - [x] Chosen by players, who rank colours when they choose their faction.
 - [x] At random.
 
 ### Map
 
 One of:
-- [ ] **Prebuilt.** The organiser enters the map string of a map made elsewhere.
-- [ ] **Generated.** The site generates a random map for the number of players.
-- [ ] **Built by the players online before the game.** Players place system tiles one at a time according to the rules after factions are assigned.
-- [ ] Not made on this site.
+- [x] At the table: the map is built on game day, not on this site.
+- [ ] Built by the players: players place system tiles one at a time according to the rules after factions are assigned.
+- [ ] Randomised: the site generates a random map for the number of players.
+- [ ] Built by the organiser.
+- [ ] Imported: the organiser enters the map string of a map made elsewhere.
 
 - [ ] Any map can be copied out as a map string.
+
+### Whole-game drafts
+
+- [ ] **Milty draft** (standard, then Milty EQ and Nucleus): decides each player's faction, slice of the map, seat and speaker. Standard Milty takes random slices, or custom slices pasted in the Milty generator's format.
+- [ ] **Twilight's Fall** has its own draft.
+- There is no separate SCPT option, because it is Milty with custom slices.
 
 ## The game page
 

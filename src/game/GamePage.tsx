@@ -8,6 +8,7 @@ import { Failed, LoadingCards } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
 import { keys, useGame } from '../queries.ts'
 import { About } from './About.tsx'
+import { Assign } from './Assign.tsx'
 import { BanEditor, Banning, BansList, Leftover, RankEditor, Ranking } from './BanRank.tsx'
 import { GameDay } from './GameDay.tsx'
 import { HandEditor, OtherHands, Picking } from './Hand.tsx'
@@ -113,12 +114,22 @@ function stepContent(game: Game, change: Change, key: StepKey, state: 'now' | 'd
           <Progress
             game={game}
             change={change}
-            blocked={game.setsVisible ? undefined : g.hand.hiddenFromOrganiser}
+            blocked={game.setsVisible ? undefined : g.selection.hiddenFromOrganiser}
             editor={(player, close) => (
               <HandEditor game={game} playerId={player.id} hand={player.set ?? []} change={change} onDone={close} />
             )}
           />
         )}
+      </>
+    )
+  }
+  if (key === 'assign') {
+    if (state === 'done') return <AssignedList game={game} />
+    if (game.isOrganiser) return <Assign game={game} change={change} />
+    return (
+      <>
+        <Typography sx={{ mb: 2 }}>{g.assign.player}</Typography>
+        <AssignedList game={game} />
       </>
     )
   }
@@ -142,7 +153,8 @@ function Loaded({
   const change = useChange(game.id)
   const playersChange = useChange(game.id)
   const manageChange = useChange(game.id)
-  const intro = game.method === 'dealt_sets' ? g.introHand(numberWord(game.setSize ?? 0)) : g.introBanRank
+  const intro =
+    game.method === 'dealt_sets' ? g.introSelection(numberWord(game.setSize ?? 0)) : game.method === 'assigned' ? g.introAssigned : g.introBanRank
   const side = (
     <Stack spacing={3}>
       <TableCard game={game} />

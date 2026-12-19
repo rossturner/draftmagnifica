@@ -90,7 +90,8 @@ export async function loadGame(db: Db, id: string): Promise<Game | null> {
 export async function listGames(db: Db, organiserId: string) {
   const rows = await db
     .selectFrom('game')
-    .select(['game.id', 'game.title', 'game.planned_date as plannedDate', 'game.stage', 'game.created_at as createdAt'])
+    .innerJoin('draft', 'draft.game_id', 'game.id')
+    .select(['game.id', 'draft.method', 'game.title', 'game.planned_date as plannedDate', 'game.stage', 'game.created_at as createdAt'])
     .select((eb) => [
       eb.fn
         .coalesce(
@@ -155,7 +156,8 @@ export async function listGames(db: Db, organiserId: string) {
     .execute()
   return rows.map(({ banned, ranked, picked, holding, ...game }) => {
     const { playerCount } = game
-    const done = { setting_up: playerCount, banning: banned, ranking: ranked, picking: picked, leftover: holding, ready: playerCount }
+    const picking = game.method === 'assigned' ? holding : picked
+    const done = { setting_up: playerCount, banning: banned, ranking: ranked, picking, leftover: holding, ready: playerCount }
     return { ...game, playerCount, doneCount: done[game.stage] }
   })
 }

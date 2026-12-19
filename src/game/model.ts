@@ -4,13 +4,15 @@ import { inSentence } from '../factions/names.ts'
 
 export type Game = GameView
 export type GamePlayer = GameView['players'][number]
-export type StepKey = 'bans' | 'factions' | 'choose' | 'gameDay'
+export type StepKey = 'bans' | 'factions' | 'choose' | 'assign' | 'gameDay'
 
 export const drafting = (game: Game) => game.stage === 'banning' || game.stage === 'ranking' || game.stage === 'picking'
 
 export const draftStages = ['banning', 'ranking', 'picking'] as const
 export type DraftStage = (typeof draftStages)[number]
 export const isDraftStage = (stage: Game['stage']): stage is DraftStage => (draftStages as readonly string[]).includes(stage)
+
+export const assigning = (game: Pick<Game, 'method' | 'stage'>) => game.method === 'assigned' && game.stage === 'picking'
 
 export const hasFinished = (player: GamePlayer) => player.submitted || !!player.result
 
@@ -21,6 +23,7 @@ export const playerName = (game: Game, playerId: string | null) => game.players.
 export function statusOf(game: Game): { label: string; mine: boolean } {
   const s = copy.game.status
   const me = myPlayer(game)
+  if (assigning(game)) return { label: s.assigning, mine: false }
   if (!me) {
     return { label: game.stage === 'setting_up' ? s.notStarted : game.stage === 'ready' ? s.ready : s.underWay, mine: false }
   }
@@ -35,12 +38,13 @@ export function statusOf(game: Game): { label: string; mine: boolean } {
 
 export function stepsOf(game: Game): { steps: { key: StepKey; title: string; summary: string }[]; at: number } {
   const t = copy.game.step
-  if (game.method === 'dealt_sets') {
+  if (game.method !== 'ban_rank') {
     const at = { setting_up: -1, picking: 0, ready: 1 }[game.stage as 'setting_up' | 'picking' | 'ready'] ?? 0
+    const first = game.method === 'assigned' ? { key: 'assign' as const, title: t.assign } : { key: 'choose' as const, title: t.choose }
     return {
       at,
       steps: [
-        { key: 'choose', title: t.choose, summary: t.assigned },
+        { ...first, summary: t.assigned },
         { key: 'gameDay', title: t.gameDay, summary: '' },
       ],
     }
@@ -72,7 +76,7 @@ export function seatLabel(game: Game, player: GamePlayer, names: { faction: stri
   const done = player.submitted || !!player.result?.factionId
   return [
     t.seat(player.seat!, player.name + (you ? t.you : '')),
-    ...(drafting(game) ? [done ? t.finished : t.stillTo] : []),
+    ...(assigning(game) ? (done ? [] : [t.noFaction]) : drafting(game) ? [done ? t.finished : t.stillTo] : []),
     ...(names.faction ? [inSentence(names.faction)] : []),
     ...(names.colour ? [names.colour.toLowerCase()] : []),
     ...(game.speakerPlayerId === player.id ? [t.speaker] : []),

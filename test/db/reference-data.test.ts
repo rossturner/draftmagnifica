@@ -2,13 +2,17 @@ import { expect, it } from 'vitest'
 import { loadCatalogue } from '../../worker/db/catalogue.ts'
 import { db } from '../support.ts'
 
-it('holds every faction once, with colours for all but Discordant Stars', async () => {
+it('holds every faction once, each with at least one colour', async () => {
   const { factions } = await loadCatalogue(db)
   const count = (id: string) => factions.filter((f) => f.expansionId === id).length
   expect(['base', 'pok', 'te', 'ds'].map(count)).toEqual([17, 7, 5, 34])
-  const wrong = factions.filter((f) => f.colourIds.length > 0 === (f.expansionId === 'ds')).map((f) => f.id)
-  expect(wrong).toEqual([])
-  expect(factions.find((f) => f.id === 'mentak-coalition')!.colourIds).toEqual(['yellow', 'orange', 'black'])
+  expect(factions.filter((f) => f.colourIds.length === 0).map((f) => f.id)).toEqual([])
+  const colours = (id: string) => factions.find((f) => f.id === id)!.colourIds
+  expect(colours('mentak-coalition')).toEqual(['orange', 'yellow', 'black'])
+  expect(colours('federation-of-sol')).toEqual(['blue', 'yellow'])
+  expect(colours('yssaril-tribes')).toEqual(['yellow', 'red'])
+  expect(colours('tnelis-syndicate')).toEqual(['green', 'red', 'yellow'])
+  expect(colours('edyn-mandate')).toEqual(['black'])
   expect(factions.some((f) => f.name.includes('Keleres'))).toBe(false)
 })
 

@@ -7,18 +7,17 @@ import {
   FormGroup,
   FormHelperText,
   IconButton,
-  Radio,
-  RadioGroup,
   Stack,
-  Switch,
   TextField,
   Typography,
 } from '@mui/material'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { Navigate, Link as RouterLink, useNavigate, useParams } from 'react-router'
+import type { ColourMode, SpeakerMode } from '../../worker/draft/model.ts'
 import type { GameView } from '../../worker/draft/view.ts'
 import { ApiError, answer, api } from '../api.ts'
+import { type Choice, ChoiceCards } from '../components/ChoiceCards.tsx'
 import { Layout } from '../components/Layout.tsx'
 import { PlannedDate } from '../components/PlannedDate.tsx'
 import { Failed, LoadingCards } from '../components/Loading.tsx'
@@ -26,9 +25,10 @@ import { copy } from '../copy.ts'
 import { useChange } from '../game/useChange.ts'
 import { keys, useCatalogue, useGame, useMe } from '../queries.ts'
 import { MAX_PLAYERS, maxPlayers } from '../../worker/draft/limits.ts'
-import { blank, check, type FormErrors, type FormValues, fromGame, maxDealt, newRow, playerName, toBody } from './gameForm.ts'
+import { blank, check, type FormErrors, type FormValues, fromGame, maxDealt, newRow, playerName, setSizeFor, speakerFor, colourFor, toBody } from './gameForm.ts'
 
 const f = copy.form
+const c = f.cards
 
 function useOrganiser() {
   const me = useMe()
@@ -41,7 +41,7 @@ function useOrganiser() {
   }
 }
 
-function Section({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
+function Section({ title, help, children, cards = false }: { title: string; help?: string; children: ReactNode; cards?: boolean }) {
   return (
     <Box component="section" sx={{ py: 2.5, borderTop: 1, borderColor: 'divider' }}>
       <Typography variant="h6" component="h2">
@@ -52,43 +52,8 @@ function Section({ title, help, children }: { title: string; help?: string; chil
           {help}
         </Typography>
       )}
-      {children}
+      {cards && !help ? <Box sx={{ mt: 1.5 }}>{children}</Box> : children}
     </Box>
-  )
-}
-
-function Choices<T extends string>({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string
-  value: T
-  onChange: (value: T) => void
-  options: [value: T, label: string, help?: string][]
-}) {
-  return (
-    <RadioGroup aria-label={label} value={value} onChange={(event) => onChange(event.target.value as T)}>
-      {options.map(([option, text, help]) => (
-        <FormControlLabel
-          key={option}
-          value={option}
-          control={<Radio />}
-          sx={{ alignItems: 'flex-start', mb: 0.5 }}
-          label={
-            <Box sx={{ pt: 1 }}>
-              <Typography>{text}</Typography>
-              {help && (
-                <Typography variant="body2" color="text.secondary">
-                  {help}
-                </Typography>
-              )}
-            </Box>
-          }
-        />
-      ))}
-    </RadioGroup>
   )
 }
 
@@ -116,6 +81,7 @@ function Form({
   const [refused, setRefused] = useState<string | null>(notice)
   const { data: catalogue } = useCatalogue()
   const navigate = useNavigate()
+  const max = catalogue ? maxDealt(values, catalogue) : 0
   const set = (changes: Partial<FormValues>) => setValues((now) => ({ ...now, ...changes }))
   const submit = useMutation({
     mutationFn: save,
@@ -130,7 +96,6 @@ function Form({
       else setRefused(error.message)
     },
   })
-  const hand = values.method === 'dealt_sets'
   const toggleExpansion = (id: string) => {
     const on = values.expansionIds.includes(id)
     const needing = (e: string) => catalogue?.expansions.find((x) => x.id === e)?.requiresId === id
@@ -249,69 +214,100 @@ function Form({
           {f.addPlayer}
         </Button>
       </Section>
-      <Section title={f.factions} help={f.factionsHelp}>
-        <Choices
-          label={f.factions}
-          value={values.method}
-          onChange={(method) => set({ method, speakerMode: method === 'dealt_sets' && values.speakerMode === 'draft' ? 'random' : values.speakerMode })}
-          options={[
-            ['ban_rank', f.banRank, f.banRankHelp],
-            ['dealt_sets', f.hand, f.handHelp],
+      <Section title={f.setup} cards>
+        <ChoiceCards
+          label={f.setup}
+          value="steps"
+          onChange={() => {}}
+          choices={[
+            { value: 'steps', ...c.setup.steps, art: 'steps' },
+            { value: 'twilightsFall', ...c.setup.twilightsFall, art: 'twilightsFall', labels: c.setup.twilightsFallLabels, comingLater: true },
+            { value: 'milty', ...c.setup.milty, art: 'milty', labels: c.setup.miltyLabels, comingLater: true },
           ]}
         />
-        {hand && (
-          <Box sx={{ ml: 4, mt: 1 }}>
-            <TextField
-              size="small"
-              type="number"
-              label={f.dealt}
-              value={values.setSize}
-              onChange={(event) => set({ setSize: Number(event.target.value) })}
-              error={!!errors.setSize}
-              helperText={errors.setSize ?? (catalogue ? f.errors.dealt(maxDealt(values, catalogue)) : undefined)}
-              sx={{ width: 260, mb: 1 }}
-            />
-            <FormControlLabel
-              sx={{ display: 'flex' }}
-              control={<Switch checked={values.setsVisible} onChange={(event) => set({ setsVisible: event.target.checked })} />}
-              label={f.handsVisible}
-            />
-          </Box>
-        )}
+      </Section>
+      <Section title={f.factions} cards>
+        <ChoiceCards
+          label={f.factions}
+          value={values.method}
+          onChange={(method) => set({ method })}
+          choices={[
+            {
+              value: 'dealt_sets',
+              ...c.factions.dealt_sets,
+              art: 'selection',
+              settings: (
+                <>
+                  <TextField
+                    size="small"
+                    type="number"
+                    fullWidth
+                    label={f.perPlayer}
+                    value={setSizeFor(values, catalogue)}
+                    onChange={(event) => set({ setSize: Number(event.target.value) })}
+                    error={!!errors.setSize}
+                    helperText={errors.setSize ?? (max >= 2 ? f.errors.perPlayer(max) : undefined)}
+                    sx={{ mb: 1 }}
+                  />
+                  <FormControlLabel
+                    control={<Checkbox size="small" checked={values.setsVisible} onChange={(event) => set({ setsVisible: event.target.checked })} />}
+                    label={<Typography variant="body2">{f.othersVisible}</Typography>}
+                  />
+                </>
+              ),
+            },
+            { value: 'ban_rank', ...c.factions.ban_rank, art: 'banRank' },
+            { value: 'assigned', ...c.factions.assigned, art: 'assigned' },
+          ]}
+        />
+      </Section>
+      <Section title={f.map} cards>
+        <ChoiceCards
+          label={f.map}
+          value="table"
+          onChange={() => {}}
+          choices={[
+            { value: 'table', ...c.map.table, art: 'mapTable' },
+            { value: 'players', ...c.map.players, art: 'mapPlayers', comingLater: true },
+            { value: 'random', ...c.map.random, art: 'mapRandom', comingLater: true },
+            { value: 'organiser', ...c.map.organiser, art: 'mapOrganiser', comingLater: true },
+            { value: 'imported', ...c.map.imported, art: 'mapImported', comingLater: true },
+          ]}
+        />
       </Section>
       <Section title={f.seats} help={f.seatsHelp}>
-        <Choices
+        <ChoiceCards
           label={f.seats}
           value={values.seatMode}
           onChange={(seatMode) => set({ seatMode })}
-          options={[
-            ['random', f.seatsRandom],
-            ['manual', f.seatsManual],
+          choices={[
+            { value: 'random', ...c.seats.random, art: 'seatsRandom' },
+            { value: 'manual', ...c.seats.manual, art: 'seatsManual' },
           ]}
         />
       </Section>
-      <Section title={f.speaker}>
-        <Choices
+      <Section title={f.speaker} cards>
+        <ChoiceCards
           label={f.speaker}
-          value={values.speakerMode}
+          value={speakerFor(values)}
           onChange={(speakerMode) => set({ speakerMode })}
-          options={[
-            ...(hand ? [] : [['draft', f.speakerDraft, f.speakerDraftHelp] as ['draft', string, string]]),
-            ['random', f.speakerRandom],
-            ['organiser', f.speakerOrganiser],
-            ['table', f.speakerTable],
+          choices={[
+            ...(values.method === 'ban_rank' ? [{ value: 'draft', ...c.speaker.draft, art: 'speakerDraft' } satisfies Choice<SpeakerMode>] : []),
+            { value: 'random', ...c.speaker.random, art: 'speakerRandom' },
+            { value: 'organiser', ...c.speaker.organiser, art: 'speakerOrganiser' },
+            { value: 'table', ...c.speaker.table, art: 'speakerTable' },
           ]}
         />
       </Section>
-      <Section title={f.colours}>
-        <Choices
+      <Section title={f.colours} cards>
+        <ChoiceCards
           label={f.colours}
-          value={values.colourMode}
+          value={colourFor(values)}
           onChange={(colourMode) => set({ colourMode })}
-          options={[
-            ['faction', f.coloursFaction, f.coloursFactionHelp],
-            ['players', f.coloursPlayers, f.coloursPlayersHelp],
-            ['random', f.coloursRandom],
+          choices={[
+            { value: 'faction', ...c.colours.faction, art: 'coloursFaction' },
+            ...(values.method === 'assigned' ? [] : [{ value: 'players', ...c.colours.players, art: 'coloursPlayers' } satisfies Choice<ColourMode>]),
+            { value: 'random', ...c.colours.random, art: 'coloursRandom' },
           ]}
         />
       </Section>
@@ -335,10 +331,11 @@ function Form({
 export function NewGame() {
   const { known, signedIn, name, error, retry } = useOrganiser()
   const client = useQueryClient()
+  const { data: catalogue } = useCatalogue()
   if (known && !signedIn) return <Navigate to="/" replace />
   const save = async (values: FormValues) => {
     const json = {
-      ...toBody(values),
+      ...toBody(values, catalogue),
       playerNames: values.players.map((p, index) => playerName(p.name, index)),
     }
     const { id } = await answer<{ id: string }>(api.games.$post({ json }))
@@ -365,12 +362,13 @@ export function EditGame() {
   const game = useGame(gameId)
   const { known, signedIn, error: meError, retry } = useOrganiser()
   const change = useChange(gameId)
+  const { data: catalogue } = useCatalogue()
   const [conflict, setConflict] = useState<{ message: string; count: number } | null>(null)
   const back = `/game/${gameId}`
   if (known && !signedIn) return <Navigate to="/" replace />
   const save = async (values: FormValues) => {
     const json = {
-      ...toBody(values),
+      ...toBody(values, catalogue),
       players: values.players.map((p, index) => ({ id: p.id, name: playerName(p.name, index) })),
     }
     await change.mutateAsync(() => answer<GameView>(api.games[':gameId'].$put({ param: { gameId }, json })))

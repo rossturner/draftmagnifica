@@ -9,14 +9,13 @@ const f = copy.form
 export function About({ game }: { game: Game }) {
   const { data: catalogue } = useCatalogue()
   const expansions = game.expansionIds.map((id) => catalogue?.expansions.find((e) => e.id === id)?.name ?? id)
-  const hand = game.method === 'dealt_sets'
   const rows: [string, string[]][] = [
     [a.players, [String(game.players.length)]],
     [a.expansions, expansions.length ? expansions : [a.baseOnly]],
-    [a.factions, hand ? [a.dealt(game.setSize ?? 0), ...(game.setsVisible ? [] : [a.handsHidden])] : [f.banRank]],
+    [a.factions, game.method === 'dealt_sets' ? [a.selection(game.setSize ?? 0), ...(game.setsVisible ? [] : [a.offersHidden])] : [game.method === 'assigned' ? f.assigned : f.cards.factions.ban_rank.title]],
     [a.seats, [game.seatMode === 'random' ? f.seatsRandom : f.seatsManual]],
     [a.speaker, [{ draft: f.speakerDraft, random: f.speakerRandom, organiser: f.speakerOrganiser, table: f.speakerTable }[game.speakerMode]]],
-    [a.colours, [{ faction: f.coloursFaction, players: f.coloursPlayers, random: f.coloursRandom }[game.colourMode]]],
+    [a.colours, [{ faction: f.cards.colours.faction.title, players: f.cards.colours.players.title, random: f.coloursRandom }[game.colourMode]]],
   ]
   return (
     <Accordion variant="outlined" disableGutters slotProps={{ heading: { component: 'h2' }, region: { 'aria-label': a.title, 'aria-labelledby': undefined } }} sx={{ borderRadius: 1, '&::before': { display: 'none' } }}>

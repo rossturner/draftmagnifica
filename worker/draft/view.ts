@@ -4,6 +4,7 @@ import type { Catalogue, Game } from './model.ts'
 
 export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
   const { stage, method } = game
+  const assigned = method === 'assigned'
   const started = stage !== 'setting_up'
   const ready = stage === 'ready'
   const bansPublic = method === 'ban_rank' && started && stage !== 'banning'
@@ -28,7 +29,7 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
     speakerPlayerId: game.speakerPlayerId,
     stage,
     minimumRanking: minimumRanking(game.players.length),
-    factionIds: started && method === 'ban_rank' ? rankableForStage(game, catalogue) : [],
+    factionIds: started ? listedFactions(game, catalogue) : [],
     colourIds: availableColours(game.expansionIds, game.players.length, catalogue),
     turnPlayerId: leftoverTurn(game)?.id ?? null,
     removedPlayersBans: bansPublic ? game.removedPlayersBans.map((b) => b.factionId) : [],
@@ -36,7 +37,7 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
     players: bySeat.map((p) => {
       const settled = ready || (p.result !== null && p.result.colourId !== null)
       const pickPublic = settled && method === 'dealt_sets'
-      const submission = stage === 'banning' ? p.ban : stage === 'ranking' ? p.ranking : stage === 'picking' ? p.pick : null
+      const submission = stage === 'banning' ? p.ban : stage === 'ranking' ? p.ranking : stage === 'picking' ? (assigned ? p.result : p.pick) : null
       return {
         id: p.id,
         name: p.name,
@@ -47,7 +48,7 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
         ban: bansPublic && p.ban ? { factionId: p.ban.factionId, byOrganiser: p.ban.byOrganiser } : null,
         ranking: rankingsPublic ? p.ranking : null,
         set: method === 'dealt_sets' && (game.setsVisible || settled) ? p.dealt : null,
-        result: resultsPublic || pickPublic ? p.result : null,
+        result: resultsPublic || pickPublic || assigned ? p.result : null,
         colourRanking: (method === 'ban_rank' ? rankingsPublic : settled) ? p.colourIds : null,
       }
     }),
@@ -60,6 +61,12 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
       pick: me.pick?.factionId ?? null,
     },
   }
+}
+
+function listedFactions(game: Game, catalogue: Catalogue): string[] {
+  if (game.method === 'ban_rank') return rankableForStage(game, catalogue)
+  if (game.method === 'assigned') return factionPool(game.expansionIds, catalogue)
+  return []
 }
 
 function rankableForStage(game: Game, catalogue: Catalogue): string[] {

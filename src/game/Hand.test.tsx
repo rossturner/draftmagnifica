@@ -27,14 +27,14 @@ const serve = (game: View, more: Served = {}): Served => ({ 'GET /api/games/g1':
 const body = (calls: { method: string; path: string; body: unknown }[], path: string) =>
   calls.find((call) => call.method === 'PUT' && call.path === path)?.body
 
-describe('choosing from a hand', () => {
-  it('shows the player their hand and lets them choose one faction', async () => {
+describe('choosing from a selection', () => {
+  it('shows the player their factions to choose from and lets them choose one faction', async () => {
     const chosen = picking({ me: { ...picking().me!, pick: 'argent-flight' } })
     const { user, calls } = renderAt('/game/g1', serve(picking(), { 'PUT /api/games/g1/players/p1/pick': chosen }))
     const step = within(await screen.findByRole('region', { name: 'Choose your faction' }))
-    expect(step.getByText('These are the factions you were dealt. Choose one of them to play.')).toBeTruthy()
-    expect(step.getByText('The other players can see which factions you were dealt, but not which one you choose.')).toBeTruthy()
-    const hand = within(step.getByRole('list', { name: 'Your hand' }))
+    expect(step.getByText('These are the factions you have been offered. Choose one of them to play.')).toBeTruthy()
+    expect(step.getByText('The other players can see which factions you have been offered, but not which one you choose.')).toBeTruthy()
+    const hand = within(step.getByRole('list', { name: 'Your factions to choose from' }))
     expect(hand.getAllByRole('button', { name: notAbout }).map((b) => b.getAttribute('aria-label'))).toEqual(['Emirates of Hacan', 'Argent Flight', 'Winnu'])
     expect((step.getByRole('button', { name: 'Choose a faction' }) as HTMLButtonElement).disabled).toBe(true)
     await user.click(hand.getByRole('button', { name: 'Argent Flight' }))
@@ -45,9 +45,9 @@ describe('choosing from a hand', () => {
     expect(screen.getByRole('button', { name: 'Argent Flight', pressed: true })).toBeTruthy()
   })
 
-  it('shows the other hands when hands are visible, and never a choice', async () => {
+  it('shows what the other players have been offered when it is visible, and never a choice', async () => {
     renderAt('/game/g1', serve(picking()))
-    const others = within(await screen.findByRole('list', { name: 'The other hands' })).getAllByRole('listitem')
+    const others = within(await screen.findByRole('list', { name: 'What the other players have been offered' })).getAllByRole('listitem')
     expect(others.map((item) => item.getAttribute('aria-label'))).toEqual(['Marcus', 'Priya', 'Rachel'])
     expect(within(others[0]!).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
       'About the Nomad',
@@ -61,19 +61,19 @@ describe('choosing from a hand', () => {
     }
   })
 
-  it('says how to read about a faction above the hand', async () => {
+  it('says how to read about a faction above the factions to choose from', async () => {
     renderAt('/game/g1', serve(picking()))
     const step = within(await screen.findByRole('region', { name: 'Choose your faction' }))
     const line = step.getByText('Select a faction’s icon to read about it.')
-    const hand = step.getByRole('list', { name: 'Your hand' })
+    const hand = step.getByRole('list', { name: 'Your factions to choose from' })
     expect(line.compareDocumentPosition(hand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('keeps the other hands out of sight when hands are hidden', async () => {
+  it('keeps what the others have been offered out of sight when it is hidden', async () => {
     renderAt('/game/g1', serve(picking({}, false)))
     const step = within(await screen.findByRole('region', { name: 'Choose your faction' }))
-    expect(step.getByText('Only you can see your hand until every player has chosen.')).toBeTruthy()
-    expect(screen.queryByRole('list', { name: 'The other hands' })).toBeNull()
+    expect(step.getByText('Only you can see the factions you have been offered until every player has chosen.')).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'What the other players have been offered' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'About the Nomad' })).toBeNull()
   })
 
@@ -85,7 +85,7 @@ describe('choosing from a hand', () => {
 
   it('keeps the faction icon outside the button that chooses it', async () => {
     const { user } = renderAt('/game/g1', serve(picking()))
-    const hand = within(await screen.findByRole('list', { name: 'Your hand' }))
+    const hand = within(await screen.findByRole('list', { name: 'Your factions to choose from' }))
     const choose = hand.getByRole('button', { name: 'Winnu' })
     expect(choose.querySelector('img, svg')).toBeNull()
     expect(hand.getByRole('button', { name: 'About the Winnu' }).closest('button')).not.toBe(choose)
@@ -106,7 +106,7 @@ describe('choosing from a hand', () => {
 })
 
 describe('the finished choose step', () => {
-  it('lists every hand under a neutral heading', async () => {
+  it('lists what each player was offered under a neutral heading', async () => {
     const base = picking()
     const done = {
       ...base,
@@ -117,16 +117,16 @@ describe('the finished choose step', () => {
     const { user } = renderAt('/game/g1', serve(done))
     await user.click(await screen.findByRole('button', { name: /Choose your faction/ }))
     const step = within(screen.getByRole('region', { name: 'Choose your faction' }))
-    expect(step.getByRole('heading', { name: 'Hands' })).toBeTruthy()
-    expect(step.queryByText('The other hands')).toBeNull()
-    expect(within(step.getByRole('list', { name: 'Hands' })).getAllByRole('listitem')).toHaveLength(4)
+    expect(step.getByRole('heading', { name: 'What each player was offered' })).toBeTruthy()
+    expect(step.queryByText('What the other players have been offered')).toBeNull()
+    expect(within(step.getByRole('list', { name: 'What each player was offered' })).getAllByRole('listitem')).toHaveLength(4)
   })
 })
 
-describe('the organiser during choose from a hand', () => {
+describe('the organiser during choose from a selection', () => {
   const links = { 'GET /api/games/g1/links': { links: [] } }
 
-  it('chooses for a player from that player’s hand when hands are visible', async () => {
+  it('chooses for a player from that player’s offered factions when they are visible', async () => {
     const game = picking({ isOrganiser: true, me: null })
     const { user, calls } = renderAt('/game/g1', { ...organiser, ...serve(game, { ...links, 'PUT /api/games/g1/players/p2/pick': game }) })
     const step = within(await screen.findByRole('region', { name: 'Choose your faction' }))
@@ -147,11 +147,11 @@ describe('the organiser during choose from a hand', () => {
     expect(within(screen.getByRole('dialog')).getByText('Marcus is the last player to choose. This choice reveals every player’s choice and cannot be changed.')).toBeTruthy()
   })
 
-  it('is told to use a private window when hands are hidden', async () => {
+  it('is told to use a private window when what players are offered is hidden', async () => {
     const hidden = picking({ isOrganiser: true, me: null }, false)
     renderAt('/game/g1', { ...organiser, ...serve({ ...hidden, players: hidden.players.map((p) => ({ ...p, set: null })) }, links) })
     const step = within(await screen.findByRole('region', { name: 'Choose your faction' }))
-    expect(step.getByText('Hands are hidden. To choose for a player, open their link in a private window.')).toBeTruthy()
+    expect(step.getByText('What each player has been offered is hidden. To choose for a player, open their link in a private window.')).toBeTruthy()
     expect(step.queryByRole('button', { name: /Enter for/ })).toBeNull()
   })
 })

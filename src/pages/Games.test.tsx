@@ -10,6 +10,7 @@ const listed = (id: string, title: string, stage: string, plannedDate: string | 
   plannedDate,
   playerCount,
   doneCount,
+  method: 'ban_rank',
   createdAt: '2026-12-01T10:00:00.000Z',
 })
 const games = [
@@ -70,6 +71,16 @@ describe('My games', () => {
     expect(await screen.findByText('Something went wrong.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('link', { name: /Solstice Showdown/ })).toBeTruthy()
+  })
+
+  it('labels a game the organiser is assigning factions in', async () => {
+    renderAt('/games', {
+      ...signedIn,
+      'GET /api/games': { games: [{ ...listed('g1', 'Solstice Showdown', 'picking', null, 6, 2), method: 'assigned' }] },
+    })
+    expect(await screen.findByText('Assign factions')).toBeTruthy()
+    expect(screen.getByText('2 of 6 players have a faction')).toBeTruthy()
+    expect(screen.queryByText('Choose your faction')).toBeNull()
   })
 })
 

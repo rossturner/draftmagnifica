@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addPlayer, startDraft, submitBan, submitPick, submitRanking } from '../../worker/draft/game.ts'
+import { addPlayer, assignFaction, startDraft, submitBan, submitPick, submitRanking } from '../../worker/draft/game.ts'
 import type { Game } from '../../worker/draft/model.ts'
 import { viewGame } from '../../worker/draft/view.ts'
 import { as, catalogue, newGame, organiser, ranking, seeded, unshuffled } from './support.ts'
@@ -96,5 +96,23 @@ describe('viewGame', () => {
     for (const view of others(game)) {
       expect(view.players.every((p) => p.ranking === null && p.colourRanking === null)).toBe(true)
     }
+  })
+
+  it('shows each assigned faction to every player as soon as the organiser assigns it', () => {
+    let game = startDraft(newGame(3, { method: 'assigned' }), catalogue, seeded())
+    const [first, second] = game.players as [Game['players'][0], Game['players'][0]]
+    const before = viewGame(game, as(second.id), catalogue)
+    expect(before.factionIds).toHaveLength(17)
+    expect(before.players.map((p) => [p.submitted, p.result])).toEqual([[false, null], [false, null], [false, null]])
+    game = assignFaction(game, first.id, 'base-1', catalogue)
+    const seen = viewGame(game, as(second.id), catalogue).players.find((p) => p.id === first.id)!
+    expect(seen.submitted).toBe(true)
+    expect(seen.submittedByOrganiser).toBe(true)
+    expect(seen.result).toMatchObject({ factionId: 'base-1', colourId: null })
+    expect(seen.set).toBeNull()
+  })
+
+  it('offers no factions to assign before the draft starts', () => {
+    expect(viewGame(newGame(3, { method: 'assigned' }), organiser, catalogue).factionIds).toEqual([])
   })
 })

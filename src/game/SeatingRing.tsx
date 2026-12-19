@@ -4,7 +4,7 @@ import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { shortName, useColourName, useFactionName } from '../factions/names.ts'
 import { colourRing, gold, navy, outline } from '../theme.ts'
 import { capPercent, RADIUS, SEAT_MAX, spacingPercent } from './seats.ts'
-import { drafting, type Game, type GamePlayer, seatLabel } from './model.ts'
+import { assigning, drafting, type Game, type GamePlayer, seatLabel } from './model.ts'
 
 const t = copy.game.table
 
@@ -106,6 +106,7 @@ export function SeatingRing({ game }: { game: Game }) {
 export function TableCard({ game }: { game: Game }) {
   const seated = game.players.some((p) => p.seat !== null)
   const done = game.players.filter((p) => p.submitted).length
+  const assigned = assigning(game)
   return (
     <Card>
       <CardContent>
@@ -120,7 +121,8 @@ export function TableCard({ game }: { game: Game }) {
             <SeatingRing game={game} />
             {drafting(game) && (
               <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
-                <span>{t.tick}</span> <span>{t.progress(done, game.players.length)}</span>
+                {!assigned && <span>{t.tick} </span>}
+                <span>{(assigned ? t.progressAssigned : t.progress)(done, game.players.length)}</span>
               </Typography>
             )}
           </>

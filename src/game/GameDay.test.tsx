@@ -158,7 +158,7 @@ describe('game day', () => {
   it.each([
     ['faction', false],
     ['players', true],
-  ] as const)('explains a choose from a hand game without rankings, colour mode %s', async (colourMode, colours) => {
+  ] as const)('explains a choose from a selection game without rankings, colour mode %s', async (colourMode, colours) => {
     const hand = ready({ method: 'dealt_sets', setSize: 3, setsVisible: true, speakerMode: 'random', colourMode })
     const game = { ...hand, players: hand.players.map((p) => ({ ...p, ban: null, ranking: null, result: { ...p.result!, rankReceived: null, drawPosition: null, priorityPosition: null } })) }
     const { user } = renderAt('/game/g1', { 'GET /api/games/g1': game })
@@ -167,7 +167,7 @@ describe('game day', () => {
     expect(step.queryByText(/choice\.$/)).toBeNull()
     expect(step.queryByText('You chose this from the factions that were left.')).toBeNull()
     await user.click(step.getByRole('button', { name: 'How the factions were assigned' }))
-    expect(step.getByText('Each player chose one faction from the hand they were dealt.')).toBeTruthy()
+    expect(step.getByText('Each player chose one of the factions they were offered.')).toBeTruthy()
     expect(!!step.queryByText(/^Colours were then given out/)).toBe(colours)
     expect(step.queryByRole('list', { name: 'Order of assignment' })).toBeNull()
   })

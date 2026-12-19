@@ -9,7 +9,7 @@ import { ColourChoice, Refused } from './BanRank.tsx'
 import { type Game, onlyOneLeft, playerName } from './model.ts'
 import type { Change } from './useChange.ts'
 
-const h = copy.game.hand
+const h = copy.game.selection
 const P = ({ children }: { children: string }) => <Typography sx={{ mb: 1.5 }}>{children}</Typography>
 
 export function HandEditor({

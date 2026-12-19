@@ -241,12 +241,12 @@ describe('how the game is described', () => {
     expect(steps.getAllByText('Not started')).toHaveLength(3)
   })
 
-  it('says how factions are decided with choose from a hand', async () => {
+  it('says how factions are decided with choose from a selection', async () => {
     const hand = view({ me: me('p1'), method: 'dealt_sets', setSize: 3, setsVisible: true, speakerMode: 'random' })
     renderAt('/game/g1', { 'GET /api/games/g1': hand })
     expect(
       await screen.findByText(
-        'In this game, each player is dealt three factions at random and chooses one of them to play. No faction is dealt to more than one player. Choices are revealed once every player has chosen.',
+        'In this game, each player is offered three factions at random and chooses one of them to play. No faction is offered to more than one player. Choices are revealed once every player has chosen.',
       ),
     ).toBeTruthy()
     const steps = within(screen.getByRole('region', { name: 'Steps to game day' }))
@@ -266,7 +266,7 @@ describe('how the game is described', () => {
     expect(about.getByText('Ban and rank')).toBeTruthy()
     expect(about.getByText('Drawn at random when the draft starts')).toBeTruthy()
     expect(about.getByText('The player who got their lowest choice')).toBeTruthy()
-    expect(about.getByText('By faction')).toBeTruthy()
+    expect(about.getByText('Matched to factions')).toBeTruthy()
   })
 
   it.each([4, 6, 8, 9])('keeps every seat of %i players inside the ring box', async (count) => {
@@ -433,7 +433,7 @@ describe('players and links', () => {
 
     await choose('Replace')
     dialog = within(screen.getByRole('dialog', { name: 'Replace Marcus' }))
-    expect(dialog.getByText('The new player takes the same place and keeps any choices already made. Marcus’s current link stops working, and the new player gets a new link.')).toBeTruthy()
+    expect(dialog.getByText('The new player takes the same place and keeps any choices already made and any faction assigned. Marcus’s current link stops working, and the new player gets a new link.')).toBeTruthy()
     await user.type(dialog.getByLabelText('Name of the new player'), 'Olivia')
     await user.click(dialog.getByRole('button', { name: 'Replace' }))
     await waitFor(() => expect(did(calls, 'POST', '/api/games/g1/players/p2/replace')[0]?.body).toEqual({ name: 'Olivia' }))
@@ -582,7 +582,7 @@ describe('players and links', () => {
     const { user, calls } = renderAt('/game/g1', organising(banning, { 'POST /api/games/g1/restart': asOrganiser }))
     await user.click(await screen.findByRole('button', { name: 'Restart the draft' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Restart the draft?' }))
-    expect(dialog.getByText('Every ban, ranking and choice is cleared, and the game goes back to before the draft started.')).toBeTruthy()
+    expect(dialog.getByText('Every ban, ranking, choice and assigned faction is cleared, and the game goes back to before the draft started.')).toBeTruthy()
     await user.click(dialog.getByRole('button', { name: 'Restart the draft' }))
     await waitFor(() => expect(did(calls, 'POST', '/api/games/g1/restart')).toHaveLength(1))
     expect(await screen.findByRole('button', { name: 'Start the draft' })).toBeTruthy()
@@ -604,5 +604,67 @@ describe('players and links', () => {
     expect(screen.getByRole('option', { name: 'Not chosen' }).getAttribute('aria-disabled')).toBe('true')
     await user.click(screen.getByRole('option', { name: 'Rachel' }))
     await waitFor(() => expect(did(calls, 'PUT', '/api/games/g1/speaker')[0]?.body).toEqual({ playerId: 'p4' }))
+  })
+})
+
+describe('a game where the organiser assigns factions', () => {
+  const result = (factionId: string, colourId: string | null) => ({ factionId, colourId, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true })
+  const three = (results: ReturnType<typeof result>[], changes: Partial<ReturnType<typeof view>> = {}) =>
+    view({
+      method: 'assigned',
+      speakerMode: 'table',
+      isOrganiser: true,
+      players: ['Hannah', 'Marcus', 'Priya'].map((name, i) => player(`p${i + 1}`, name, { seat: i + 1, result: results[i] ?? null, submitted: !!results[i] })),
+      ...changes,
+    })
+
+  it('says the organiser gave out the factions when the game is ready', async () => {
+    const game = three([result('arborec', 'green'), result('winnu', 'orange'), result('empyrean', 'purple')], { stage: 'ready', isOrganiser: false })
+    const { user } = renderAt('/game/g1', { 'GET /api/games/g1': game })
+    await user.click(await screen.findByRole('button', { name: /How the factions were assigned/ }))
+    expect(screen.getByText('The organiser gave each player a faction.')).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'Order of assignment' })).toBeNull()
+  })
+
+  it('tells the organiser what adding a player means while assigning', async () => {
+    const { user } = renderAt('/game/g1', organising(three([], { stage: 'picking', factionIds: ['arborec'] })))
+    await user.click(await screen.findByRole('button', { name: 'Add a player' }))
+    expect(await screen.findByText('You give this player a faction along with the others.')).toBeTruthy()
+  })
+
+  it('tells the organiser that adding a player after confirming reopens the game for that player alone', async () => {
+    const ready = three([result('arborec', 'green'), result('winnu', 'orange'), result('empyrean', 'purple')], { stage: 'ready' })
+    const { user } = renderAt('/game/g1', organising(ready))
+    await user.click(await screen.findByRole('button', { name: 'Add a player' }))
+    expect(await screen.findByText('You give this player a faction and confirm again. The other players keep their factions, colours and seats.')).toBeTruthy()
+  })
+
+  describe('removing a player', () => {
+    const line = 'Every other player has a confirmed faction, so the game is ready to play at once.'
+    const removePriya = async (results: ReturnType<typeof result>[]) => {
+      const { user } = renderAt('/game/g1', organising(three(results, { stage: 'picking' })))
+      await user.click(within(await screen.findByRole('listitem', { name: 'Priya' })).getByRole('button', { name: 'More for Priya' }))
+      await user.click(screen.getByRole('menuitem', { name: 'Remove' }))
+      return within(screen.getByRole('dialog', { name: 'Remove Priya?' }))
+    }
+
+    it('says the game is ready when every other player is confirmed and this one is not', async () => {
+      expect((await removePriya([result('arborec', 'green'), result('winnu', 'orange')])).getByText(line)).toBeTruthy()
+    })
+
+    it('says so even when the removed player has been given a faction', async () => {
+      expect((await removePriya([result('arborec', 'green'), result('winnu', 'orange'), result('empyrean', null)])).getByText(line)).toBeTruthy()
+    })
+
+    it('does not say so while another player has no colour yet', async () => {
+      const dialog = await removePriya([result('arborec', 'green'), result('winnu', null)])
+      expect(dialog.queryByText(line)).toBeNull()
+      expect(dialog.queryByText('They are the only player still to finish this step, so the step finishes at once.')).toBeNull()
+    })
+
+    it('does not say so when the removed player is confirmed', async () => {
+      const dialog = await removePriya([result('arborec', 'green'), result('winnu', 'orange'), result('empyrean', 'purple')])
+      expect(dialog.queryByText(line)).toBeNull()
+    })
   })
 })

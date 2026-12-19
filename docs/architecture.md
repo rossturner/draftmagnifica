@@ -38,6 +38,8 @@ Each layer depends only on the ones above it in this table.
 
 With `speakerMode` set to `draft`, `lowestChoice` gives the token to the player who got their lowest choice of faction when factions are assigned. A player left without a faction counts as lower than any ranked choice, and a tie goes to the player latest in the random draw. A player who joins later never takes the token. When the speaker is removed, `lowestChoice` runs again over the remaining players.
 
+The `assigned` method uses the `picking` stage while the organiser assigns. An assignment is a result with a faction and no colour. `assignFaction` sets or clears it (`PUT /api/games/:gameId/players/:playerId/faction`), and `confirmAssignments` gives out colours and makes the game ready (`POST /api/games/:gameId/confirm`). A result with a colour is confirmed and cannot be changed without a restart.
+
 Rule functions never mutate their input. They return the same `Player` object for every player they don't change, because storage uses object identity to work out what to write.
 
 ### Storage (`worker/db/`)
@@ -87,6 +89,7 @@ Routes that change a game answer with the caller's `viewGame`. Organiser-only ch
 - Dealt sets: if the organiser made them visible, otherwise once that player is settled.
 - Picks: only as results, once the game is ready.
 - Before then, others see only who has submitted, and whether the organiser submitted for them.
+- In an `assigned` game, each result is shown to everyone as soon as the organiser assigns it.
 
 This holds for the organiser too. An organiser who submits for a player can't see what they submitted.
 
@@ -112,7 +115,7 @@ All cookies are `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api`. Every API res
 
 All tables are `STRICT`, and every value has a typed column. JSON is never stored, in any table or column. Booleans are `INTEGER` 0 or 1, timestamps are ISO-8601 UTC text, and planned dates are `YYYY-MM` or `YYYY-MM-DD`.
 
-- **Reference data:** `expansion`, `faction` and `colour`, with a faction's preferred colours, loaded by `migrations/0002_reference_data.sql` from [the game reference](twilight-imperium.md).
+- **Reference data:** `expansion`, `faction` and `colour`, loaded by `migrations/0002_reference_data.sql` from [the game reference](twilight-imperium.md), with each faction's preferred colours loaded by `migrations/0005_faction_colours.sql`.
 - **Organisers:** `organiser`, `organiser_identity` (one per provider account) and `organiser_session`.
 - **Games:** `game` (settings, stage, speaker, note, `version`), `game_expansion`, `draft` (method and dealt-set options) and `player` (name, seat, link version, flags).
 - **Choices:** `ban`, `ranking`, `preference` (ranked factions), `colour_preference`, `dealt_faction` and `assignment` (results). A removed player's revealed ban stays, with `player_id` set to NULL.
@@ -139,7 +142,7 @@ Rule and access code throw `GameError`. `worker/index.ts` maps the codes to stat
 
 Every error body is `{ "error": "<message to show the user>" }`. Input that fails validation also carries `"field"`, the name of the part of the request body that was wrong, and gets the schema's own message. Input no page could send, and any `HTTPException` (for example a body that is not JSON, or a cross-site request refused by the CSRF check), answer "The page sent something the site cannot accept. Reload the page and try again." Unexpected errors are logged and answer a generic 500 saying "Something went wrong."
 
-Messages are shown to people as they are, so they follow the [wording standard](#wording), and use "hand" for the factions a player is dealt and "choose from a hand" for the method the code calls `dealt_sets`.
+Messages are shown to people as they are, so they follow the [wording standard](#wording). They say that factions are "offered" to a player, and call the method the code names `dealt_sets` "Choose from a selection".
 
 ## Pages (`src/`)
 
@@ -150,19 +153,19 @@ A React single-page app, served by the Worker as static files. It calls the API 
 - `copy.ts`: every piece of text a person reads. Components take their words from here, so wording can be changed without touching them.
 - `theme.ts`: the Material UI theme (dark only) and the player colours, which are separate from the theme.
 - `factions/`: the icon and reference link for each faction, `FactionIcon`, `FactionInfo` (the panel that any icon opens), and `useFactionName` and `useColourName` in `names.ts`, which turn an ID from the game view into the name from the catalogue.
-- `components/`: the site bar, the account menu, the page layout, and loading and error states.
+- `components/`: the site bar, the account menu, the page layout, loading and error states, and `ChoiceCards` and `ChoiceArt`, the rows of cards the game form uses for its settings.
 - `pages/`: the homepage, "My games", the new game and edit forms, and the privacy, terms and not-found pages.
-- `game/`: the game page. `GamePage` enters with the key, loads the game and lays the page out. `model.ts` works out status, steps and wording from the game view. `Steps` draws the steps, and `stepContent` in `GamePage.tsx` chooses what each step shows for the stage and the person. `BanRank`, `Hand`, `GameDay` and `Results` are the step contents (`GameDay` ends with "How the factions were assigned", which explains the result for ban and rank games and for choose from a hand games, including the tie-break on the draw order), `PlayersCard`, `Manage` and `dialogs.tsx` are the organiser's controls, and `useChange.ts` is how any of them changes the game.
+- `game/`: the game page. `GamePage` enters with the key, loads the game and lays the page out. `model.ts` works out status, steps and wording from the game view. `Steps` draws the steps, and `stepContent` in `GamePage.tsx` chooses what each step shows for the stage and the person. `BanRank`, `Hand`, `Assign`, `GameDay` and `Results` are the step contents (`GameDay` ends with "How the factions were assigned", which explains the result for each method: for "Ban and rank" it includes the tie-break on the draw order, and for "Assigned by you" it says the organiser gave each player a faction), `PlayersCard`, `Manage` and `dialogs.tsx` are the organiser's controls, `useAssigning.ts` sends the factions chosen in `Assign`, and `useChange.ts` is how any of them changes the game.
 
 **Types.** The pages import `AppType` and `GameView` from the Worker as types. `tsconfig.app.json` references `tsconfig.worker.json`, which emits declarations, so the page code is checked with browser types and the Worker code with Workers types.
 
 **Fetching.** A page fetches when it opens, when the tab regains focus, after the person changes something, and when they press "Check for updates". It never fetches on a timer. `queryDefaults` sets this for every query. If a fetch fails after the game has loaded, the page keeps showing the game and adds an alert above it.
 
-**Changing a game.** Every control that changes a game goes through `useChange(gameId)`, including the edit form's save. The only exception is deleting a game, which returns no game. The game the API returns replaces the one on the page. A conflict (409) fetches the game again, and the server's message is shown beside the control. Errors show near the control that caused them. `PlayersCard` and `Manage` each have their own `useChange`, so their errors show in their own card. `Header` has its own `useChange` for the Edit details dialog, which resets it when it opens, so a refused save never shows in a step. The "Enter for" and "Choose for" dialogs reset the step's mutation when they open or close, so an old error does not reappear. The edit form, on a 409, rebuilds itself from the game it fetched again, with the server's message above.
+**Changing a game.** Every control that changes a game goes through `useChange(gameId)`, including the edit form's save. The only exception is deleting a game, which returns no game. The game the API returns replaces the one on the page. `useAssigning` keeps the factions chosen in `Assign` while a request is in flight and sends them one at a time, in order, each through `useChange`. It holds them and any refusals in the query cache under their own key, which is never fetched, so they are still known if the organiser leaves the page and returns. Until a choice is saved its select shows it and the other players are not offered that faction. A conflict (409) fetches the game again, and the server's message is shown beside the control. Errors show near the control that caused them. `PlayersCard` and `Manage` each have their own `useChange`, so their errors show in their own card. `Header` has its own `useChange` for the Edit details dialog, which resets it when it opens, so a refused save never shows in a step. The "Enter for" and "Choose for" dialogs reset the step's mutation when they open or close, so an old error does not reappear. The edit form, on a 409, rebuilds itself from the game it fetched again, with the server's message above.
 
 **Entering by link.** `useEntry` in `GamePage.tsx` posts the key from `?key=` to `/api/games/{id}/enter`, then removes the key from the address so that copying the address shares only the game. Only a refused link (403) says so. Any other failure keeps the key in the address and offers another try. While a link is being entered the page shows loading, never a game an earlier link loaded. Both routers run with `useTransitions={false}` so the address changes at once.
 
-**What is drawn.** Components draw other players' bans, rankings, hands and choices only from fields the game view fills in once they are revealed. Nothing hidden is kept in the page's own state.
+**What is drawn.** Components draw other players' bans, rankings, offered factions and choices only from fields the game view fills in once they are revealed. Nothing hidden is kept in the page's own state.
 
 **Faction icons.** `FactionIcon` is the only way to draw an icon, so selecting it opens the faction's information. It is itself a button, and a button cannot sit inside another button. So where a control selects a faction, the icon and the control are siblings inside a wrapper that is not interactive, such as a list item. `FactionGrid` and `Hand` are lists of tiles, each with an icon and a button with `aria-pressed`.
 
@@ -178,7 +181,7 @@ Text people read follows one standard. All of it lives in `src/copy.ts`, except 
 
 > In this game, first players may optionally ban a faction. Then players can choose from all of the factions that remain, with ranked preferences. Not banning a faction means that your choices will have priority over those players who do ban a faction.
 
-**Fixed wording**, also used exactly as written: "Check for updates", "Factions assigned", "Assigned colours" and "Choose from a hand". The speaker option reads "The player who got their lowest choice".
+**Fixed wording**, also used exactly as written: "Check for updates", "Factions assigned" and "Choose from a selection". The factions a player may choose from are "offered" to them, never "dealt", and are never called a "hand" or a "selection" on their own, because "selections" reads as the factions players have picked. A player's own set is "Your factions to choose from".
 
 ## Testing
 

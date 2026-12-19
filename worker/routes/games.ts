@@ -7,6 +7,8 @@ import { insertGame, listGames } from '../db/games.ts'
 import {
   type Actor,
   addPlayer,
+  assignFaction,
+  confirmAssignments,
   createGame,
   removePlayer,
   renamePlayer,
@@ -108,6 +110,7 @@ export const gameRoutes = new Hono<AppEnv>()
   })
   .post('/games/:gameId/start', manager, (c) => manage(c, (game, catalogue) => startDraft(game, catalogue, chance)))
   .post('/games/:gameId/restart', manager, (c) => manage(c, restartDraft))
+  .post('/games/:gameId/confirm', manager, (c) => manage(c, (game, catalogue) => confirmAssignments(game, catalogue, chance)))
   .post('/games/:gameId/players', manager, body(schemas.player), (c) => {
     const { name } = c.req.valid('json')
     return manage(c, (game, catalogue) => addPlayer(game, name, catalogue, chance))
@@ -123,6 +126,10 @@ export const gameRoutes = new Hono<AppEnv>()
   .post('/games/:gameId/players/:playerId/reset-link', manager, (c) =>
     manage(c, (game) => resetLink(game, c.req.param('playerId'))),
   )
+  .put('/games/:gameId/players/:playerId/faction', manager, body(schemas.faction), (c) => {
+    const { factionId } = c.req.valid('json')
+    return manage(c, (game, catalogue) => assignFaction(game, c.req.param('playerId'), factionId, catalogue))
+  })
   .delete('/games/:gameId/players/:playerId', manager, (c) =>
     manage(c, (game, catalogue) => removePlayer(game, c.req.param('playerId'), catalogue, chance)),
   )
