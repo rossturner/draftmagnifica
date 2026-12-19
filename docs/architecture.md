@@ -20,6 +20,7 @@ Each layer depends only on the ones above it in this table.
 | Layer | Files | Responsibility |
 |---|---|---|
 | Draft rules | `worker/draft/` | Pure functions over an in-memory `Game`. No database, HTTP, clock or randomness. |
+| System tiles | `worker/map/` | The fixed list of system tiles, as data. |
 | Storage | `worker/db/` | Load a whole game, insert a new one, save the differences between two versions. |
 | Sign-in | `worker/auth/` | Hashing and constant-time comparison, Google and Discord OAuth, organiser sessions, player link keys. |
 | Request context | `worker/context.ts` | Per-request database handle, signed-in organiser, session cookie. |
@@ -171,7 +172,9 @@ A React single-page app, served by the Worker as static files. It calls the API 
 
 **Faction icon files.** `npm run icons` fetches the 63 icons named in `scripts/faction-icon-sources.ts` and writes them to `public/factions/` at 128px. They are committed. A test checks every faction in the reference data has an icon and a reference link.
 
-**System tile art.** The site draws its own system tiles and does not ship the printed artwork. `scripts/tiles/` holds the painter: `tiles.ts` lists every tile with its planets and where they sit, `paint.ts` paints planets, space, nebulae, rifts and the other effects pixel by pixel from seeded noise, `art.ts` composes one tile's artwork and `npm run tiles` writes it to `public/tiles/<number>.webp`, 600 pixels wide. These files are committed. A tile's information (names, resources and influence, trait and technology symbols, wormholes, hyperlanes and borders) is not painted into the image. `overlay.ts` draws it as SVG over the artwork, at full size or at map size, so text stays sharp and a correction to a number needs no repaint. The painting is seeded by tile number, so a run produces the same images each time.
+**System tile art.** The site draws its own system tiles and does not ship the printed artwork. `scripts/tiles/` holds the painter: `surfaces.ts` holds each planet's colours and texture, `paint.ts` paints planets, space, nebulae, rifts and the other effects pixel by pixel from seeded noise, `art.ts` composes one tile's artwork and `npm run tiles` writes it to `public/tiles/<number>.webp`, 600 pixels wide. These files are committed. A tile's information (names, resources and influence, trait and technology symbols, wormholes, hyperlanes and borders) is not painted into the image. `overlay.ts` draws it as SVG over the artwork, at full size or at map size, so text stays sharp and a correction to a number needs no repaint. The painting is seeded by tile number, so a run produces the same images each time.
+
+**System tile data.** The tiles are a fixed set, so they live in code and not in the database. `worker/map/tiles.ts` lists every tile by its number: its expansion, type, home faction, wormholes, anomalies, hyperlane edges, and each planet with its values and where it sits on the tile. The Worker and the pages both import it. A saved map refers to tiles by number, so a number is never reused or changed. Numbers 1 to 124 are the ones printed on the tiles, and Uncharted Space uses 4253 to 4276 as other tools do. The Discordant Stars home systems follow TI4 Lab's numbers, 4200 to 4233. The Milty draft generator numbers the last nine of them differently, and the Tabletop Playground mod uses 3201 to 3235, so importing a map from another tool has to translate those.
 
 **Checking tile art.** `npm run tiles:library` serves a page that shows each tile's original art beside our drawing at both sizes. Use it after any change under `scripts/tiles/`. The originals come from TI4 Lab through `npm run tiles:originals` into `.tiles/`, which git ignores.
 
