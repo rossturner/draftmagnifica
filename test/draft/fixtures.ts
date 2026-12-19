@@ -14,6 +14,7 @@ export const catalogue: Catalogue = {
     { id: 'pok', name: 'Prophecy of Kings', requiresId: 'base' },
     { id: 'te', name: "Thunder's Edge", requiresId: 'base' },
     { id: 'ds', name: 'Discordant Stars', requiresId: 'pok' },
+    { id: 'us', name: 'Uncharted Space', requiresId: 'base' },
   ],
   factions: [...factions('base', 17), ...factions('pok', 7), ...factions('te', 5), ...factions('ds', 34)],
   colours: ['red', 'blue', 'yellow', 'purple', 'green', 'black', 'orange', 'pink', 'grey'].map((id) => ({

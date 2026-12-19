@@ -39,7 +39,7 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] Title.
 - [x] Date: no date yet, a month, or an exact day, chosen from a calendar.
 - [x] Note for players, shown at the top of the game page with no author's name. The form tells the organiser it usually says where the game is and when it starts.
-- [x] Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars. They decide which factions are available and how many players the game can have.
+- [x] Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars, Uncharted Space. The first three decide which factions are available and how many players the game can have. Uncharted Space is fan-made, adds 24 system tiles (4253 to 4276) for maps and can be chosen on its own. It is stored and shown only until maps are built.
 - [x] Players: 3 to 6 with any expansions, 7 or 8 with Prophecy of Kings, 9 with Prophecy of Kings and Thunder's Edge under house rules. Player numbers on the form are not the order around the table.
 - [x] How factions are decided, and how seats, the speaker and colours are decided. Each is described below.
 - [ ] How the map is made. Described below.

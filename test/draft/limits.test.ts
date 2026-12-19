@@ -22,6 +22,14 @@ describe('limits', () => {
     expect(factionPool(['pok', 'te', 'ds'], catalogue)).toHaveLength(63)
   })
 
+  it('adds no factions and no players with Uncharted Space, whatever else is chosen', () => {
+    for (const others of [[], ['pok'], ['ds', 'pok'], ['te']]) {
+      expect(maxPlayers([...others, 'us'])).toBe(maxPlayers(others))
+      expect(factionPool([...others, 'us'], catalogue)).toEqual(factionPool(others, catalogue))
+      expect(() => checkSettings({ ...settings, expansionIds: [...others, 'us'] }, 4, catalogue)).not.toThrow()
+    }
+  })
+
   it('needs Prophecy of Kings for Discordant Stars', () => {
     expect(() => checkSettings({ ...settings, expansionIds: ['ds'] }, 4, catalogue)).toThrow(
       'Discordant Stars needs Prophecy of Kings.',

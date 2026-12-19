@@ -44,7 +44,7 @@ export const copy = {
     ],
     also: 'Also',
     alsoItems: [
-      'Base game, Prophecy of Kings, Thunder’s Edge and Discordant Stars',
+      'Base game, Prophecy of Kings, Thunder’s Edge, Discordant Stars and Uncharted Space',
       '3 to 8 players, or 9 with house rules',
       'Every faction links to a reference for its abilities, units and technology',
       'Free to use',
@@ -118,8 +118,9 @@ export const copy = {
     note: 'Note for players',
     notePlaceholder: 'Shown at the top of the game page. Usually where the game is and when it starts.',
     expansions: 'Expansions',
-    expansionsHelp: 'Expansions decide which factions are available and how many players the game can have.',
+    expansionsHelp: 'Expansions decide which factions are available, how many players the game can have and which system tiles maps are made from.',
     fanExpansion: ' (fan expansion, requires Prophecy of Kings)',
+    unchartedSpace: ' (fan expansion by the Discordant Stars team, adds 24 system tiles for maps)',
     players: 'Players',
     playersHelp: (max: number) =>
       `Add everyone who will be playing. With the expansions chosen above, a game can have up to ${max} players. The order of this list is not the seating order, which is decided separately.`,

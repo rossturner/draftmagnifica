@@ -115,7 +115,7 @@ All cookies are `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api`. Every API res
 
 All tables are `STRICT`, and every value has a typed column. JSON is never stored, in any table or column. Booleans are `INTEGER` 0 or 1, timestamps are ISO-8601 UTC text, and planned dates are `YYYY-MM` or `YYYY-MM-DD`.
 
-- **Reference data:** `expansion`, `faction` and `colour`, loaded by `migrations/0002_reference_data.sql` from [the game reference](twilight-imperium.md), with each faction's preferred colours loaded by `migrations/0005_faction_colours.sql`.
+- **Reference data:** `expansion`, `faction` and `colour`, loaded by `migrations/0002_reference_data.sql` (and `migrations/0007_uncharted_space.sql`, which adds the Uncharted Space expansion with no factions) from [the game reference](twilight-imperium.md), with each faction's preferred colours loaded by `migrations/0005_faction_colours.sql`.
 - **Organisers:** `organiser`, `organiser_identity` (one per provider account) and `organiser_session`.
 - **Games:** `game` (settings, stage, speaker, note, `version`), `game_expansion`, `draft` (method and dealt-set options) and `player` (name, seat, link version, flags).
 - **Choices:** `ban`, `ranking`, `preference` (ranked factions), `colour_preference`, `dealt_faction` and `assignment` (results). A removed player's revealed ban stays, with `player_id` set to NULL.

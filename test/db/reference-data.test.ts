@@ -23,6 +23,7 @@ it('lists expansions and colours in a fixed order', async () => {
     { id: 'pok', name: 'Prophecy of Kings', requiresId: 'base' },
     { id: 'te', name: "Thunder's Edge", requiresId: 'base' },
     { id: 'ds', name: 'Discordant Stars', requiresId: 'pok' },
+    { id: 'us', name: 'Uncharted Space', requiresId: 'base' },
   ])
   expect(colours.map((c) => c.id)).toEqual(['red', 'blue', 'yellow', 'purple', 'green', 'black', 'orange', 'pink', 'grey'])
 })

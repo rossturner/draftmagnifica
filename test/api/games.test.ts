@@ -352,6 +352,13 @@ describe('the note for players', () => {
   })
 })
 
+describe('Uncharted Space', () => {
+  it('is saved with the game and comes back in its view', async () => {
+    const { organiser, path } = await setUp({ expansionIds: ['us'] })
+    expect((await organiser.ok<GameView>('GET', path)).expansionIds).toEqual(['us'])
+  })
+})
+
 describe('input', () => {
   it.each([
     [{ plannedDate: '2027-02-30' }, { error: 'Enter a date or a month.', field: 'plannedDate' }],

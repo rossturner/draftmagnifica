@@ -233,12 +233,12 @@ describe('creating a game', () => {
     renderAt('/games/new', organiser)
     expect(((await screen.findByRole('checkbox', { name: 'Prophecy of Kings' })) as HTMLInputElement).checked).toBe(true)
     expect((screen.getByRole('checkbox', { name: 'Thunder’s Edge' }) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByRole('checkbox', { name: /Discordant Stars/ }) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByRole('checkbox', { name: /^Discordant Stars/ }) as HTMLInputElement).checked).toBe(false)
   })
 
   it('needs Prophecy of Kings before Discordant Stars can be ticked', async () => {
     const { user } = renderAt('/games/new', organiser)
-    const stars = (await screen.findByRole('checkbox', { name: /Discordant Stars/ })) as HTMLInputElement
+    const stars = (await screen.findByRole('checkbox', { name: /^Discordant Stars/ })) as HTMLInputElement
     expect(stars.disabled).toBe(false)
     await user.click(screen.getByRole('checkbox', { name: 'Prophecy of Kings' }))
     expect(stars.disabled).toBe(true)
@@ -247,6 +247,21 @@ describe('creating a game', () => {
     expect(stars.checked).toBe(true)
     await user.click(screen.getByRole('checkbox', { name: 'Prophecy of Kings' }))
     expect(stars.checked).toBe(false)
+  })
+
+  it('offers Uncharted Space with or without the other expansions', async () => {
+    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
+    const space = (await screen.findByRole('checkbox', { name: /Uncharted Space/ })) as HTMLInputElement
+    expect(space.checked).toBe(false)
+    expect(space.disabled).toBe(false)
+    expect(screen.getByText(/fan expansion by the Discordant Stars team, adds 24 system tiles for maps/)).toBeTruthy()
+    await user.click(screen.getByRole('checkbox', { name: 'Prophecy of Kings' }))
+    expect(space.disabled).toBe(false)
+    await user.click(space)
+    expect(space.checked).toBe(true)
+    await fillThree(user)
+    await user.click(screen.getByRole('button', { name: 'Create game' }))
+    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ expansionIds: ['te', 'us'] }))
   })
 
   it('fills in the organiser’s name as the first player', async () => {

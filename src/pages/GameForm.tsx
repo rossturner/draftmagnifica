@@ -168,7 +168,7 @@ function Form({
                     onChange={() => toggleExpansion(expansion.id)}
                   />
                 }
-                label={expansion.name + (expansion.id === 'ds' ? f.fanExpansion : '')}
+                label={expansion.name + ({ ds: f.fanExpansion, us: f.unchartedSpace }[expansion.id] ?? '')}
               />
             ))}
         </FormGroup>
