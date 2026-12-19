@@ -1,8 +1,8 @@
-import { tiles as facts, type Expansion } from '../../worker/map/tiles.ts'
+import { tiles as facts, type Expansion, type Tile as Fact } from '../../worker/map/tiles.ts'
 import { surfaces, unpictured } from './surfaces.ts'
 
-export type Planet = { name: string; res: number; inf: number; trait: string[]; tech: string[]; leg: boolean; station: boolean; x?: number; y?: number; r?: number; cols?: string[]; pc?: string[]; gi?: string }
-export type Tile = { id: string; set: string; type: string; faction: string | null; icon: string | null; orig: boolean; worm: string[]; anom: string[]; lanes: number[][] | null; at: Record<string, number[]>; planets: Planet[] }
+export type Planet = Fact['planets'][number] & { cols?: string[]; pc?: string[]; gi?: string }
+export type Tile = Omit<Fact, 'planets'> & { set: string; icon: string | null; orig: boolean; planets: Planet[] }
 
 const names: Record<Expansion, string> = { base: 'Base game', pok: 'Prophecy of Kings', te: "Thunder's Edge", ds: 'Discordant Stars', us: 'Uncharted Space' }
 

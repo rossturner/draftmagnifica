@@ -1,5 +1,5 @@
 import { layout } from './layout.ts'
-import { esc, tileSVG } from './overlay.ts'
+import { esc, tileSVG } from '../../src/map/overlay.ts'
 import { sets, tiles, type Tile } from './tiles.ts'
 
 const style = `

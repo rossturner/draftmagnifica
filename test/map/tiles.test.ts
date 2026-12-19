@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { loadCatalogue } from '../../worker/db/catalogue.ts'
-import { tiles } from '../../worker/map/tiles.ts'
+import { drawable, tileById, tiles } from '../../worker/map/tiles.ts'
 import { db } from '../support.ts'
 
 it('gives every tile its own number', () => {
@@ -22,4 +22,11 @@ it('gives hyperlanes both sides and nothing else a side', () => {
   expect(sided.every((t) => t.type === 'hyperlane' && t.lanes)).toBe(true)
   expect(tiles.filter((t) => t.type === 'hyperlane').length).toBe(sided.length)
   expect(sided.filter((t) => t.id.endsWith('A')).map((t) => t.id.slice(0, -1))).toEqual(sided.filter((t) => t.id.endsWith('B')).map((t) => t.id.slice(0, -1)))
+})
+
+it('draws only blue and red tiles at random, leaving out the ones with a fixed place', () => {
+  const drawn = (expansion: string) => tiles.filter((t) => t.expansion === expansion && drawable(t)).length
+  expect(['base', 'pok', 'te', 'ds', 'us'].map(drawn)).toEqual([32, 22, 20, 0, 24])
+  const never = ['18', '112', '81', '82', '51', '118', '17', '94', '1', '83A']
+  expect(never.filter((id) => drawable(tileById.get(id)!))).toEqual([])
 })

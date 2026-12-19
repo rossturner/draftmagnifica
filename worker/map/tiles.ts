@@ -202,3 +202,9 @@ export const tiles: Tile[] = [
   { id: '4275', expansion: 'us', type: 'red', faction: null, worm: ['gamma'], anom: ['gravity_rift'], lanes: null, at: { gamma: [77.9, 124], rift: [111.9, 66.6, 18.5] }, planets: [] },
   { id: '4276', expansion: 'us', type: 'red', faction: null, worm: ['alpha', 'beta'], anom: ['supernova'], lanes: null, at: { alpha: [110.8, 63.3] }, planets: [] },
 ]
+
+export const tileById = new Map(tiles.map((t) => [t.id, t]))
+
+const placedByRule = ['18', '112', '81', '82']
+
+export const drawable = (t: Tile) => (t.type === 'blue' || t.type === 'red') && !placedByRule.includes(t.id)

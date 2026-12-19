@@ -487,6 +487,12 @@ export const copy = {
     wiki: 'Wiki page and lore',
     readAbout: 'Select a faction’s icon to read about it.',
   },
+  tile: {
+    system: (id: string, contents: string[]) => `System ${id}: ${contents.length ? contents.join(', ') : 'empty space'}`,
+    hyperlane: (id: string) => `Hyperlane ${id}`,
+    wormhole: (kind: string) => `${kind} wormhole`,
+    anomalies: { gravity_rift: 'gravity rift', nebula: 'nebula', supernova: 'supernova', asteroid_field: 'asteroid field', entropic_scar: 'entropic scar' } as Record<string, string>,
+  },
   notFound: {
     title: 'Page not found',
     body: 'There is no page at this address.',

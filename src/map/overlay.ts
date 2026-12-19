@@ -1,7 +1,8 @@
 import { CY, HEX, type Placed, type Plan } from './layout.ts'
-import { clamp } from './noise.ts'
-import { type Tile } from './tiles.ts'
+import type { Tile } from '../../worker/map/tiles.ts'
+import { factionIcon } from '../factions/links.ts'
 
+const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v))
 const TRAIT: Record<string, string> = { cultural: '#4aa3ff', hazardous: '#e5484d', industrial: '#46c37b' }
 const WORM: Record<string, string[]> = { alpha: ['#f39a1f', 'α'], beta: ['#3fc060', 'β'], gamma: ['#e85a9b', 'γ'], delta: ['#4aa3ff', 'δ'], epsilon: ['#e5484d', 'ε'] }
 const poly = (x: number, y: number, r: number, n: number, rot = -90) => Array.from({ length: n }, (_, i) => { const a = ((rot + (360 / n) * i) * Math.PI) / 180; return `${(x + r * Math.cos(a)).toFixed(1)},${(y + r * Math.sin(a)).toFixed(1)}` }).join(' ')
@@ -70,13 +71,13 @@ export function tileSVG(t: Tile, plan: Plan, far: boolean) {
   const solo = far && !t.planets.length && t.worm.length === 1 && !rift && !t.anom.includes('supernova')
   const holes = worms.map(([k, x, y, r]) => (solo ? worm(k, 100, CY, 50) : worm(k, x, y, r))).join(''), mask = `wm${t.id}${far ? 'f' : 'n'}`
   o += planets.length && holes ? `<defs><mask id="${mask}"><rect x="-3" y="-3" width="206" height="179.2" fill="#fff"/>${planets.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="${p.r}"/>`).join('')}</mask></defs><g mask="url(#${mask})">${holes}</g>` : holes
-  if (t.icon) o += `<image href="/factions/${t.icon}.png" x="44" y="139" width="24" height="24"/>`
+  if (t.faction) o += `<image href="${factionIcon(t.faction)}" x="44" y="139" width="24" height="24"/>`
   all.forEach((p) => { o += info(p, far) })
   if (!far) {
     const boxes = [...all.map((p) => p.box), ...all.map((p) => [p.x - p.r * 0.85, p.y - p.r * 0.85, p.x + p.r * 0.85, p.y + p.r * 0.85]), ...worms.map(([, x, y, r]) => [x - r * 0.7, y - r * 0.7, x + r * 0.7, y + r * 0.7])]
     all.forEach((p) => p.tech.forEach((_, i) => boxes.push([p.x + p.r - 11, p.y + i * 26 - 12, p.x + p.r + 13, p.y + i * 26 + 12])))
     if (rift) boxes.push([rift[0] - rift[2], rift[1] - rift[2], rift[0] + rift[2], rift[1] + rift[2]])
-    if (t.icon) boxes.push([42, 137, 70, 165])
+    if (t.faction) boxes.push([42, 137, 70, 165])
     all.forEach((p) => { o += label(p, boxes) })
   }
   o += `<polygon points="${HEX}" fill="none" stroke="${border}" stroke-width="2"/>`
