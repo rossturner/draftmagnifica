@@ -116,7 +116,7 @@ export const copy = {
     date: 'Date',
     month: 'Month',
     note: 'Note for players',
-    noteHelp: 'Shown at the top of the game page. Usually where the game is and when it starts.',
+    notePlaceholder: 'Shown at the top of the game page. Usually where the game is and when it starts.',
     expansions: 'Expansions',
     expansionsHelp: 'Expansions decide which factions are available and how many players the game can have.',
     fanExpansion: ' (fan expansion, requires Prophecy of Kings)',

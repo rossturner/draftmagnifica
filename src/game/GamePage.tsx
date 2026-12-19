@@ -187,7 +187,7 @@ function Loaded({
             {g.checkForUpdates}
           </Button>
         </Stack>
-        <Typography sx={{ mb: 2.5, maxWidth: 760 }}>{intro}</Typography>
+        <Typography sx={{ mb: 2.5 }}>{intro}</Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: 3, alignItems: 'start' }}>
           <Stack spacing={3}>
             {game.stage === 'setting_up' && !game.isOrganiser && <Typography>{g.setup.player}</Typography>}

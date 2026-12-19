@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { copy } from '../copy.ts'
 import { keys } from '../queries.ts'
 import { SEAT_HEIGHT, seatWidth } from './seats.ts'
 import { organiser, player, view } from '../test/fixtures.ts'
@@ -133,6 +134,19 @@ describe('the top of the game page', () => {
     renderAt('/game/g1', { 'GET /api/games/g1': { ...asPlayer, plannedDate: '2027-03' } })
     expect(await screen.findByText('March 2027')).toBeTruthy()
     expect(screen.queryByTestId('note')).toBeNull()
+  })
+
+  it('shows an organiser no note when there is none, and suggests one only inside the field', async () => {
+    const { user, calls } = renderAt('/game/g1', organising(asOrganiser, { 'PUT /api/games/g1/details': asOrganiser }))
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(screen.queryByTestId('note')).toBeNull()
+    expect(screen.queryByText(copy.form.notePlaceholder)).toBeNull()
+    const dialog = within(screen.getByRole('dialog', { name: 'Title, date and note' }))
+    const field = dialog.getByLabelText<HTMLTextAreaElement>('Note for players')
+    expect(field.placeholder).toBe(copy.form.notePlaceholder)
+    expect(field.value).toBe('')
+    await user.click(dialog.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(did(calls, 'PUT', '/api/games/g1/details')[0]!.body).toMatchObject({ note: '' }))
   })
 
   it('tells a player and an organiser where the game stands', async () => {

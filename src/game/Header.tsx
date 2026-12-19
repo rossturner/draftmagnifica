@@ -54,10 +54,12 @@ function EditDetails({ game, change, onClose }: { game: Game; change: Change; on
           multiline
           minRows={3}
           label={f.note}
+          placeholder={f.notePlaceholder}
           value={values.note}
           onChange={(event) => set({ note: event.target.value })}
           error={!!errors.note}
-          helperText={errors.note ?? f.noteHelp}
+          helperText={errors.note}
+          slotProps={{ inputLabel: { shrink: true } }}
         />
         {change.error && (
           <Alert severity="error" sx={{ mt: 2 }}>
@@ -82,6 +84,17 @@ export function Header({ game }: { game: Game }) {
   const date = formatDate(game.plannedDate)
   const [today] = useState(() => new Date())
   const days = daysToGo(game.plannedDate, today)
+  const edit = game.isOrganiser && (
+    <Button
+      size="small"
+      onClick={() => {
+        change.reset()
+        setEditing(true)
+      }}
+    >
+      {g.edit}
+    </Button>
+  )
   return (
     <Box>
       <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -97,23 +110,15 @@ export function Header({ game }: { game: Game }) {
         </Box>
         <Chip color={status.mine ? 'primary' : 'default'} variant={status.mine ? 'filled' : 'outlined'} label={status.label} />
       </Stack>
-      {(game.note || game.isOrganiser) && (
+      {game.note ? (
         <Paper variant="outlined" sx={{ mt: 2, p: 2, display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-          <Typography data-testid="note" sx={{ flexGrow: 1, whiteSpace: 'pre-line' }} color={game.note ? 'text.primary' : 'text.secondary'}>
-            {game.note || f.noteHelp}
+          <Typography data-testid="note" sx={{ flexGrow: 1, whiteSpace: 'pre-line' }}>
+            {game.note}
           </Typography>
-          {game.isOrganiser && (
-            <Button
-              size="small"
-              onClick={() => {
-                change.reset()
-                setEditing(true)
-              }}
-            >
-              {g.edit}
-            </Button>
-          )}
+          {edit}
         </Paper>
+      ) : (
+        edit && <Box sx={{ mt: 1, '& .MuiButton-root': { minWidth: 0, px: 1, ml: -1 } }}>{edit}</Box>
       )}
       {editing && <EditDetails game={game} change={change} onClose={() => setEditing(false)} />}
     </Box>

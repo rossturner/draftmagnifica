@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { copy } from '../copy.ts'
 import { organiser, view } from '../test/fixtures.ts'
 import { refuse, renderAt } from '../test/render.tsx'
 
@@ -20,6 +21,16 @@ async function fillThree(user: UserEvent) {
 }
 
 describe('creating a game', () => {
+  it('suggests a note inside the field and sends none when it is left alone', async () => {
+    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
+    await fillThree(user)
+    const field = screen.getByLabelText<HTMLTextAreaElement>('Note for players')
+    expect(field.placeholder).toBe(copy.form.notePlaceholder)
+    expect(screen.queryByText(copy.form.notePlaceholder)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Create game' }))
+    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ note: '' }))
+  })
+
   it('sends the form and opens the new game', async () => {
     const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
     await fillThree(user)

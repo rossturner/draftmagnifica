@@ -140,16 +140,18 @@ function Form({
         />
         <PlannedDate values={values} set={set} error={errors.plannedDate} />
       </Section>
-      <Section title={f.note} help={f.noteHelp}>
+      <Section title={f.note}>
         <TextField
           fullWidth
           multiline
           minRows={3}
+          placeholder={f.notePlaceholder}
           value={values.note}
           onChange={(event) => set({ note: event.target.value })}
           error={!!errors.note}
           helperText={errors.note}
           slotProps={{ htmlInput: { 'aria-label': f.note } }}
+          sx={{ mt: 1.5 }}
         />
       </Section>
       <Section title={f.expansions} help={f.expansionsHelp}>
