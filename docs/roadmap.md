@@ -103,6 +103,14 @@ One of:
 
 - [ ] Any map can be copied out as a map string.
 
+Boards and maps are separate. A board decides which spaces exist: Mecatol Rex, system spaces, homes and hyperlanes. A map is a board with system tiles on it. They are built in this order:
+- [ ] Boards page and Map page that need no sign-in and no game: a library of boards for 3 to 9 players, and a map that can be viewed, edited, randomised, balanced, imported, exported and shared by its link. They work on phones and computers.
+- [ ] A map shows what each seat has near it and a value for each seat as a guide. A system counts for the home it is nearest in moves, shared equally when tied.
+- [ ] Selecting a wormhole draws an animated line to each matching one.
+- [ ] People can design their own boards and export them.
+- [ ] Signed-in organisers can save named boards and maps. Anyone with the link can view one and make their own copy.
+- [ ] A game can use no map, a board only with the tiles settled later, or a board with its tiles. The organiser decides whether players see it before or after they choose factions.
+
 System tiles:
 - [x] The site has its own artwork for every system tile of the base game, Prophecy of Kings, Thunder's Edge, Discordant Stars and Uncharted Space, including both sides of the hyperlane tiles.
 - [ ] A game with Thunder's Edge uses tile 112 for Mecatol Rex, which is the same planet marked as legendary, in place of tile 18.
