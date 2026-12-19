@@ -103,6 +103,12 @@ One of:
 
 - [ ] Any map can be copied out as a map string.
 
+System tiles:
+- [x] The site has its own artwork for every system tile of the base game, Prophecy of Kings, Thunder's Edge, Discordant Stars and Uncharted Space, including both sides of the hyperlane tiles.
+- [ ] A game with Thunder's Edge uses tile 112 for Mecatol Rex, which is the same planet marked as legendary, in place of tile 18.
+- [ ] A hyperlane tile is placed with a side and a rotation in steps of 60 degrees. Using one side makes the other unavailable, and a tile is never mirrored. No other tile has an orientation.
+- [ ] Uncharted Space adds tiles 4253 to 4276 to the tiles a map can be made from.
+
 ### Whole-game drafts
 
 - [ ] **Milty draft** (standard, then Milty EQ and Nucleus): decides each player's faction, slice of the map, seat and speaker. Standard Milty takes random slices, or custom slices pasted in the Milty generator's format.

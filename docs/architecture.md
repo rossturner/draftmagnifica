@@ -171,6 +171,10 @@ A React single-page app, served by the Worker as static files. It calls the API 
 
 **Faction icon files.** `npm run icons` fetches the 63 icons named in `scripts/faction-icon-sources.ts` and writes them to `public/factions/` at 128px. They are committed. A test checks every faction in the reference data has an icon and a reference link.
 
+**System tile art.** The site draws its own system tiles and does not ship the printed artwork. `scripts/tiles/` holds the painter: `tiles.ts` lists every tile with its planets and where they sit, `paint.ts` paints planets, space, nebulae, rifts and the other effects pixel by pixel from seeded noise, `art.ts` composes one tile's artwork and `npm run tiles` writes it to `public/tiles/<number>.webp`, 600 pixels wide. These files are committed. A tile's information (names, resources and influence, trait and technology symbols, wormholes, hyperlanes and borders) is not painted into the image. `overlay.ts` draws it as SVG over the artwork, at full size or at map size, so text stays sharp and a correction to a number needs no repaint. The painting is seeded by tile number, so a run produces the same images each time.
+
+**Checking tile art.** `npm run tiles:library` serves a page that shows each tile's original art beside our drawing at both sizes. Use it after any change under `scripts/tiles/`. The originals come from TI4 Lab through `npm run tiles:originals` into `.tiles/`, which git ignores.
+
 ## Wording
 
 Text people read follows one standard. All of it lives in `src/copy.ts`, except the API's error messages, which follow the same standard.

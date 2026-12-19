@@ -13,7 +13,10 @@
     "db:migrate": "cf d1 migrations apply 968e968e-9711-46ea-bcaa-d1b94856d101 --local",
     "check:migrations": "node scripts/check-migrations.ts",
     "check:database": "node scripts/check-database-id.ts",
-    "icons": "node scripts/fetch-faction-icons.ts"
+    "icons": "node scripts/fetch-faction-icons.ts",
+    "tiles": "node scripts/tiles/build.ts",
+    "tiles:originals": "node scripts/tiles/fetch-originals.ts",
+    "tiles:library": "node scripts/tiles/serve.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
