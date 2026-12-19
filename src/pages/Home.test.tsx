@@ -45,7 +45,7 @@ describe('the homepage', () => {
     for (const heading of ['More of the day for playing', 'In each player’s own time', 'Nothing for players to set up', 'Ban and rank', 'Choose from a selection', 'Seats, colours and speaker']) {
       expect(screen.getByRole('heading', { name: heading })).toBeTruthy()
     }
-    expect(screen.getByText('Ways to decide factions')).toBeTruthy()
+    expect(screen.getByText('Factions')).toBeTruthy()
     expect(screen.queryByText(/Milty|map|On game day|After the game|shared screen/i)).toBeNull()
     expect(await screen.findByRole('list', { name: 'Seats' })).toBeTruthy()
     expect(screen.getByText(/or be decided at the table\./)).toBeTruthy()

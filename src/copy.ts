@@ -35,7 +35,7 @@ export const copy = {
       ['In each player’s own time', 'Players make their choices when it suits them in the days before the game. The group does not need to be online together.'],
       ['Nothing for players to set up', 'The organiser sends each player a link. Players do not need an account.'],
     ],
-    factions: 'Ways to decide factions',
+    factions: 'Factions',
     tableOverline: 'The table',
     tableTitle: 'Seats, colours and speaker',
     table: [
@@ -314,8 +314,8 @@ export const copy = {
       hidden: 'Only you can see the factions you have been offered until every player has chosen.',
       yours: 'Your factions to choose from',
       theirs: 'Factions to choose from',
-      others: 'What the other players have been offered',
-      all: 'What each player was offered',
+      others: 'Factions offered to other players',
+      all: 'Factions offered',
       last: 'You are the last player to choose. Your choice reveals every player’s choice and cannot be changed.',
       lastFor: (name: string) => `${name} is the last player to choose. This choice reveals every player’s choice and cannot be changed.`,
       choose: 'Choose a faction',
@@ -396,7 +396,7 @@ export const copy = {
       colours: 'Colours',
     },
     table: {
-      title: 'Where everyone sits',
+      title: 'Seating plan',
       seats: 'Seats',
       clockwise: 'Seats are numbered clockwise from seat 1.',
       randomLater: 'Seats will be drawn at random when the draft starts.',

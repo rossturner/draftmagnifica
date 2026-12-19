@@ -177,6 +177,8 @@ Text people read follows one standard. All of it lives in `src/copy.ts`, except 
 
 **The standard.** Text states what the step is, what to do, and what happens next, in order, as a rulebook would. It uses "players" for rules and "you" only where something affects the reader. It does not reassure, persuade, defend the design or describe the system. No contractions. No sentence lists players by name: use counts ("Two players still have to decide") and let ticks and chips show who.
 
+**Headings and labels** name the thing with its ordinary noun: "Seating plan", not "Where everyone sits"; "Factions offered", not "What each player was offered".
+
 **The owner's own paragraph**, shown above the steps in ban and rank games and used exactly as written:
 
 > In this game, first players may optionally ban a faction. Then players can choose from all of the factions that remain, with ranked preferences. Not banning a faction means that your choices will have priority over those players who do ban a faction.

@@ -47,7 +47,7 @@ describe('choosing from a selection', () => {
 
   it('shows what the other players have been offered when it is visible, and never a choice', async () => {
     renderAt('/game/g1', serve(picking()))
-    const others = within(await screen.findByRole('list', { name: 'What the other players have been offered' })).getAllByRole('listitem')
+    const others = within(await screen.findByRole('list', { name: 'Factions offered to other players' })).getAllByRole('listitem')
     expect(others.map((item) => item.getAttribute('aria-label'))).toEqual(['Marcus', 'Priya', 'Rachel'])
     expect(within(others[0]!).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
       'About the Nomad',
@@ -73,7 +73,7 @@ describe('choosing from a selection', () => {
     renderAt('/game/g1', serve(picking({}, false)))
     const step = within(await screen.findByRole('region', { name: 'Choose your faction' }))
     expect(step.getByText('Only you can see the factions you have been offered until every player has chosen.')).toBeTruthy()
-    expect(screen.queryByRole('list', { name: 'What the other players have been offered' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Factions offered to other players' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'About the Nomad' })).toBeNull()
   })
 
@@ -117,9 +117,9 @@ describe('the finished choose step', () => {
     const { user } = renderAt('/game/g1', serve(done))
     await user.click(await screen.findByRole('button', { name: /Choose your faction/ }))
     const step = within(screen.getByRole('region', { name: 'Choose your faction' }))
-    expect(step.getByRole('heading', { name: 'What each player was offered' })).toBeTruthy()
-    expect(step.queryByText('What the other players have been offered')).toBeNull()
-    expect(within(step.getByRole('list', { name: 'What each player was offered' })).getAllByRole('listitem')).toHaveLength(4)
+    expect(step.getByRole('heading', { name: 'Factions offered' })).toBeTruthy()
+    expect(step.queryByText('Factions offered to other players')).toBeNull()
+    expect(within(step.getByRole('list', { name: 'Factions offered' })).getAllByRole('listitem')).toHaveLength(4)
   })
 })
 
