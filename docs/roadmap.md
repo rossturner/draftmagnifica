@@ -108,6 +108,7 @@ System tiles:
 - [ ] A game with Thunder's Edge uses tile 112 for Mecatol Rex, which is the same planet marked as legendary, in place of tile 18.
 - [ ] A hyperlane tile is placed with a side and a rotation in steps of 60 degrees. Using one side makes the other unavailable, and a tile is never mirrored. No other tile has an orientation.
 - [ ] Uncharted Space adds tiles 4253 to 4276 to the tiles a map can be made from.
+- [ ] A legendary planet shows the name and full text of its ability, so players can judge what the planet is worth to them.
 - [ ] Importing a map from another tool translates that tool's numbers for the Discordant Stars home systems, which differ between TI4 Lab, the Milty draft generator and the Tabletop Playground mod.
 
 ### Whole-game drafts
