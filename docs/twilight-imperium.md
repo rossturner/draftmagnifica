@@ -198,39 +198,82 @@ DS factions don't use "The" in the DS reference. Some tools add it.
 
 Player pieces come in red, blue, yellow, purple, green and black in the base game. PoK adds orange and pink. TE's neutral units are grey.
 
-The order below is adapted from the `preferredColours` lists in AsyncTI4's faction data, which name many digital shades. Each shade was matched by hand to the nearest physical colour, so treat the order as a judgement, not a rule of the game. AsyncTI4 has no lists for Discordant Stars factions.
+The lists below come from the main colours of each faction's icon in `public/factions/`, best first, leaving out the black, white and grey of outlines. They are a judgement, not a rule of the game, and the owner agreed them in December 2026. A few differ from the colour people usually play: the Yssaril icon has no green and the Winnu icon has no purple. Five factions whose icons show one colour keep a second from AsyncTI4's `preferredColours` lists as a fallback: Mahact, Naaz-Rokha, Nekro, the Cabal and Deepwrought. Edyn, Kortali and Kolume have silver or grey icons, so they are given black.
+
+The site's `faction_colour` table still holds the earlier lists, which were adapted from AsyncTI4 alone and had none for Discordant Stars. It needs a migration to match.
+
+**Official factions**
 
 | Faction | Colours, best first |
 |---|---|
-| The Arborec | green |
-| The Barony of Letnev | black, red |
-| The Clan of Saar | yellow, orange |
-| The Embers of Muaat | red, orange |
-| The Emirates of Hacan | yellow, orange |
-| The Federation of Sol | blue |
-| The Ghosts of Creuss | blue |
-| The L1Z1X Mindnet | black, red |
-| The Mentak Coalition | yellow, orange, black |
-| The Naalu Collective | green |
-| The Nekro Virus | red, black |
+| Arborec | green |
+| Barony of Letnev | red, black |
+| Clan of Saar | yellow, green |
+| Embers of Muaat | orange, red, yellow |
+| Emirates of Hacan | orange, yellow |
+| Federation of Sol | blue, yellow |
+| Ghosts of Creuss | blue |
+| L1Z1X Mindnet | red, black |
+| Mentak Coalition | orange, yellow, black |
+| Naalu Collective | green, yellow |
+| Nekro Virus | red, black |
 | Sardakk N'orr | red, black |
-| The Universities of Jol-Nar | purple, blue |
-| The Winnu | purple, black |
-| The Xxcha Kingdom | green |
-| The Yin Brotherhood | purple, black |
-| The Yssaril Tribes | green |
-| The Argent Flight | orange |
-| The Empyrean | purple |
-| The Mahact Gene-Sorcerers | yellow, purple |
-| The Naaz-Rokha Alliance | green, purple |
-| The Nomad | blue, purple |
-| The Titans of Ul | pink |
-| The Vuil'raith Cabal | red, black |
-| Last Bastion | yellow, blue |
-| The Ral Nel Consortium | green, yellow |
-| The Crimson Rebellion | red |
-| The Deepwrought Scholarate | blue, purple |
-| The Firmament / The Obsidian | purple, blue, black |
+| Universities of Jol-Nar | blue, purple |
+| Winnu | orange, yellow |
+| Xxcha Kingdom | green |
+| Yin Brotherhood | purple, pink |
+| Yssaril Tribes | yellow, red |
+| Argent Flight | orange, yellow |
+| Empyrean | purple |
+| Mahact Gene-Sorcerers | yellow, purple |
+| Naaz-Rokha Alliance | green, purple |
+| Nomad | blue, purple |
+| Titans of Ul | pink, purple |
+| Vuil'raith Cabal | red, black |
+| Last Bastion | orange, yellow |
+| Ral Nel Consortium | green, yellow |
+| Crimson Rebellion | red |
+| Deepwrought Scholarate | blue, purple |
+| Firmament / Obsidian | red, purple |
+
+**Discordant Stars and Discordant Stars Plus**
+
+| Faction | Colours, best first |
+|---|---|
+| Augurs of Ilyxum | purple |
+| Bentor Conglomerate | blue, purple |
+| Berserkers of Kjalengard | red, blue, purple |
+| Celdauri Trade Confederation | yellow |
+| Cheiran Hordes | orange, red |
+| Dih-Mohn Flotilla | purple |
+| Edyn Mandate | black |
+| Florzen Profiteers | green, blue, orange |
+| Free Systems Compact | purple, pink |
+| Ghemina Raiders | blue |
+| Ghoti Wayfarers | blue, black |
+| Gledge Union | orange |
+| Glimmer of Mortheus | pink, blue |
+| Kollecc Society | orange |
+| Kortali Tribunal | black |
+| Kyro Sodality | green, yellow, blue |
+| Lanefir Remnants | orange |
+| Li-Zho Dynasty | black, yellow |
+| Ltokk Khrask | green, orange |
+| Mirveda Protectorate | blue, purple |
+| Monks of Kolume | black |
+| Myko-Mentori | pink, green |
+| Nivyn Star Kings | yellow |
+| Nokar Sellships | orange, blue, black |
+| Olradin League | orange, red |
+| Rohdhna Mechatronics | blue, purple |
+| Savages of Cymiae | orange, red, yellow |
+| Shipwrights of Axis | red, black |
+| Tnelis Syndicate | green, red, yellow |
+| Vaden Banking Clans | green, blue |
+| Vaylerian Scourge | green, blue |
+| Veldyr Sovereignty | blue |
+| Zealots of Rhodun | blue, black |
+| Zelian Purifier | red |
 
 ## 4. Discordant Stars vs Discordant Stars Plus
 
