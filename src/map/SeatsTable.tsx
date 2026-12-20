@@ -3,6 +3,7 @@ import { anomalyWeights, type Ingredient, type Listed, type SeatReport, type Wei
 import type { ReactNode } from 'react'
 import { amount, copy } from '../copy.ts'
 import { changedWeights } from '../../worker/map/link.ts'
+import { SPEND } from './overlay.ts'
 import { seatColours, seatEdge } from './scene.ts'
 
 const words = copy.map.seats
@@ -16,6 +17,8 @@ function Points({ worth }: { worth: number }) {
   return <Box component="span" sx={{ fontWeight: 600, whiteSpace: 'nowrap', color: worth > 0 ? 'success.main' : 'error.main' }}>{words.adds(worth)}</Box>
 }
 
+const spend = (kind: 'res' | 'inf', n: number) => <Box component="span" sx={{ color: SPEND[kind], fontWeight: 600 }}>{amount(n)}</Box>
+
 export function SeatsTable({ reports, weights, chosen, onChoose }: { reports: SeatReport[]; weights: Weights; chosen: number | null; onChoose: (seat: number) => void }) {
   const anomalies = (r: SeatReport) => {
     const found = Object.entries(r.anomalies)
@@ -25,8 +28,8 @@ export function SeatsTable({ reports, weights, chosen, onChoose }: { reports: Se
     ))
   }
   const columns: [string, (r: SeatReport) => ReactNode, Ingredient?][] = [
-    [words.resources, (r) => amount(r.res), 'res'],
-    [words.influence, (r) => amount(r.inf), 'inf'],
+    [words.resources, (r) => spend('res', r.res), 'res'],
+    [words.influence, (r) => spend('inf', r.inf), 'inf'],
     [words.planets, (r) => words.stations(r.planets, r.parts.station), 'station'],
     [words.open, (r) => words.openOf(r.open.open, r.open.systems), 'home'],
     [words.tech, (r) => named(r.tech, (t) => info.tech[t] ?? t), 'tech'],
@@ -40,8 +43,7 @@ export function SeatsTable({ reports, weights, chosen, onChoose }: { reports: Se
   const changed = changedWeights(weights)
   return (
     <Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.help}</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{`${words.points} ${words.start}`}</Typography>
+      {[words.points, words.help, words.start].map((text) => <Typography key={text} variant="body2" color="text.secondary" sx={{ mb: 1 }}>{text}</Typography>)}
       {changed.length > 0 && <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.changed(changed.map((name) => [copy.map.option.weight[name], weights[name]]))}</Typography>}
       <Box sx={{ overflowX: 'auto' }}>
         <Table size="small" sx={{ '& .MuiTableCell-root': { px: 1, verticalAlign: 'top' } }}>

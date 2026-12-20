@@ -7,7 +7,7 @@ export type Ingredient = (typeof ingredients)[number]
 export type Parts = Record<Ingredient, number>
 
 export const usualWeights = {
-  res: 0.8, inf: 0.9, either: 1, tech: 1, legendary: 1.5, hopesEnd: 1.5, industrex: 1.5, emelpar: 1.5, station: 0,
+  res: 0.8, inf: 0.9, either: 1, resLower: 0.1, infLower: 0.2, tech: 1, legendary: 1.5, hopesEnd: 1.5, industrex: 1.5, emelpar: 1.5, station: 0,
   scar: 1, rift: 0.5, nova: -1, wormhole: 0.5, home: -2, distance: 3, supernova: -2, nebula: -1,
 }
 export type Weight = keyof typeof usualWeights
@@ -26,9 +26,13 @@ const isOpen = (tile: Tile) => tile.planets.length > 0 && !tile.anom.some((kind)
 export function systemParts(tile: Tile, weights: Weights = usualWeights): Parts {
   const parts = nothing()
   for (const planet of tile.planets) {
-    if (planet.res > planet.inf) parts.res += planet.res * weights.res
-    else if (planet.inf > planet.res) parts.inf += planet.inf * weights.inf
-    else {
+    if (planet.res > planet.inf) {
+      parts.res += planet.res * weights.res
+      parts.inf += planet.inf * weights.infLower
+    } else if (planet.inf > planet.res) {
+      parts.res += planet.res * weights.resLower
+      parts.inf += planet.inf * weights.inf
+    } else {
       parts.res += (planet.res * weights.either) / 2
       parts.inf += (planet.res * weights.either) / 2
     }

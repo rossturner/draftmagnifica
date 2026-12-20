@@ -50,7 +50,7 @@ function isWorking(value: unknown): value is Working {
 }
 
 const withEveryWeight = (value: unknown) =>
-  isRecord(value) && isRecord(value.weights) && weightNames.some((name) => !(name in (value.weights as Loose))) ? { ...value, weights: usualWeights } : value
+  isRecord(value) && isRecord(value.weights) ? { ...value, weights: { ...usualWeights, ...value.weights } } : value
 
 const withId = (value: unknown) => (isRecord(value) && value.id === undefined ? { ...value, id: crypto.randomUUID() } : value)
 const upToDate = (value: unknown) => withId(withEveryWeight(value))

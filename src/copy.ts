@@ -685,6 +685,7 @@ export const copy = {
       usual: 'Use the usual values',
       weight: {
         res: 'Resource, where resources are higher', inf: 'Influence, where influence is higher', either: 'Resource or influence, where equal',
+        resLower: 'Resource, where influence is higher', infLower: 'Influence, where resources are higher',
         tech: 'Technology specialty', legendary: 'Other legendary planet', hopesEnd: 'Hope’s End', industrex: 'Industrex', emelpar: 'Emelpar', station: 'Space station',
         scar: 'Entropic scar', rift: 'Gravity rift', nova: 'Supernova', wormhole: 'Alpha or beta wormhole on a blue tile', home: 'Each open system next to home below 2',
         distance: 'Each move fewer than 3 to Mecatol Rex', supernova: 'Supernova on the way to Mecatol Rex', nebula: 'Nebula on the way to Mecatol Rex',
@@ -695,8 +696,8 @@ export const copy = {
       title: 'Seats',
       gap: (n: number) => `Balance gap ${amount(n)}`,
       help: 'Each system counts for the home it is nearest to. A system equally near two or more homes is shared equally. The value is a guide only: what a system is worth depends on the faction and the players.',
-      points: 'A number with a plus or minus sign is what that entry adds to the value or takes from it. Each planet counts for its resources or its influence, whichever is higher. A wormhole adds value only on a blue tile.',
-      start: 'An open system next to home has a planet that ships can reach at the start, so asteroid fields and supernovas do not count. A seat with fewer than two loses value.',
+      points: 'The green and red numbers are the points each entry adds to the seat’s value or takes from it. A planet’s resources and influence cannot both be spent at once, so the higher of the two adds most of its points and the lower adds a few.',
+      start: 'An open system next to home has a planet that ships can reach at the start, so asteroid fields and supernovas do not count. A seat with fewer than two loses value. A wormhole adds value only on a blue tile.',
       seat: 'Seat', value: 'Value', resources: 'Resources', influence: 'Influence', planets: 'Planets', traits: 'Traits', tech: 'Technology', legendary: 'Legendary', anomalies: 'Anomalies', empty: 'No planets', wormholes: 'Wormholes', rex: 'Moves to Mecatol Rex', open: 'Open next to home',
       changed: (worths: [string, number][]) => `Changed in the options: ${joined(worths.map(([name, n]) => `${/^(Hope|Industrex|Emelpar)/.test(name) ? name : `${name[0]!.toLowerCase()}${name.slice(1)}`} ${amount(n)}`))}.`,
       openOf: (open: number, systems: number) => `${open} of ${systems}`,

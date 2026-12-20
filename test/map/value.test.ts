@@ -26,9 +26,10 @@ it('has ability text for every legendary planet and no others', () => {
 it('values a system by its best spend and what else it holds', () => {
   const parts = (id: string) => systemParts(tileById.get(id)!)
   const nothing = { res: 0, inf: 0, tech: 0, legendary: 0, station: 0, anomalies: 0, wormholes: 0, home: 0, path: 0 }
-  expect(parts('27')).toEqual({ ...nothing, res: 0.8 * 3 + 0.5, inf: 0.5, tech: 1 })
-  expect(parts('26')).toEqual({ ...nothing, res: 0.8 * 3, wormholes: 0.5 })
-  expect(parts('66')).toEqual({ ...nothing, res: 0.8 * 3, legendary: 1.5 })
+  expect(parts('27')).toEqual({ ...nothing, res: 0.8 * 3 + 0.5, inf: 0.7, tech: 1 })
+  expect(parts('26')).toEqual({ ...nothing, res: 0.8 * 3, inf: 0.2, wormholes: 0.5 })
+  expect(parts('24')).toEqual({ ...nothing, res: 0.1, inf: 0.9 * 3, tech: 1 })
+  expect(parts('66')).toEqual({ ...nothing, res: 0.8 * 3, inf: 0, legendary: 1.5 })
   expect(parts('39')).toEqual(nothing)
   expect(['43', '79', '116', '41'].map((id) => parts(id).anomalies)).toEqual([-1, 0, 1, 0.5])
 })
