@@ -33,3 +33,11 @@ it('stores the home system of a faction that is named by its off-board system', 
   expect(readLink(`?${base}&homes=118`)!.map.homes).toEqual({ 0: '94' })
   expect(readLink(`?${base}&homes=51`)!.map.homes).toEqual({ 0: '17' })
 })
+
+it('carries the name of the map in the link', () => {
+  const name = "Ross & Priya's 6 + 2 #1?"
+  const link = writeLink({ ...readLink(`?${base}`)!, name })
+  expect(readLink(link)!.name).toBe(name)
+  expect(readLink(`?${base}&name=%20%20`)!.name).toBeUndefined()
+  expect(readLink(`?${base}&name=${'a'.repeat(200)}`)!.name).toHaveLength(60)
+})

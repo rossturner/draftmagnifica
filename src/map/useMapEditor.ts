@@ -4,7 +4,7 @@ import { deal, type DealOptions, usualRedShare } from '../../worker/map/deal.ts'
 import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
 import { weightNames } from '../../worker/map/value.ts'
-import { chosenExpansions, optional, type Shared, writeLink } from './link.ts'
+import { chosenExpansions, optional, type Shared, tidyName, writeLink } from './link.ts'
 
 export type Options = Pick<DealOptions, 'pairs' | 'redShare' | 'minAlpha' | 'minBeta' | 'minLegendary' | 'maxLegendary'>
 export type Working = Shared & { locked: string[]; options: Options }
@@ -39,6 +39,7 @@ function isWorking(value: unknown): value is Working {
   if (!isRecord(value) || !isRecord(value.map) || !isRecord(value.options) || !isRecord(value.weights)) return false
   const { map, options, weights } = value
   return (
+    (value.name === undefined || typeof value.name === 'string') &&
     Array.isArray(map.spaces) && map.spaces.length > 0 && map.spaces.every(isSpace) && isTileMap(map.tiles) && isTileMap(map.homes) &&
     everyOf(value.expansions, (e) => optional.some((o) => o === e)) &&
     weightNames.every((name) => typeof weights[name] === 'number') &&
@@ -101,6 +102,10 @@ export function useMapEditor(start: () => Session, editing: boolean) {
     change,
     amend,
     undo: () => setSession((session) => (session.past.length ? { now: session.past.at(-1)!, past: session.past.slice(0, -1), rev: session.rev + 1 } : session)),
+    rename: (text: string) => change((now) => {
+      const name = tidyName(text)
+      return name === now.name ? now : { ...now, name }
+    }),
     reshape: (update: (map: GameMap) => GameMap) => change((now) => {
       const map = update(now.map)
       if (map === now.map) return now

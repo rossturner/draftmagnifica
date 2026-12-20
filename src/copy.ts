@@ -536,10 +536,16 @@ export const copy = {
   },
   map: {
     title: 'Map builder',
-    help: 'Select a space to choose its system tile.',
     layout: 'Board layout: ',
     sharedTitle: 'Shared map',
-    sharedHelp: 'Select a system to see what is in it.',
+    name: {
+      change: 'Change the map name',
+      title: 'Map name',
+      label: 'Name',
+      help: 'The name is part of the link, so anyone who opens the link sees it.',
+      save: 'Save',
+      cancel: 'Cancel',
+    },
     board: 'Map',
     seat: (n: number) => `Seat ${n}`,
     zoomIn: 'Zoom in',

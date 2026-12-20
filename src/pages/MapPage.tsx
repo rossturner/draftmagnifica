@@ -12,6 +12,7 @@ import { BoardTable } from '../map/BoardTable.tsx'
 import { BoardView } from '../map/BoardView.tsx'
 import { ColouringSelect } from '../map/ColouringSelect.tsx'
 import { readLink, starting, writeLink } from '../map/link.ts'
+import { MapName } from '../map/MapName.tsx'
 import { MapOptions } from '../map/MapOptions.tsx'
 import { MapStrings } from '../map/MapStrings.tsx'
 import { asides, type Colouring, seatColours, tileFinder } from '../map/scene.ts'
@@ -172,8 +173,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
 
   return (
     <Layout>
-      <Typography variant="h4" component="h1">{editing ? words.title : words.sharedTitle}</Typography>
-      {!shaping && <Typography color="text.secondary" sx={{ mt: 1 }}>{editing ? words.help : words.sharedHelp}</Typography>}
+      <MapName name={now.name} fallback={editing ? words.title : words.sharedTitle} onChange={editing ? editor.rename : null} />
       <Typography sx={{ mt: 1 }}>{words.layout}{board ? <Link component={RouterLink} to={`/boards/${board.slug}`}>{copy.boards.name(board)}</Link> : copy.boards.custom(measured.homes.length)}</Typography>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, my: 2, alignItems: 'start' }}>
         {shaping ? (
@@ -261,7 +261,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
         <MapStrings
           shared={now}
           onClose={() => setDialog(null)}
-          onOpen={editing ? (read, sets) => { editor.change(() => working({ map: read.map, expansions: sets, weights })); selection.select(null); setSeat(null); setDialog(null); setMessage(read.unread.length ? words.string.unread(read.unread) : null) } : null}
+          onOpen={editing ? (read, sets) => { editor.change(({ name }) => working({ map: read.map, expansions: sets, weights, name })); selection.select(null); setSeat(null); setDialog(null); setMessage(read.unread.length ? words.string.unread(read.unread) : null) } : null}
         />
       )}
     </Layout>

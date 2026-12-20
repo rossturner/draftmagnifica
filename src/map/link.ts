@@ -4,13 +4,15 @@ import { expansionsOf, readMap, writeMap } from '../../worker/map/strings.ts'
 import { type Expansion, homeOf, tileById } from '../../worker/map/tiles.ts'
 import { usualWeights, weightNames, type Weights } from '../../worker/map/value.ts'
 
-export type Shared = { map: GameMap; expansions: Expansion[]; weights: Weights }
+export type Shared = { map: GameMap; expansions: Expansion[]; weights: Weights; name?: string | undefined }
 
 export const optional: Expansion[] = ['pok', 'te', 'us']
 export const chosenExpansions = (given: readonly Expansion[]): Expansion[] => optional.filter((e) => given.includes(e))
 const list = (text: string | null) => (text ? text.split(',') : [])
 
 export const WORTH_LIMIT = 20
+export const NAME_LIMIT = 60
+export const tidyName = (text: string | null) => text?.trim().slice(0, NAME_LIMIT).trim() || undefined
 export const changedWeights = (weights: Weights) => weightNames.filter((name) => weights[name] !== usualWeights[name])
 
 function readWeights(text: string | null): Weights {
@@ -24,7 +26,7 @@ function readWeights(text: string | null): Weights {
   return weights
 }
 
-export function writeLink({ map, expansions, weights }: Shared): string {
+export function writeLink({ map, expansions, weights, name }: Shared): string {
   const seats = map.spaces.filter((s) => s.kind === 'home').length
   const changed = changedWeights(weights)
   const homes = Array.from({ length: seats }, (_, seat) => map.homes[seat] ?? '').join(',')
@@ -32,6 +34,7 @@ export function writeLink({ map, expansions, weights }: Shared): string {
     `?spaces=${writeMap(map)}`,
     `sets=${chosenExpansions(expansions).join(',')}`,
     ...(/\d/.test(homes) ? [`homes=${homes}`] : []),
+    ...(name ? [new URLSearchParams({ name }).toString()] : []),
     ...(changed.length ? [`worth=${changed.map((name) => `${name}:${weights[name]}`).join(',')}`] : []),
   ].join('&')
 }
@@ -49,7 +52,7 @@ export function readLink(search: string): Shared | null {
     if (!Object.values(homes).includes(given[seat]!)) homes[seat] = given[seat]!
   }
   const sets = params.has('sets') ? list(params.get('sets')) : expansionsOf(read.map)
-  return { map: { ...read.map, homes }, expansions: chosenExpansions(sets as Expansion[]), weights: readWeights(params.get('worth')) }
+  return { map: { ...read.map, homes }, expansions: chosenExpansions(sets as Expansion[]), weights: readWeights(params.get('worth')), name: tidyName(params.get('name')) }
 }
 
 export function starting(board: Board): Shared {
