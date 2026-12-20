@@ -226,6 +226,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
               <SystemInfo
                 tile={tile}
                 partners={partners}
+                expansions={expansions}
                 taken={Object.entries(map.homes).filter(([other]) => space?.kind !== 'home' || Number(other) !== space.seat).map(([, id]) => id)}
                 seat={space?.kind === 'home' ? space.seat : undefined}
                 onFaction={editing && space?.kind === 'home' ? (id) => editor.seatFaction(space.seat, id) : undefined}

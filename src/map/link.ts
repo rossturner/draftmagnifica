@@ -6,7 +6,7 @@ import { usualWeights, weightNames, type Weights } from '../../worker/map/value.
 
 export type Shared = { map: GameMap; expansions: Expansion[]; weights: Weights; name?: string | undefined }
 
-export const optional: Expansion[] = ['pok', 'te', 'us']
+export const optional: Expansion[] = ['pok', 'te', 'ds', 'us']
 export const chosenExpansions = (given: readonly Expansion[]): Expansion[] => optional.filter((e) => given.includes(e))
 const list = (text: string | null) => (text ? text.split(',') : [])
 

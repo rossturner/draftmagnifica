@@ -649,7 +649,7 @@ export const copy = {
       cancel: 'Cancel',
     },
     option: {
-      expansions: 'System tiles from',
+      expansions: 'Expansions',
       always: 'The base game is always included.',
       pairs: 'Only use alpha and beta wormholes in pairs',
       red: 'Share of red tiles (%)',

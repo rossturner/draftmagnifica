@@ -31,7 +31,7 @@ export function TilePicker({ expansions, used, onPick, onClose }: { expansions: 
           <TextField size="small" label={words.search} value={search} onChange={(event) => setSearch(event.target.value)} />
           <TextField select size="small" label={words.expansion} value={from} onChange={(event) => setFrom(event.target.value as Expansion | '')} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
             <MenuItem value="">{words.anyExpansion}</MenuItem>
-            {(['base', ...expansions] as const).map((id) => <MenuItem key={id} value={id}>{copy.expansions[id]}</MenuItem>)}
+            {(['base', ...expansions] as const).filter((id) => tiles.some((t) => drawable(t) && t.expansion === id)).map((id) => <MenuItem key={id} value={id}>{copy.expansions[id]}</MenuItem>)}
           </TextField>
           <ToggleButtonGroup exclusive size="small" aria-label={words.kind} value={filter} onChange={(_, next: Filter | null) => next && setFilter(next)} sx={{ flexWrap: 'wrap' }}>
             {(Object.keys(filters) as Filter[]).map((f) => <ToggleButton key={f} value={f}>{words[f]}</ToggleButton>)}

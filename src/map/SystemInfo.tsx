@@ -1,6 +1,6 @@
 import { Box, Button, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import { legendaryAbilities } from '../../worker/map/legendary.ts'
-import { isOffBoard, type Tile, tiles } from '../../worker/map/tiles.ts'
+import { type Expansion, isOffBoard, type Tile, tiles } from '../../worker/map/tiles.ts'
 import { copy } from '../copy.ts'
 import { useCatalogue } from '../queries.ts'
 import { SystemTile } from './SystemTile.tsx'
@@ -16,9 +16,10 @@ export type SystemActions = {
   onLock: () => void
 }
 
-export function SystemInfo({ tile, partners, taken = [], seat, actions, onFaction }: {
+export function SystemInfo({ tile, partners, expansions, taken = [], seat, actions, onFaction }: {
   tile: Tile | undefined
   partners: (worm: string) => Tile[]
+  expansions: readonly Expansion[]
   taken?: readonly string[]
   seat?: number
   actions?: SystemActions | null
@@ -27,7 +28,7 @@ export function SystemInfo({ tile, partners, taken = [], seat, actions, onFactio
   const { data: catalogue } = useCatalogue()
   const name = (id: string | null) => catalogue?.factions.find((f) => f.id === id)?.name ?? ''
   const label = (t: Tile) => name(t.faction) || t.planets.map((p) => p.name).join(', ') || words.system(t.id)
-  const homes = tiles.filter((t) => t.faction && !isOffBoard(t.id) && !taken.includes(t.id)).sort((a, b) => label(a).localeCompare(label(b)))
+  const homes = tiles.filter((t) => t.faction && !isOffBoard(t.id) && !taken.includes(t.id) && (t.expansion === 'base' || expansions.includes(t.expansion) || t.id === tile?.id)).sort((a, b) => label(a).localeCompare(label(b)))
   return (
     <Stack spacing={1.5}>
       <Typography variant="h6" component="h2">{seat !== undefined ? copy.map.seat(seat + 1) : tile ? words.system(tile.id) : copy.map.space.empty}</Typography>
