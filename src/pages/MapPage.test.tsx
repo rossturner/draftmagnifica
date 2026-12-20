@@ -829,3 +829,45 @@ it('carries on with the locks set in another tab when editing begins on the same
   expect(button('Unlock')).toBeTruthy()
   expect(JSON.parse(localStorage.getItem('map-in-progress')!).now.locked).toEqual(['0,-1'])
 })
+
+const blockStorage = () => {
+  const blocked = () => { throw new DOMException('blocked', 'SecurityError') }
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
+}
+
+it('keeps the selected system and the chosen seat when Map builder is pressed while editing', async () => {
+  const { user } = renderAt('/map')
+  await user.click(await screen.findByRole('button', { name: 'Randomise' }))
+  await waitFor(() => expect(address()).toMatch(/spaces=\d/))
+  const before = address()
+  await user.click(place('0,-1'))
+  await user.click(button('Seat 1'))
+  await user.click(screen.getByRole('link', { name: 'Map builder' }))
+  await waitFor(() => expect(address()).toBe(before))
+  expect(place('0,-1').getAttribute('aria-pressed')).toBe('true')
+  expect(button('Seat 1').getAttribute('aria-pressed')).toBe('true')
+  await user.click(button('Undo'))
+  await waitFor(() => expect(address()).toContain('spaces=_,'))
+})
+
+it('keeps the map and its Undo steps when Map builder is pressed and the browser blocks storage', async () => {
+  blockStorage()
+  const { user } = renderAt('/map')
+  await user.click(await screen.findByRole('button', { name: 'Randomise' }))
+  await waitFor(() => expect(address()).toMatch(/spaces=\d/))
+  const before = address()
+  await user.click(screen.getByRole('link', { name: 'Map builder' }))
+  await waitFor(() => expect(address()).toContain('spaces='))
+  expect(address()).toBe(before)
+  await user.click(button('Undo'))
+  await waitFor(() => expect(address()).toContain('spaces=_,'))
+})
+
+it('keeps a copied map that has not been changed when Map builder is pressed and the browser blocks storage', async () => {
+  blockStorage()
+  const { user } = await edit()
+  await user.click(screen.getByRole('link', { name: 'Map builder' }))
+  await waitFor(() => expect(address()).toContain('spaces='))
+  expect(address()).toContain('spaces=27,_,39')
+})

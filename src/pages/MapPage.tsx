@@ -37,12 +37,15 @@ function open(search: string): Opened {
   return { session: { now: working(shared), past: [] }, editing: false }
 }
 
+const namesMap = (search: string) => ['spaces', 'board'].some((name) => new URLSearchParams(search).has(name))
+
 export function MapPage() {
   const { search } = useLocation()
   const navigate = useNavigate()
   const [written, setWritten] = useState<string | null>(null)
   const [visit, setVisit] = useState(() => ({ id: 0, search, opened: open(search) }))
-  if (search !== (written ?? visit.search)) {
+  const editing = visit.opened !== 'unreadable' && visit.opened.editing
+  if (search !== (written ?? visit.search) && (namesMap(search) || !editing)) {
     setVisit({ id: visit.id + 1, search, opened: open(search) })
     setWritten(null)
   }
@@ -58,12 +61,12 @@ export function MapPage() {
       </Layout>
     )
   }
-  return <Builder key={visit.id} opened={visit.opened} address={search} write={write} />
+  const { session } = visit.opened
+  return <Builder key={visit.id} session={session} editing={editing} onEdit={() => setVisit({ ...visit, opened: { session, editing: true } })} address={search} write={write} />
 }
 
-function Builder({ opened, address, write }: { opened: Exclude<Opened, 'unreadable'>; address: string; write: (search: string) => void }) {
-  const [editing, setEditing] = useState(opened.editing)
-  const editor = useMapEditor(() => opened.session, editing)
+function Builder({ session, editing, onEdit, address, write }: { session: Session; editing: boolean; onEdit: () => void; address: string; write: (search: string) => void }) {
+  const editor = useMapEditor(() => session, editing)
   const { now } = editor
   const { map, expansions, off, locked } = now
   const [seat, setSeat] = useState<number | null>(null)
@@ -155,7 +158,7 @@ function Builder({ opened, address, write }: { opened: Exclude<Opened, 'unreadab
             <Button variant="outlined" onClick={editor.undo} disabled={!editor.canUndo}>{words.undo}</Button>
           </>
         ) : (
-          <Button variant="contained" onClick={() => { editor.begin(); setEditing(true) }}>{words.edit}</Button>
+          <Button variant="contained" onClick={() => { editor.begin(); onEdit() }}>{words.edit}</Button>
         )}
         <Button variant="outlined" onClick={() => void copyLink()}>{copied === link ? words.copied : words.copyLink}</Button>
         <Button variant="outlined" aria-haspopup="menu" onClick={(event) => setMenu(event.currentTarget)}>{words.more}</Button>
