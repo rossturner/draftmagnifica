@@ -96,7 +96,7 @@ New games start with Choose from a selection, seats at random, the speaker at ra
 
 One of:
 - [x] At the table: the map is built on game day, not on this site.
-- [ ] Built by the players: players place system tiles one at a time according to the rules after factions are assigned.
+- [ ] Built by the players: players place system tiles one at a time according to the rules after factions are assigned. The speaker also places the extra tiles the rules call for: with 5 players and no hyperlanes, one random red tile next to Mecatol Rex; with 7 players, 2 red and 3 blue; with 8 players, 2 red and 2 blue. The alternate 7 and 8-player layouts have no extra tiles.
 - [ ] Randomised: the site generates a random map for the number of players.
 - [ ] Built by the organiser.
 - [ ] Imported: the organiser enters the map string of a map made elsewhere.

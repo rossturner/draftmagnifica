@@ -520,6 +520,7 @@ export const copy = {
     players: (n: number) => `${n} players`,
     systems: (total: number, seats: number) => `${total} systems, ${amount(total / seats)} for each player`,
     needs: (names: string[]) => `Hyperlanes from ${joined(names)}`,
+    setup: { '5-standard': 'Seats 1 and 3 start the game with 2 extra trade goods, and seat 2 starts with 4 extra.' } as Record<string, string>,
     makeMap: 'Start a map on this board layout',
     all: 'All board layouts',
     table: 'Seats compared',

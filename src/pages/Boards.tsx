@@ -72,6 +72,7 @@ function OneBoard({ board }: { board: Board }) {
       <Button component={RouterLink} to="/boards" size="small">{words.all}</Button>
       <Typography variant="h4" component="h1">{words.about(board)}</Typography>
       <Typography color="text.secondary">{[words.systems(systems(board), board.seats), needs].filter(Boolean).join('. ')}</Typography>
+      {words.setup[board.slug] && <Typography>{words.setup[board.slug]}</Typography>}
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2, my: 2, alignItems: 'center' }}>
         <Button variant="contained" component={RouterLink} to={`/map?board=${board.slug}`}>{words.makeMap}</Button>
         <ColouringSelect value={colouring} onChange={setColouring} />
