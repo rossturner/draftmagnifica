@@ -63,13 +63,22 @@ export function useBoardView({ bounds: { left, right, top, bottom }, selectedAt,
     const element = frame.current
     if (!element) return
     const wheel = (event: WheelEvent) => {
-      if (event.deltaY === 0) return
+      if (!event.ctrlKey || event.deltaY === 0) return
       event.preventDefault()
       const box = element.getBoundingClientRect()
-      zoom(event.deltaY < 0 ? 1.15 : 1 / 1.15, [event.clientX - box.left, event.clientY - box.top])
+      zoom(Math.exp(-Math.max(-14, Math.min(14, event.deltaY)) / 100), [event.clientX - box.left, event.clientY - box.top])
+    }
+    const touch = (event: TouchEvent) => {
+      if (event.touches.length > 1 && event.cancelable) event.preventDefault()
     }
     element.addEventListener('wheel', wheel, { passive: false })
-    return () => element.removeEventListener('wheel', wheel)
+    element.addEventListener('touchstart', touch, { passive: false })
+    element.addEventListener('touchmove', touch, { passive: false })
+    return () => {
+      element.removeEventListener('wheel', wheel)
+      element.removeEventListener('touchstart', touch)
+      element.removeEventListener('touchmove', touch)
+    }
   }, [zoom])
 
   const bring = useCallback((at: Point) => {
@@ -119,11 +128,13 @@ export function useBoardView({ bounds: { left, right, top, bottom }, selectedAt,
     fingers.current.set(event.pointerId, [event.clientX, event.clientY])
     drag.current.moved += Math.abs(dx) + Math.abs(dy)
     if (drag.current.moved < SLOP || drag.current.tile) return
+    if (event.pointerType !== 'mouse' && fingers.current.size === 1) return
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId)
     if (fingers.current.size === 1) return setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }))
     const [a, b] = [...fingers.current.values()] as [Point, Point]
     const box = event.currentTarget.getBoundingClientRect()
     const spread = apart()
+    setView((v) => ({ ...v, x: v.x + dx / 2, y: v.y + dy / 2 }))
     if (drag.current.spread) zoom(spread / drag.current.spread, [(a[0] + b[0]) / 2 - box.left, (a[1] + b[1]) / 2 - box.top])
     drag.current.spread = spread
   }

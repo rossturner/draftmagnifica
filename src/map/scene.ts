@@ -24,16 +24,15 @@ export function extent(points: readonly Point[]) {
   return { left: Math.min(...xs) - 100, right: Math.max(...xs) + 100, top: Math.min(...ys) - 86.6, bottom: Math.max(...ys) + 86.6 }
 }
 
-export function asides(map: GameMap, expansions: readonly Expansion[]): Aside[] {
-  const factions = Object.values(map.homes)
-  const ids = [...(expansions.includes('pok') ? ['82'] : []), ...offBoardFor(factions)]
+export function asides(map: GameMap): Aside[] {
+  const ids = offBoardFor(Object.values(map.homes))
   const points = map.spaces.map(middle)
-  const { left, right, top, bottom } = extent(points)
-  const corners: [number, number, number][] = [[left + 100, bottom - 86.6, 1], [right - 100, bottom - 86.6, 1], [right - 100, top + 86.6, -1]]
+  const { left, right, bottom } = extent(points)
+  const corners = [left + 100, right - 100]
   return ids.map((tile, i) => {
-    const [x, start, step] = corners[i]!
-    let y = start
-    while (points.some((p) => Math.hypot(p[0] - x, p[1] - y) < 190)) y += step * 20
+    const x = corners[i]!
+    let y = bottom - 86.6
+    while (points.some((p) => Math.hypot(p[0] - x, p[1] - y) < 190)) y += 20
     return { key: `#${tile}`, tile, at: [x, y] }
   })
 }

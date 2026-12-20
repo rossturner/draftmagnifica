@@ -83,20 +83,14 @@ describe('asides', () => {
   const map = boardMap('6-standard')
   const clear = (aside: { at: Point }) => map.spaces.every((s) => Math.hypot(middle(s)[0] - aside.at[0], middle(s)[1] - aside.at[1]) >= 190)
 
-  it('puts nothing aside with only the base game and no special homes', () => {
-    expect(asides(map, [])).toEqual([])
+  it('puts nothing aside without a special home', () => {
+    expect(asides(map)).toEqual([])
   })
 
-  it('puts Mallice aside with Prophecy of Kings, clear of every space', () => {
-    const found = asides(map, ['pok'])
-    expect(found.map((a) => a.tile)).toEqual(['82'])
+  it('puts the Creuss and Crimson Rebellion homes aside, clear of every space', () => {
+    const found = asides({ ...map, homes: { 0: '17', 1: '94' } })
+    expect(found.map((a) => a.tile)).toEqual(['51', '118'])
     expect(found.every(clear)).toBe(true)
-  })
-
-  it('adds the tiles that go with the Mahact and Ghoti homes', () => {
-    const found = asides({ ...map, homes: { 0: '17', 1: '94' } }, ['pok'])
-    expect(found.map((a) => a.tile)).toEqual(['82', '51', '118'])
-    expect(found.every(clear)).toBe(true)
-    expect(new Set(found.map((a) => a.key)).size).toBe(3)
+    expect(new Set(found.map((a) => a.key)).size).toBe(2)
   })
 })

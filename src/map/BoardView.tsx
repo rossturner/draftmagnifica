@@ -36,7 +36,7 @@ export function BoardView({ map, expansions, bare = false, colouring = 'none', s
   const places = useMemo(() => {
     const find = tileFinder(map, expansions)
     const onBoard = map.spaces.map((space) => ({ key: spaceKey(space), at: middle(space), space, tile: bare && space.kind === 'system' ? undefined : find(spaceKey(space)) }))
-    const beside = bare ? [] : asides(map, expansions).map(({ key, at }) => ({ key, at, space: null, tile: find(key) }))
+    const beside = bare ? [] : asides(map).map(({ key, at }) => ({ key, at, space: null, tile: find(key) }))
     return [...onBoard, ...beside]
   }, [map, expansions, bare])
   const bounds = useMemo(() => extent(places.map((p) => p.at)), [places])
@@ -97,7 +97,7 @@ export function BoardView({ map, expansions, bare = false, colouring = 'none', s
       <Box
         ref={frame}
         {...handlers}
-        sx={{ position: 'absolute', inset: 0, touchAction: 'none', cursor: 'grab', userSelect: 'none' }}
+        sx={{ position: 'absolute', inset: 0, touchAction: 'pan-y', cursor: 'grab', userSelect: 'none' }}
       >
         <Box aria-hidden sx={{ position: 'absolute', transformOrigin: '0 0' }} style={{ transform }}>
           {places.map(({ key, at: [x, y], space, tile }) => (

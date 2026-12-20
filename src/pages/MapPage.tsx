@@ -97,7 +97,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   const outside = Object.entries(map.tiles).filter(([, id]) => ![...expansions, 'base'].includes(tileById.get(id)!.expansion))
   const buildable = useMemo(() => fitPrintedLanes(spaces).buildable, [spaces])
   const find = tileFinder(map, expansions)
-  const beside = asides(map, expansions)
+  const beside = asides(map)
   const everything = [...map.spaces.map(spaceKey), ...beside.map((a) => a.key)]
   const selection = useSelection(editor.rev, (key) => everything.includes(key))
   const { selected } = selection

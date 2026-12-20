@@ -107,8 +107,8 @@ it('draws a line to each matching wormhole and says how many there are', async (
   const { user } = renderAt(shared)
   await screen.findByRole('heading', { name: 'Shared map' })
   await user.click(place('1,0'))
-  expect([...document.querySelectorAll('[data-worm]')].map((g) => g.getAttribute('data-worm')).sort()).toEqual(['#82', '-1,0'])
-  expect(screen.getByText('Connects to system 26 (Lodor) and system 82 (Mallice), shown by the lines on the map.')).toBeTruthy()
+  expect([...document.querySelectorAll('[data-worm]')].map((g) => g.getAttribute('data-worm')).sort()).toEqual(['-1,0'])
+  expect(screen.getByText('Connects to system 26 (Lodor), shown by the line on the map.')).toBeTruthy()
 })
 
 it('lists placement problems without refusing them', async () => {
@@ -153,7 +153,7 @@ it('imports a map string and asks which tool it is from when that matters', asyn
 it('puts a faction home on a seat and its off-map system beside the board', async () => {
   const { user } = renderAt('/map?board=6-standard')
   await screen.findByRole('heading', { name: 'Map builder' })
-  expect(place('#82')).toBeTruthy()
+  expect(place('#82')).toBeNull()
   expect(place('#51')).toBeNull()
   await user.click(place('0,-3'))
   await user.click(await screen.findByRole('combobox', { name: 'Home system' }))
@@ -372,7 +372,7 @@ it('lists the tiles to find with the tiles beside the board', async () => {
   const { user } = renderAt(`${shared}&homes=17`)
   await more(user, 'Import and export')
   const dialog = await screen.findByRole('dialog', { name: 'Import and export' })
-  expect(within(dialog).getByText('17, 18, 26, 27, 39, 43, 51, 82')).toBeTruthy()
+  expect(within(dialog).getByText('17, 18, 26, 27, 39, 43, 51')).toBeTruthy()
 })
 
 it('reports a board that is not known as a link that cannot be read and leaves the remembered map alone', async () => {

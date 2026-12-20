@@ -18,7 +18,7 @@ export function MapStrings({ shared, onOpen, onClose }: { shared: Shared; onOpen
   const asks = needsSource(text)
   const read = text.trim() && (!asks || source) ? readMap(text, source ?? 'lab') : undefined
   const find = tileFinder(shared.map, shared.expansions)
-  const numbers = [...new Set([...shared.map.spaces.map((s) => find(spaceKey(s))?.id), ...asides(shared.map, shared.expansions).map((a) => a.tile)])]
+  const numbers = [...new Set([...shared.map.spaces.map((s) => find(spaceKey(s))?.id), ...asides(shared.map).map((a) => a.tile)])]
     .filter((id) => id !== undefined)
     .sort((a, b) => parseInt(a) - parseInt(b))
   return (

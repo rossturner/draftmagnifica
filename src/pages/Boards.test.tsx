@@ -174,15 +174,43 @@ it('shows the nearest home on spaces and stops when borders are turned off', asy
   expect(screen.queryByRole('button', { name: /Nearest to/ })).toBeNull()
 })
 
-it('does not zoom when the wheel does not turn', async () => {
+it('leaves the mouse wheel to the page and zooms on a trackpad pinch', async () => {
   renderAt('/boards/6-standard')
   await screen.findByRole('group', { name: 'Map' })
   await settle()
   const before = transform()
-  fireEvent.wheel(frame(), { deltaY: 0 })
+  expect(fireEvent.wheel(frame(), { deltaY: -100 })).toBe(true)
   expect(transform()).toBe(before)
-  fireEvent.wheel(frame(), { deltaY: -100 })
+  expect(fireEvent.wheel(frame(), { deltaY: 0, ctrlKey: true })).toBe(true)
+  expect(transform()).toBe(before)
+  expect(fireEvent.wheel(frame(), { deltaY: -5, ctrlKey: true })).toBe(false)
   await waitFor(() => expect(transform()).not.toBe(before))
+})
+
+it('leaves one finger to the page, and moves and zooms the board with two', async () => {
+  renderAt('/boards/6-standard')
+  await screen.findByRole('group', { name: 'Map' })
+  await settle()
+  const element = frame()
+  element.setPointerCapture = () => {}
+  element.hasPointerCapture = () => true
+  const finger = (pointerId: number, clientX: number, clientY: number) => ({ pointerId, pointerType: 'touch', clientX, clientY, buttons: 1 })
+  const parts = () => transform().match(/-?[\d.]+/g)!.map(Number)
+  const before = parts()
+  expect(getComputedStyle(element).touchAction).toBe('pan-y')
+  fireEvent.pointerDown(element, finger(1, 100, 100))
+  fireEvent.pointerMove(element, finger(1, 160, 100))
+  expect(parts()).toEqual(before)
+  expect(fireEvent.touchMove(element, { touches: [{}] })).toBe(true)
+  expect(fireEvent.touchMove(element, { touches: [{}, {}] })).toBe(false)
+  fireEvent.pointerDown(element, finger(2, 260, 100))
+  fireEvent.pointerMove(element, finger(1, 190, 100))
+  fireEvent.pointerMove(element, finger(2, 290, 100))
+  const moved = parts()
+  expect(moved[2]).toBeCloseTo(before[2]!)
+  expect(moved[0]! - before[0]!).toBeCloseTo(30)
+  fireEvent.pointerMove(element, finger(2, 390, 100))
+  expect(parts()[2]).toBeCloseTo(before[2]! * 2)
 })
 
 it('stops dragging the board once the mouse was released outside it', async () => {
