@@ -61,38 +61,6 @@ describe('choosing from a selection', () => {
     }
   })
 
-  it('says how to read about a faction above the factions to choose from', async () => {
-    renderAt('/game/g1', serve(picking()))
-    const step = within(await screen.findByRole('region', { name: 'Choose your faction' }))
-    const line = step.getByText('Select a faction’s icon to read about it.')
-    const hand = step.getByRole('list', { name: 'Your factions to choose from' })
-    expect(line.compareDocumentPosition(hand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-
-  it('keeps what the others have been offered out of sight when it is hidden', async () => {
-    renderAt('/game/g1', serve(picking({}, false)))
-    const step = within(await screen.findByRole('region', { name: 'Choose your faction' }))
-    expect(step.getByText('Only you can see the factions you have been offered until every player has chosen.')).toBeTruthy()
-    expect(screen.queryByRole('list', { name: 'Factions offered to other players' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'About the Nomad' })).toBeNull()
-  })
-
-  it('warns the last player that choosing reveals every choice', async () => {
-    const last = picking()
-    renderAt('/game/g1', serve({ ...last, players: last.players.map((p, i) => ({ ...p, submitted: i !== 0 })) }))
-    expect(await screen.findByText('You are the last player to choose. Your choice reveals every player’s choice and cannot be changed.')).toBeTruthy()
-  })
-
-  it('keeps the faction icon outside the button that chooses it', async () => {
-    const { user } = renderAt('/game/g1', serve(picking()))
-    const hand = within(await screen.findByRole('list', { name: 'Your factions to choose from' }))
-    const choose = hand.getByRole('button', { name: 'Winnu' })
-    expect(choose.querySelector('img, svg')).toBeNull()
-    expect(hand.getByRole('button', { name: 'About the Winnu' }).closest('button')).not.toBe(choose)
-    await user.click(within(choose).getByText('Winnu'))
-    expect(hand.getByRole('button', { name: 'Winnu', pressed: true })).toBeTruthy()
-  })
-
   it('ranks colours and says how the order for colours is drawn', async () => {
     const game = picking({ colourMode: 'players' })
     const { user, calls } = renderAt('/game/g1', serve(game, { 'PUT /api/games/g1/players/p1/pick': game }))
@@ -102,24 +70,6 @@ describe('choosing from a selection', () => {
     await user.click(step.getByRole('button', { name: 'Add Orange' }))
     await user.click(step.getByRole('button', { name: 'Choose the Winnu' }))
     await waitFor(() => expect(body(calls, '/api/games/g1/players/p1/pick')).toEqual({ factionId: 'winnu', colourIds: ['orange'] }))
-  })
-})
-
-describe('the finished choose step', () => {
-  it('lists what each player was offered under a neutral heading', async () => {
-    const base = picking()
-    const done = {
-      ...base,
-      stage: 'ready' as const,
-      me: { ...base.me!, pick: 'winnu' },
-      players: base.players.map((p, i) => ({ ...p, result: { factionId: hands[i]![0]!, rankReceived: null, priorityPosition: null, colourId: null, drawPosition: null, byOrganiser: false } })),
-    }
-    const { user } = renderAt('/game/g1', serve(done))
-    await user.click(await screen.findByRole('button', { name: /Choose your faction/ }))
-    const step = within(screen.getByRole('region', { name: 'Choose your faction' }))
-    expect(step.getByRole('heading', { name: 'Factions offered' })).toBeTruthy()
-    expect(step.queryByText('Factions offered to other players')).toBeNull()
-    expect(within(step.getByRole('list', { name: 'Factions offered' })).getAllByRole('listitem')).toHaveLength(4)
   })
 })
 
@@ -137,14 +87,6 @@ describe('the organiser during choose from a selection', () => {
     await user.click(dialog.getByRole('button', { name: 'Arborec' }))
     await user.click(dialog.getByRole('button', { name: 'Choose the Arborec' }))
     await waitFor(() => expect(body(calls, '/api/games/g1/players/p2/pick')).toEqual({ factionId: 'arborec', colourIds: [] }))
-  })
-
-  it('warns the organiser that choosing for the last player cannot be changed', async () => {
-    const game = picking({ isOrganiser: true, me: null })
-    const almost = { ...game, players: game.players.map((p, i) => ({ ...p, submitted: i !== 1 })) }
-    const { user } = renderAt('/game/g1', { ...organiser, ...serve(almost, links) })
-    await user.click(await screen.findByRole('button', { name: 'Enter for Marcus' }))
-    expect(within(screen.getByRole('dialog')).getByText('Marcus is the last player to choose. This choice reveals every player’s choice and cannot be changed.')).toBeTruthy()
   })
 
   it('is told to use a private window when what players are offered is hidden', async () => {

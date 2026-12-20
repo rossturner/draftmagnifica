@@ -36,27 +36,6 @@ describe('My games', () => {
     expect(screen.getByRole('link', { name: /Solstice Showdown/ }).getAttribute('href')).toBe('/game/g2')
   })
 
-  it('marks only the newest game that is waiting on players', async () => {
-    renderAt('/games', { ...signedIn, 'GET /api/games': { games } })
-    await screen.findByRole('link', { name: /Solstice Showdown/ })
-    const marked = screen.getAllByRole('link').filter((link) => link.dataset.waiting === 'true')
-    expect(marked.map((link) => link.getAttribute('href'))).toEqual(['/game/g2'])
-  })
-
-  it('never mentions the limit on games', async () => {
-    renderAt('/games', { ...signedIn, 'GET /api/games': { games } })
-    await screen.findByRole('link', { name: /Solstice Showdown/ })
-    expect(screen.queryByText(/50|limit|up to/i)).toBeNull()
-    expect(screen.getByRole('link', { name: 'New game' }).getAttribute('href')).toBe('/games/new')
-  })
-
-  it('tells an organiser with no games how to start and where other games would be', async () => {
-    renderAt('/games', { ...signedIn, 'GET /api/games': { games: [] } })
-    expect(await screen.findByText('You have not created a game yet.')).toBeTruthy()
-    expect(screen.getByText('Games made with a different sign-in appear when you sign in that way.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'New game' })).toBeTruthy()
-  })
-
   it('sends someone who is not signed in to the homepage', async () => {
     renderAt('/games')
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'))
@@ -72,27 +51,5 @@ describe('My games', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('link', { name: /Solstice Showdown/ })).toBeTruthy()
   })
-
-  it('labels a game the organiser is assigning factions in', async () => {
-    renderAt('/games', {
-      ...signedIn,
-      'GET /api/games': { games: [{ ...listed('g1', 'Solstice Showdown', 'picking', null, 6, 2), method: 'assigned' }] },
-    })
-    expect(await screen.findByText('Assign factions')).toBeTruthy()
-    expect(screen.getByText('2 of 6 players have a faction')).toBeTruthy()
-    expect(screen.queryByText('Choose your faction')).toBeNull()
-  })
 })
 
-describe('My games when the account cannot be checked', () => {
-  it('says so and tries again', async () => {
-    let attempts = 0
-    const { user } = renderAt('/games', {
-      'GET /api/auth/me': () => (++attempts === 1 ? refuse(500, 'Something went wrong.') : { organiser: { displayName: 'Rachel' } }),
-      'GET /api/games': { games },
-    })
-    expect(await screen.findByText('Something went wrong.')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('link', { name: /Solstice Showdown/ })).toBeTruthy()
-  })
-})

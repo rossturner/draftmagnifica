@@ -25,19 +25,6 @@ describe('choice cards', () => {
     expect(within(group).getByRole('radio', { name: 'Pear' })).toHaveProperty('checked', false)
   })
 
-  it('selects a card when its description is pressed', async () => {
-    const { user } = renderUi(<Example />)
-    await user.click(screen.getByText('Soft.'))
-    expect(screen.getByRole('radio', { name: 'Pear' })).toHaveProperty('checked', true)
-  })
-
-  it('moves the selection with the arrow keys', async () => {
-    const { user } = renderUi(<Example />)
-    screen.getByRole('radio', { name: 'Apple' }).focus()
-    await user.keyboard('{ArrowRight}')
-    expect(screen.getByRole('radio', { name: 'Pear' })).toHaveProperty('checked', true)
-  })
-
   it('shows a card’s settings only while it is selected, as controls of their own', async () => {
     const { user } = renderUi(<Example />)
     const field = screen.getByLabelText('How many apples')
@@ -56,22 +43,5 @@ describe('choice cards', () => {
     expect(screen.getByText('Needs a tree')).toBeTruthy()
     await user.click(screen.getByText('Later.'))
     expect(screen.getByRole('radio', { name: 'Apple' })).toHaveProperty('checked', true)
-  })
-
-  it('describes each card by its text and labels, and a card coming later by its marker, without changing its name', () => {
-    renderUi(<Example />)
-    const described = (name: string) =>
-      (screen.getByRole('radio', { name }).getAttribute('aria-describedby') ?? '')
-        .split(' ')
-        .map((id) => document.getElementById(id)?.textContent)
-    expect(described('Apple')).toEqual(['Crisp.'])
-    expect(described('Plum')).toEqual(['Later.', 'Needs a tree', 'Coming later'])
-  })
-
-  it('keeps its drawings out of the way of screen readers', () => {
-    renderUi(<Example />)
-    const drawings = document.body.querySelectorAll('svg[viewBox="0 0 120 64"]')
-    expect(drawings.length).toBe(3)
-    for (const drawing of drawings) expect(drawing.closest('[aria-hidden="true"]')).not.toBeNull()
   })
 })

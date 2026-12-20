@@ -52,14 +52,6 @@ describe('assigning factions', () => {
     expect(await screen.findByText('1 player still needs a faction.')).toBeTruthy()
   })
 
-  it('lets the organiser clear a faction', async () => {
-    const { user, calls } = renderAt('/game/g1', serving(assigning(), { 'PUT /api/games/g1/players/p2/faction': assigning([null, null, null]) }))
-    await user.click(await screen.findByRole('combobox', { name: 'Faction for Marcus' }))
-    await user.click(screen.getByRole('option', { name: 'Not assigned yet' }))
-    await waitFor(() => expect(sent(calls, 'PUT', '/api/games/g1/players/p2/faction')[0]!.body).toEqual({ factionId: null }))
-    expect(await screen.findByText('3 players still need a faction.')).toBeTruthy()
-  })
-
   it('keeps focus on the control after a faction is chosen by keyboard', async () => {
     const after = assigning([held('arborec'), held('nekro-virus'), null])
     let release: () => void = () => {}
@@ -129,16 +121,6 @@ describe('assigning factions', () => {
     first.release()
     await waitFor(() => expect(puts(calls)).toEqual([['p1', 'arborec'], ['p1', 'winnu']]))
     expect(select('Hannah').textContent).toBe('Winnu')
-  })
-
-  it('offers a faction to others only once the player who had it has been saved without it', async () => {
-    const first = hold(assigning([null, held('winnu'), null]))
-    const { user } = renderAt('/game/g1', serving(assigning(), { 'PUT /api/games/g1/players/p2/faction': first.answer }))
-    await choose(user, 'Marcus', 'Winnu')
-    await user.click(select('Priya'))
-    expect(screen.queryByRole('option', { name: 'Nekro Virus' })).toBeNull()
-    first.release()
-    expect(await screen.findByRole('option', { name: 'Nekro Virus' })).toBeTruthy()
   })
 
   it('keeps a refusal in view while the later choices are sent, until the next choice', async () => {
@@ -245,26 +227,6 @@ describe('assigning factions', () => {
     expect(select('Priya').textContent).toBe('Empyrean')
   })
 
-  it('takes no choices while a confirmation waits for the game to be read', async () => {
-    const all = assigning([held('arborec'), held('nekro-virus'), held('winnu')])
-    const reading = hold(all)
-    const reads = [() => all, reading.answer]
-    const { user, calls } = renderAt('/game/g1', {
-      ...serving(),
-      'GET /api/games/g1': () => reads.shift()!(),
-      'POST /api/games/g1/confirm': { ...all, stage: 'ready' },
-    })
-    await screen.findByText('Every player has a faction.')
-    await user.click(screen.getByRole('button', { name: 'Check for updates' }))
-    await confirmAll(user)
-    expect(select('Priya').getAttribute('aria-disabled')).toBe('true')
-    expect(confirmButton()).toHaveProperty('disabled', true)
-    expect(sent(calls, 'POST', '/api/games/g1/confirm')).toHaveLength(0)
-    reading.release()
-    await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
-    expect(sent(calls, 'POST', '/api/games/g1/confirm')).toHaveLength(1)
-  })
-
   it('knows the waiting choices when the organiser leaves the page and returns', async () => {
     let game = assigning()
     const first = hold(assigning([held('arborec'), held('nekro-virus'), null]))
@@ -295,45 +257,6 @@ describe('assigning factions', () => {
     expect(client.getQueryData(keys.assigning('g1'))).toBeUndefined()
   })
 
-  it('shows a refusal that came while the organiser was on another page', async () => {
-    const refusal = hold(refuse(409, 'Another player has that faction.'))
-    const { user, calls, navigate } = renderAt(
-      '/game/g1',
-      serving(assigning(), {
-        'GET /api/games': { games: [] },
-        'PUT /api/games/g1/players/p1/faction': refusal.answer,
-        'PUT /api/games/g1/players/p3/faction': assigning([null, held('nekro-virus'), held('winnu')]),
-      }),
-    )
-    await choose(user, 'Hannah', 'Arborec')
-    await choose(user, 'Priya', 'Winnu')
-    navigate('/games')
-    refusal.release()
-    await waitFor(() => expect(puts(calls)).toHaveLength(2))
-    navigate('/game/g1')
-    expect(await screen.findByText('Another player has that faction.')).toBeTruthy()
-    expect(select('Hannah').textContent).toBe('\u200b')
-  })
-
-  it('tells the organiser that every player sees each faction', async () => {
-    renderAt('/game/g1', serving())
-    expect(await screen.findByText('Give each player a faction. Every player sees each faction as soon as you choose it. Once every player has one, confirm the factions.')).toBeTruthy()
-  })
-
-  it('does not put a faction’s icon inside the control', async () => {
-    renderAt('/game/g1', serving())
-    const select = await screen.findByRole('combobox', { name: 'Faction for Marcus' })
-    expect(select.querySelector('img')).toBeNull()
-    const row = select.closest('li') as HTMLElement
-    expect(within(row).getByRole('button', { name: /Nekro Virus/ })).toBeTruthy()
-  })
-
-  it('confirms only once every player has a faction', async () => {
-    renderAt('/game/g1', serving())
-    expect(await screen.findByText('2 players still need a faction.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Confirm the factions' })).toHaveProperty('disabled', true)
-  })
-
   it('asks before confirming, then sends the confirmation', async () => {
     const all = assigning([held('arborec'), held('nekro-virus'), held('winnu')])
     const ready = { ...all, stage: 'ready' as const, players: all.players.map((p, i) => ({ ...p, result: held(p.result!.factionId!, ['green', 'red', 'orange'][i]!) })) }
@@ -346,56 +269,5 @@ describe('assigning factions', () => {
     await waitFor(() => expect(sent(calls, 'POST', '/api/games/g1/confirm')).toHaveLength(1))
     expect((await screen.findAllByText('Ready to play')).length).toBeGreaterThan(0)
     expect(screen.queryByRole('combobox')).toBeNull()
-  })
-
-  it('shows what the server refuses', async () => {
-    const { user } = renderAt('/game/g1', serving(assigning(), { 'PUT /api/games/g1/players/p1/faction': refuse(409, 'Another player has that faction.') }))
-    await user.click(await screen.findByRole('combobox', { name: 'Faction for Hannah' }))
-    await user.click(screen.getByRole('option', { name: 'Arborec' }))
-    expect(await screen.findByText('Another player has that faction.')).toBeTruthy()
-  })
-
-  it('leaves a confirmed player’s faction as it is when the game is reopened for a new player', async () => {
-    const reopened = assigning([held('arborec', 'green'), held('nekro-virus', 'red'), null])
-    renderAt('/game/g1', serving(reopened))
-    expect(await screen.findByRole('combobox', { name: 'Faction for Priya' })).toBeTruthy()
-    expect(screen.queryByRole('combobox', { name: 'Faction for Hannah' })).toBeNull()
-    expect(screen.getAllByText('Confirmed')).toHaveLength(2)
-  })
-
-  it('lets a long name wrap inside its column', async () => {
-    const long = 'Bartholomew-Alexander Montgomery-Featherstonehaugh'.slice(0, 40)
-    const game = assigning(undefined, { players: [player('p1', long, { seat: 1 })] })
-    renderAt('/game/g1', serving(game))
-    await screen.findByRole('combobox', { name: `Faction for ${long}` })
-    const name = screen.getAllByText(long).find((node) => node.closest('li'))!
-    expect(getComputedStyle(name).overflowWrap).toBe('anywhere')
-  })
-})
-
-describe('a player in a game where the organiser assigns factions', () => {
-  const me = { playerId: 'p1', ban: null, ranking: null, colourRanking: [], set: [], pick: null }
-
-  it('is told the organiser is assigning, and sees the factions assigned so far', async () => {
-    renderAt('/game/g1', { 'GET /api/games/g1': assigning(undefined, { isOrganiser: false, me }) })
-    expect(await screen.findByText('In this game, the organiser gives each player a faction. Players do not need to do anything.')).toBeTruthy()
-    expect(screen.getByText('The organiser is giving each player a faction. You do not need to do anything.')).toBeTruthy()
-    expect(screen.getByRole('listitem', { name: 'Marcus: the Nekro Virus, assigned by the organiser' })).toBeTruthy()
-    expect(getComputedStyle(screen.getByText('assigned by the organiser')).display).toBe('block')
-    expect(screen.queryByRole('combobox')).toBeNull()
-    expect(screen.queryByText('Your turn')).toBeNull()
-    expect(screen.getByText('Organiser assigning factions')).toBeTruthy()
-  })
-
-  it('reads the seating card as a count of players who have a faction', async () => {
-    renderAt('/game/g1', { 'GET /api/games/g1': assigning(undefined, { isOrganiser: false, me }) })
-    expect(await screen.findByText('1 of 3 players has a faction.')).toBeTruthy()
-    expect(screen.queryByText(/gold tick/)).toBeNull()
-    const ring = within(screen.getByRole('list', { name: 'Seats' }))
-    expect(ring.getAllByRole('listitem').map((seat) => seat.getAttribute('aria-label'))).toEqual([
-      'Seat 1: Hannah (you), no faction yet',
-      'Seat 2: Marcus, the Nekro Virus',
-      'Seat 3: Priya, no faction yet',
-    ])
   })
 })

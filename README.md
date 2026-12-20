@@ -24,11 +24,12 @@ To sign in locally, create an OAuth app with Google or Discord and put its ID an
 
 | Command | What it does |
 |---|---|
-| `npm test` | Runs the Worker tests against a local database and the page tests |
+| `npm test` | Runs every test. See [Testing strategy](docs/testing.md) |
 | `npm run typecheck` | Checks types |
 | `npm run lint` | Checks for common mistakes |
 | `npm run build` | Typechecks and builds for production |
-| `npx vitest run --project pages` | Runs only the page tests (`--project worker` runs only the Worker tests) |
+| `npx vitest --changed` | Runs only the tests that uncommitted changes affect, and again on each save |
+| `npx vitest --project rules` | Runs only the draft and map rules (`worker` and `pages` are the other projects) |
 | `npm run icons` | Fetches the faction icons again. Only needed when the list of factions changes |
 | `npm run tiles` | Paints the artwork of every system tile into `public/tiles/` and rebuilds the tile library page. `npm run tiles -- 18 4254` paints only those tiles |
 | `npm run tiles:library` | Serves the tile library at http://localhost:5199: each tile's original art beside our drawing, at full size and at map size |

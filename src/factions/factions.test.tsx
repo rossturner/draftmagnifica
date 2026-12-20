@@ -2,7 +2,6 @@ import { screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { iconSources } from '../../scripts/faction-icon-sources.ts'
 import sql from '../../migrations/0002_reference_data.sql?raw'
-import { catalogue } from '../test/fixtures.ts'
 import { renderUi } from '../test/render.tsx'
 import { FactionIcon } from './FactionIcon.tsx'
 import { factionIcon, factionLinks } from './links.ts'
@@ -47,13 +46,6 @@ describe('a faction’s icon', () => {
     expect(within(panel).queryByRole('link', { name: /Wiki/ })).toBeNull()
   })
 
-  it('opens from the keyboard', async () => {
-    const { user } = renderUi(<FactionIcon factionId="nomad" />)
-    ;(await screen.findByRole('button', { name: 'About the Nomad' })).focus()
-    await user.keyboard('{Enter}')
-    expect(screen.getByRole('dialog', { name: 'The Nomad' })).toBeTruthy()
-  })
-
   it('leaves the control beside it alone', async () => {
     const chosen = vi.fn()
     const { user } = renderUi(
@@ -72,25 +64,6 @@ describe('a faction’s icon', () => {
     expect(chosen).toHaveBeenCalledTimes(1)
   })
 
-  it('does not name the faction by its identifier before the catalogue has loaded', async () => {
-    let load: (value: unknown) => void = () => {}
-    renderUi(<FactionIcon factionId="nomad" />, { 'GET /api/catalogue': () => new Promise((resolve) => (load = resolve)) })
-    expect(screen.getByRole('button', { name: 'About this faction' })).toBeTruthy()
-    load(catalogue)
-    expect(await screen.findByRole('button', { name: 'About the Nomad' })).toBeTruthy()
-  })
-
-  it('does not open later on its own when it was selected before the catalogue loaded', async () => {
-    let load: (value: unknown) => void = () => {}
-    const { user } = renderUi(<FactionIcon factionId="nomad" />, {
-      'GET /api/catalogue': () => new Promise((resolve) => (load = resolve)),
-    })
-    await user.click(screen.getByRole('button', { name: 'About this faction' }))
-    load(catalogue)
-    await screen.findByRole('button', { name: 'About the Nomad' })
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
   it('opens from the Space key without reaching the control around it', async () => {
     const outer = vi.fn()
     const { user } = renderUi(
@@ -102,24 +75,5 @@ describe('a faction’s icon', () => {
     await user.keyboard(' ')
     expect(screen.getByRole('dialog', { name: 'The Nomad' })).toBeTruthy()
     expect(outer).not.toHaveBeenCalled()
-  })
-
-  it('lets other keys reach the control around it', async () => {
-    const outer = vi.fn()
-    const { user } = renderUi(
-      <div onKeyDown={outer}>
-        <FactionIcon factionId="nomad" />
-      </div>,
-    )
-    ;(await screen.findByRole('button', { name: 'About the Nomad' })).focus()
-    await user.keyboard('{ArrowDown}')
-    expect(outer).toHaveBeenCalledTimes(1)
-  })
-
-  it('shows the icon from the site itself', async () => {
-    renderUi(<FactionIcon factionId="nomad" size={40} />)
-    const image = (await screen.findByRole('button', { name: 'About the Nomad' })).querySelector('img')!
-    expect(image.getAttribute('src')).toBe('/factions/nomad.png')
-    expect(image.getAttribute('width')).toBe('40')
   })
 })

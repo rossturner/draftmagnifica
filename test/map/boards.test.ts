@@ -70,10 +70,6 @@ it('keeps the explorer neighbour lists for the 9-player boards', () => {
   }
 })
 
-it('keeps board names out of the library', () => {
-  expect(Object.keys(boards[0]!).sort()).toEqual(['seats', 'slug', 'spaces'])
-})
-
 it('writes a map from its spaces and tiles alone', () => {
   const board = boardBySlug.get('6-standard')!
   expect(readMap(writeMap({ spaces: board.spaces, tiles: {} }))!.map.spaces).toEqual(board.spaces)

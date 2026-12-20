@@ -8,7 +8,7 @@
     "build": "tsc -b && cf build",
     "typecheck": "tsc -b",
     "lint": "oxlint",
-    "test": "vitest run",
+    "test": "node scripts/test.ts",
     "db:types": "node scripts/gen-db-types.ts",
     "db:migrate": "cf d1 migrations apply 968e968e-9711-46ea-bcaa-d1b94856d101 --local",
     "check:migrations": "node scripts/check-migrations.ts",

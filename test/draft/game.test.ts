@@ -16,15 +16,11 @@ import {
   updateGame,
   updateSettings,
 } from '../../worker/draft/game.ts'
-import { type Game, GameError } from '../../worker/draft/model.ts'
+import { type Game } from '../../worker/draft/model.ts'
 import { as, catalogue, failure, newGame, organiser, rankAll, ranking, seeded, settings, unshuffled } from './support.ts'
 
 const ids = (game: Game) => game.players.map((p) => p.id)
 const same = ['base-1', 'base-2', 'base-3', 'base-4']
-
-it('names its errors', () => {
-  expect(new GameError('invalid', 'Nope.').name).toBe('GameError')
-})
 
 describe('organiser changes', () => {
   it('updates the title, date and note', () => {

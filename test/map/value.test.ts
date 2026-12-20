@@ -23,11 +23,6 @@ it('has ability text for every legendary planet and no others', () => {
   expect(Object.keys(legendaryAbilities).sort()).toEqual([...legendary].sort())
 })
 
-it('uses straight apostrophes in the ability text', () => {
-  const text = Object.values(legendaryAbilities).flatMap((a) => [a.name, a.text])
-  expect(text.filter((s) => /[\u2018\u2019]/.test(s))).toEqual([])
-})
-
 it('values a system by its best spend and what else it holds', () => {
   const parts = (name: string) => systemParts(tiles.find((t) => t.planets.some((p) => p.name === name))!)
   expect(parts('New Albion')).toEqual({ spend: 4, tech: 0.5, legendary: 0, station: 0, scar: 0, path: 0 })

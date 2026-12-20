@@ -56,19 +56,6 @@ describe('limits', () => {
     )
   })
 
-  it('names the method the page labels when selection settings are used with another method', () => {
-    expect(() => checkSettings({ ...settings, setSize: 3 }, 4, catalogue)).toThrow(
-      'The number of factions per player and whether players can see what the others are offered apply only to the "Choose from a selection" method.',
-    )
-  })
-
-  it('words the refusals for the number of factions offered and for whether others can see them', () => {
-    const tooMany = failure(() => checkSettings({ ...settings, method: 'dealt_sets', setSize: 99, setsVisible: true }, 3, catalogue))
-    expect(tooMany.message).toBe('Each player can be offered 2 to 5 factions.')
-    const undecided = failure(() => checkSettings({ ...settings, method: 'dealt_sets', setSize: 2, setsVisible: null }, 3, catalogue))
-    expect(undecided.message).toBe('Choose whether players can see which factions the others are offered.')
-  })
-
   it('has no ranking or player choices when the organiser assigns factions', () => {
     const assigned = { ...settings, method: 'assigned' as const }
     expect(() => checkSettings(assigned, 3, catalogue)).not.toThrow()

@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import type { ReactNode } from 'react'
 import { act } from 'react'
@@ -18,6 +18,11 @@ export type Served = Record<string, Handler>
 
 export const refuse = (status: number, error: string, field?: string) =>
   Response.json(field ? { error, field } : { error }, { status })
+
+export async function enter(user: UserEvent, field: HTMLElement, text: string) {
+  await user.click(field)
+  await user.paste(text)
+}
 
 export function serve(routes: Served) {
   const calls: { method: string; path: string; body: unknown }[] = []

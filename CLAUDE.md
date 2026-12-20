@@ -8,6 +8,7 @@ See [README.md](README.md) for commands, database changes and deployment. Run `n
 
 - [Roadmap](docs/roadmap.md): what the site should do, what is built and what is planned, including the rules for keeping track of a game on game day. Add to it when a requirement is agreed.
 - [Architecture and development practices](docs/architecture.md): the layers, the request path, secrecy, links and sign-in, the data model, the pages and the wording standard, testing and conventions. Read it before changing code.
+- [Testing strategy](docs/testing.md): what earns a test and what does not. Read it before adding one.
 - [Twilight Imperium reference](docs/twilight-imperium.md): the game, its expansions, faction lists and player counts. Check it before writing anything that depends on game rules or faction data.
 - [TI4 Lab (tidraft.com)](docs/tidraft.md): how an existing TI4 draft tool works, with ideas worth considering.
 - [Material UI documentation index](https://mui.com/material-ui/llms.txt): the pages use Material UI 9. Fetch this index, then the `.md` page it lists for the component or theming topic, before writing MUI code. Don't rely on memory of older versions.
@@ -23,8 +24,7 @@ One Cloudflare Worker serves the React app and a Hono API under `/api`, with one
 - `worker/game-access.ts`: `access('anyone' | 'manager')` identifies the caller, and `changeGame` loads, applies a rule and saves, retrying once.
 - `worker/routes/`: the routes and their input schemas.
 - `src/`: the pages. `copy.ts` holds every piece of text people read, `game/` is the game page, and `useChange` in `src/game/useChange.ts` is how a page changes a game. Every control that changes a game uses it, except deleting a game, which returns no game.
-- `test/`: the `worker` Vitest project. It mirrors `worker/` and runs in the Workers runtime against a real local D1. Write the failing test first.
-- Page tests are the `pages` project: they run in jsdom beside the code in `src/`, with helpers in `src/test/`.
+- `test/`: tests of the Worker. Page tests sit beside the code in `src/`, with helpers in `src/test/`.
 
 ## Differences from the stack document
 
@@ -34,6 +34,7 @@ One Cloudflare Worker serves the React app and a Hono API under `/api`, with one
 
 ## Rules
 
+- Write few tests, each for a mistake that would matter: a wrong draft, a leaked choice, lost data, someone locked out, or a page action that stops working. Test it once, at the lowest level that can catch it, with the failing test first. Never test wording, styling, layout or that something is shown. The whole run must stay under 20 seconds.
 - Deploy only when the owner asks. Otherwise commit locally and say the change is ready to deploy. The same goes for production database migrations and Worker secrets. How to deploy is in the README.
 - Never persist JSON documents, either as a blob per entity or inside a column. Use relational tables with typed columns.
 - Don't poll for updates. The free plan has a daily request limit, so fetch when the page opens, when the user returns to the tab, after they submit, and when they press refresh.

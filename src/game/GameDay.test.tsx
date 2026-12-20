@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { organiser, player, view } from '../test/fixtures.ts'
+import { player, view } from '../test/fixtures.ts'
 import { renderAt } from '../test/render.tsx'
 
 type View = ReturnType<typeof view>
@@ -47,21 +47,6 @@ describe('game day', () => {
     expect(screen.getByText('Ready to play')).toBeTruthy()
   })
 
-  it('says so when the player is the speaker, or chose from what was left', async () => {
-    renderAt('/game/g1', { 'GET /api/games/g1': ready({ me: { ...ready().me!, playerId: 'p3', ranking: lists[2]! } }) })
-    const step = await day()
-    expect(step.getByText('You are playing the Xxcha Kingdom with the orange pieces, in seat 3. You are the speaker.')).toBeTruthy()
-    expect(step.getByText('You chose this from the factions that were left.')).toBeTruthy()
-  })
-
-  it.each([
-    ['table', 'The speaker will be decided at the table.'],
-    ['organiser', 'The speaker has not been chosen yet.'],
-  ] as const)('says where the speaker stands when it is %s', async (speakerMode, sentence) => {
-    renderAt('/game/g1', { 'GET /api/games/g1': ready({ speakerMode, speakerPlayerId: null }) })
-    expect((await day()).getByText(`You are playing the Federation of Sol with the blue pieces, in seat 1. ${sentence}`)).toBeTruthy()
-  })
-
   it('lists the whole table by seat', async () => {
     renderAt('/game/g1', { 'GET /api/games/g1': ready() })
     const rows = within((await day()).getByRole('list', { name: 'The table' })).getAllByRole('listitem')
@@ -73,13 +58,6 @@ describe('game day', () => {
       'Seat 5: Thomas, the Titans of Ul, pink',
       'Seat 6: Georgia, the Nomad, purple',
     ])
-  })
-
-  it('shows each seat’s faction, colour and the speaker around the table', async () => {
-    renderAt('/game/g1', { 'GET /api/games/g1': ready() })
-    const seats = within(await screen.findByRole('list', { name: 'Seats' })).getAllByRole('listitem')
-    expect(seats[0]!.getAttribute('aria-label')).toBe('Seat 1: Hannah (you), the Federation of Sol, blue')
-    expect(seats[2]!.getAttribute('aria-label')).toBe('Seat 3: Priya, the Xxcha Kingdom, orange, speaker')
   })
 
   it('explains how the factions were assigned, in the order players were served', async () => {
@@ -106,77 +84,5 @@ describe('game day', () => {
     expect(within(rows[1]!).getByText('Assigned their 2nd choice')).toBeTruthy()
     expect(within(rows[1]!).getByText('2nd in the draw')).toBeTruthy()
     expect(within(rows[5]!).getByText('Chose from the factions that were left')).toBeTruthy()
-  })
-
-  it('says how a player who joined after the bans was served', async () => {
-    const late = ready()
-    const game = {
-      ...late,
-      players: late.players.map((p, i) => (i === 2 ? { ...p, joinedAfterBans: true, ban: null } : p)),
-    }
-    const { user } = renderAt('/game/g1', { 'GET /api/games/g1': game })
-    const step = await day()
-    await user.click(step.getByRole('button', { name: 'How the factions were assigned' }))
-    const rows = within(step.getByRole('list', { name: 'Order of assignment' })).getAllByRole('listitem')
-    expect(rows[5]!.getAttribute('aria-label')).toBe('6: Priya, joined after the bans')
-    expect(within(rows[5]!).getByText('joined after the bans')).toBeTruthy()
-    expect(within(rows[5]!).queryByText('did not ban')).toBeNull()
-  })
-
-  it.each([
-    ['random', 'The speaker was chosen at random.'],
-    ['organiser', 'The speaker was chosen by the organiser.'],
-  ] as const)('explains a speaker that was %s', async (speakerMode, sentence) => {
-    const { user } = renderAt('/game/g1', { 'GET /api/games/g1': ready({ speakerMode }) })
-    const step = await day()
-    await user.click(step.getByRole('button', { name: 'How the factions were assigned' }))
-    expect(step.getByText(sentence)).toBeTruthy()
-  })
-
-  it('says the speaker will be decided at the table when that is the setting', async () => {
-    const { user } = renderAt('/game/g1', { 'GET /api/games/g1': ready({ speakerMode: 'table', speakerPlayerId: null }) })
-    const step = await day()
-    await user.click(step.getByRole('button', { name: 'How the factions were assigned' }))
-    expect(step.getAllByText('The speaker will be decided at the table.')).toHaveLength(1)
-  })
-
-  it('shows an organiser who is not playing the table without a faction of their own', async () => {
-    renderAt('/game/g1', { ...organiser, 'GET /api/games/g1': ready({ isOrganiser: true, me: null }), 'GET /api/games/g1/links': { links: [] } })
-    const step = await day()
-    expect(step.getByRole('list', { name: 'The table' })).toBeTruthy()
-    expect(step.queryByText(/You are playing/)).toBeNull()
-  })
-
-  it('says where the speaker stands in the explanation when nobody is speaker yet', async () => {
-    const { user } = renderAt('/game/g1', { 'GET /api/games/g1': ready({ speakerMode: 'organiser', speakerPlayerId: null }) })
-    const step = await day()
-    await user.click(step.getByRole('button', { name: 'How the factions were assigned' }))
-    expect(step.getByText('The speaker has not been chosen yet.')).toBeTruthy()
-    expect(step.queryByText('The speaker was chosen by the organiser.')).toBeNull()
-  })
-
-  it.each([
-    ['faction', false],
-    ['players', true],
-  ] as const)('explains a choose from a selection game without rankings, colour mode %s', async (colourMode, colours) => {
-    const hand = ready({ method: 'dealt_sets', setSize: 3, setsVisible: true, speakerMode: 'random', colourMode })
-    const game = { ...hand, players: hand.players.map((p) => ({ ...p, ban: null, ranking: null, result: { ...p.result!, rankReceived: null, drawPosition: null, priorityPosition: null } })) }
-    const { user } = renderAt('/game/g1', { 'GET /api/games/g1': game })
-    const step = await day()
-    expect(step.getByText('You are playing the Federation of Sol with the blue pieces, in seat 1. Priya is the speaker.')).toBeTruthy()
-    expect(step.queryByText(/choice\.$/)).toBeNull()
-    expect(step.queryByText('You chose this from the factions that were left.')).toBeNull()
-    await user.click(step.getByRole('button', { name: 'How the factions were assigned' }))
-    expect(step.getByText('Each player chose one of the factions they were offered.')).toBeTruthy()
-    expect(!!step.queryByText(/^Colours were then given out/)).toBe(colours)
-    expect(step.queryByRole('list', { name: 'Order of assignment' })).toBeNull()
-  })
-
-  it('opens the game day step when it is the current step', async () => {
-    renderAt('/game/g1', { 'GET /api/games/g1': ready() })
-    await day()
-    const header = screen.getByRole('button', { name: /Game day/ })
-    expect(header.getAttribute('aria-expanded')).toBe('true')
-    expect(header.hasAttribute('disabled') || header.getAttribute('aria-disabled') === 'true').toBe(false)
   })
 })

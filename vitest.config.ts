@@ -4,7 +4,11 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig(async () => ({
   test: {
+    maxWorkers: '50%',
     projects: [
+      {
+        test: { name: 'rules', environment: 'node', isolate: false, include: ['test/draft/**/*.test.ts', 'test/map/**/*.test.ts'] },
+      },
       {
         plugins: [
           cloudflareTest({
@@ -21,7 +25,7 @@ export default defineConfig(async () => ({
             },
           }),
         ],
-        test: { name: 'worker', include: ['test/**/*.test.ts'], setupFiles: ['test/setup.ts'] },
+        test: { name: 'worker', include: ['test/api/**/*.test.ts', 'test/db/**/*.test.ts'], setupFiles: ['test/setup.ts'], isolate: false },
       },
       {
         plugins: [react()],
@@ -30,6 +34,8 @@ export default defineConfig(async () => ({
           environment: 'jsdom',
           include: ['src/**/*.test.{ts,tsx}'],
           setupFiles: ['src/test/setup.ts'],
+          pool: 'threads',
+          isolate: false,
           testTimeout: 20000,
         },
       },

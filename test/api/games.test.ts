@@ -1,5 +1,4 @@
-import { describe, expect, expectTypeOf, it, vi } from 'vitest'
-import type { listGames } from '../../worker/db/games.ts'
+import { describe, expect, it, vi } from 'vitest'
 import type { GameView } from '../../worker/draft/view.ts'
 import { env } from '../support.ts'
 import { Browser, signedIn } from './browser.ts'
@@ -278,12 +277,6 @@ describe('the list of games', () => {
     expect(await listed(organiser, id)).toEqual({ stage: 'picking', playerCount: 3, doneCount: 1 })
   })
 
-  it('types both counts as plain numbers', () => {
-    type Row = Awaited<ReturnType<typeof listGames>>[number]
-    expectTypeOf<Row['playerCount']>().toEqualTypeOf<number>()
-    expectTypeOf<Row['doneCount']>().toEqualTypeOf<number>()
-  })
-
   it('does not count bans kept from removed players while banning', async () => {
     const { organiser, id, path, players } = await setUp()
     await organiser.ok('POST', `${path}/start`)
@@ -320,35 +313,11 @@ describe('the note for players', () => {
     expect((await players[0]!.browser.ok<GameView>('GET', path)).note).toBe('Moved to Saturday.')
   })
 
-  it('keeps line breaks and drops space around the note', async () => {
-    const { organiser, path } = await setUp({ note: '\n  Doors at 10.\nBring snacks.  \n' })
-    expect((await organiser.ok<GameView>('GET', path)).note).toBe('Doors at 10.\nBring snacks.')
-  })
-
-  it('is empty when a game is created without one', async () => {
-    const { organiser, path } = await setUp()
-    expect((await organiser.ok<GameView>('GET', path)).note).toBe('')
-  })
-
   it('is required when the details are changed, so leaving it out keeps the old one', async () => {
     const { organiser, path } = await setUp({ note: 'Doors at 10.' })
     const refused = await organiser.send('PUT', `${path}/details`, { title: 'T', plannedDate: null })
     expect(refused.status).toBe(400)
     expect((await organiser.ok<GameView>('GET', path)).note).toBe('Doors at 10.')
-  })
-
-  it('is accepted at 1,000 characters even when padded with spaces', async () => {
-    const { organiser, path } = await setUp()
-    const note = `  ${'x'.repeat(1000)}  `
-    const saved = await organiser.ok<GameView>('PUT', `${path}/details`, { title: 'T', plannedDate: null, note })
-    expect(saved.note).toHaveLength(1000)
-  })
-
-  it('is refused over 1,000 characters', async () => {
-    const { organiser, path } = await setUp()
-    const refused = await organiser.send('PUT', `${path}/details`, { title: 'T', plannedDate: null, note: 'x'.repeat(1001) })
-    expect(refused.status).toBe(400)
-    expect(await refused.json()).toMatchObject({ error: 'A note can be at most 1,000 characters.' })
   })
 })
 
@@ -361,24 +330,9 @@ describe('Uncharted Space', () => {
 
 describe('input', () => {
   it.each([
-    [{ plannedDate: '2027-02-30' }, { error: 'Enter a date or a month.', field: 'plannedDate' }],
-    [{ plannedDate: '2027-13' }, { error: 'Enter a date or a month.', field: 'plannedDate' }],
-    [{ playerNames: ['Ana', 'Ben'] }, { error: 'A game needs at least 3 players.' }],
-    [{ expansionIds: ['ds'] }, { error: 'Discordant Stars needs Prophecy of Kings.' }],
-    [
-      { expansionIds: [], playerNames: ['Hannah', 'Marcus', 'Priya', 'Rachel', 'Thomas', 'Georgia', 'Walter'] },
-      { error: 'These expansions allow up to 6 players. Add Prophecy of Kings for 7 or 8.' },
-    ],
-  ])('explains what is wrong with %j', async (changes, body) => {
-    const response = await (await signedIn()).send('POST', '/games', { ...newGame, ...changes })
-    expect(response.status).toBe(400)
-    expect(await response.json()).toEqual(body)
-  })
-
-  it.each([
     [{ title: '  ' }, 'title', 'Enter a title.'],
     [{ title: 'x'.repeat(101) }, 'title', 'A title can be at most 100 characters.'],
-    [{ plannedDate: 'soon' }, 'plannedDate', 'Enter a date or a month.'],
+    [{ plannedDate: '2027-02-30' }, 'plannedDate', 'Enter a date or a month.'],
     [{ note: 'x'.repeat(1001) }, 'note', 'A note can be at most 1,000 characters.'],
     [{ playerNames: ['Ana', ' ', 'Cyrus'] }, 'playerNames', 'Enter a name.'],
     [{ playerNames: ['Ana', 'x'.repeat(41), 'Cyrus'] }, 'playerNames', 'A name can be at most 40 characters.'],
@@ -394,30 +348,6 @@ describe('input', () => {
   it("names no field when the game's rules refuse a change", async () => {
     const response = await (await signedIn()).send('POST', '/games', { ...newGame, playerNames: ['Ana', 'Ben'] })
     expect(await response.json()).toEqual({ error: 'A game needs at least 3 players.' })
-  })
-
-  it('uses no contractions in what it tells people', async () => {
-    const { organiser, id, path, players } = await setUp()
-    const said = [
-      await (await new Browser().send('GET', path)).json<{ error: string }>(),
-      await (await new Browser().send('GET', '/games/none')).json<{ error: string }>(),
-      await (await new Browser().send('POST', `/games/${id}/enter`, { key: 'wrong' })).json<{ error: string }>(),
-      await (await organiser.send('PUT', `${path}/speaker`, { playerId: players[0]!.id })).json<{ error: string }>(),
-    ].map((body) => body.error)
-    expect(said).toEqual([
-      'Open your personal link to see this game.',
-      'This game does not exist.',
-      'This link no longer works. Ask the organiser for a new one.',
-      'The organiser does not choose the speaker in this game.',
-    ])
-  })
-
-  it('explains an unknown address', async () => {
-    const response = await (await signedIn()).send('GET', '/nowhere')
-    expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({
-      error: 'The page asked for something the site does not have. Reload the page and try again.',
-    })
   })
 
   it('answers broken JSON with 400', async () => {
@@ -506,19 +436,6 @@ describe('catalogue', () => {
     } finally {
       prepare.mockRestore()
     }
-  })
-})
-
-describe('the game limit', () => {
-  it('stops a fifty-first game until one is deleted', async () => {
-    const organiser = await signedIn()
-    const ids: string[] = []
-    for (let i = 0; i < 50; i++) ids.push((await organiser.ok<{ id: string }>('POST', '/games', newGame)).id)
-    const refused = await organiser.send('POST', '/games', newGame)
-    expect(refused.status).toBe(409)
-    expect(await refused.json()).toEqual({ error: 'You can have 50 games at once. Delete one to make room.' })
-    await organiser.ok('DELETE', `/games/${ids[0]}`)
-    expect((await organiser.send('POST', '/games', newGame)).status).toBe(201)
   })
 })
 

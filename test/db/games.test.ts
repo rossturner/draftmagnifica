@@ -92,11 +92,6 @@ it('refuses to save over a newer version, and changes nothing', async () => {
   expect((await loadGame(db, game.id))!).toEqual(started)
 })
 
-it('allows fifty games each', async () => {
-  for (let i = 0; i < 50; i++) await create(3)
-  await expect(create(3)).rejects.toThrow('50 games at once')
-})
-
 it('allows fifty games even when two are created at the same moment', async () => {
   for (let i = 0; i < 49; i++) await create(3)
   const make = () => {

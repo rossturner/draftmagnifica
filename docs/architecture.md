@@ -203,14 +203,7 @@ Text people read follows one standard. All of it lives in `src/copy.ts`, except 
 
 ## Testing
 
-Tests run with Vitest in two projects. `worker` runs in the Workers runtime (`@cloudflare/vitest-plugin`) against a real local D1 with every migration applied (`test/setup.ts`), and only Google and Discord are faked. Its files are in `test/`, mirroring `worker/`. `pages` runs in jsdom, with its files beside the code in `src/` and its helpers in `src/test/`. `src/test/render.tsx` renders the app at an address with the API answered from a table of routes, and records the calls made. Page tests check what a person would notice, by role and text. The Worker tests are:
-
-- `test/draft/`: the rules as plain functions. `support.ts` and `fixtures.ts` build games at any stage with a seeded `Chance`. This is where the draft's guarantees are pinned down, including the design's worked example and the check that a dishonest ranking never beats an honest one.
-- `test/db/`: storage, the schema's constraints and the reference data.
-- `test/map/`: the tiles, the boards, the seat values and the dealing of tiles, and the map strings of other tools. They use a seeded `Chance`.
-- `test/api/`: the Worker through `fetch`, as a browser would call it. `browser.ts` keeps cookies per simulated browser, and `game-setup.ts` creates a game with an organiser and players who have entered through their links. These cover secrecy at every stage, simultaneous submissions, retries, links and sign-in.
-
-Write the failing test first, and watch it fail for the expected reason before writing the code. Test output should be clean, so silence expected `console.error` calls.
+See [Testing strategy](testing.md) for what is worth a test, where each kind lives and how fast the tests must be.
 
 ## Practices
 

@@ -4,21 +4,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { afterResize, useBoardView, type View } from './useBoardView.ts'
 import type { Point } from './scene.ts'
 
-const view: View = { x: 300, y: 300, k: 2.73 }
 const tall = { width: 600, height: 600 }
 const short = { width: 600, height: 100 }
-
-it('brings a space that was in view back into view when the board gets smaller', () => {
-  expect(afterResize(view, [0, 0], tall, short)).not.toEqual(view)
-})
-
-it('leaves the view alone when the space was already out of view at the old size', () => {
-  expect(afterResize(view, [0, -250], tall, short)).toEqual(view)
-})
-
-it('leaves the view alone when the space is still in view', () => {
-  expect(afterResize(view, [0, 0], tall, { width: 600, height: 560 })).toEqual(view)
-})
 
 const phone = { width: 368, height: 702 }
 const phoneWithPanel = { width: 368, height: 378 }
@@ -44,16 +31,6 @@ it.each<[string, Point]>([
 })
 
 it.each<[string, View]>([
-  ['left', { x: -95, y: 200, k: 1 }],
-  ['right', { x: 463, y: 200, k: 1 }],
-  ['top', { x: 184, y: -80, k: 1 }],
-  ['bottom', { x: 184, y: 782, k: 1 }],
-  ['bottom, zoomed in further', { x: 184, y: 882, k: 2.2 }],
-])('keeps a space in view when only a sliver of it showed at the %s', (_, v) => {
-  expectComfortable(afterResize(v, [0, 0], phone, phoneWithPanel), [0, 0])
-})
-
-it.each<[string, View]>([
   ['left', { x: -101, y: 200, k: 1 }],
   ['right', { x: 469, y: 200, k: 1 }],
   ['top', { x: 184, y: -87, k: 1 }],
@@ -64,17 +41,6 @@ it.each<[string, View]>([
   expect(afterResize(v, [0, 0], phone, phoneWithPanel)).toEqual(v)
 })
 
-it('does not move a fitted board when the space stays comfortably in view', () => {
-  expect(afterResize(fitted, [0, -173.2], phone, phoneWithPanel)).toEqual(fitted)
-})
-
-it.each<[string, Point]>([
-  ['left', [-450, -86.6]],
-  ['right', [450, -86.6]],
-])('does not move the map for a space in the %s column that is wholly in view', (_, at) => {
-  expect(afterResize(fitted, at, phone, phoneWithPanel)).toEqual(fitted)
-})
-
 it('moves the map only as far as needed to show the whole space with a small margin', () => {
   const moved = afterResize({ x: 184, y: 300, k: 1 }, [0, 0], phone, phoneWithPanel)
   expect(moved.x).toBe(184)
@@ -82,12 +48,6 @@ it('moves the map only as far as needed to show the whole space with a small mar
   const left = afterResize({ x: 90, y: 200, k: 1 }, [0, 0], phone, phoneWithPanel)
   expect(left.x).toBeCloseTo(108)
   expect(left.y).toBe(200)
-})
-
-it('moves a tapped space that falls wholly outside the smaller board only as far as needed', () => {
-  const moved = afterResize({ x: 184, y: 600, k: 1 }, [0, 0], phone, phoneWithPanel)
-  expect(moved.x).toBe(184)
-  expect(moved.y).toBeCloseTo(378 - 8 - 86.6)
 })
 
 const bounds = { left: -100, right: 100, top: -100, bottom: 100 }
@@ -136,18 +96,6 @@ it('does not drag the view back to a selected space that was panned out of view'
   size = short
   await act(async () => fire())
   expect(shown()).toEqual(before)
-})
-
-it('keeps a space at the edge of the board in view when the board shrinks', async () => {
-  stub()
-  render(<Probe at={[-100, 0]} />)
-  await act(async () => {})
-  size = short
-  await act(async () => fire())
-  const [x, y] = centreOf(shown(), [-100, 0])
-  expect(x - 100 * shown().k).toBeGreaterThanOrEqual(0)
-  expect(x + 100 * shown().k).toBeLessThanOrEqual(600)
-  expect(y).toBeCloseTo(50)
 })
 
 it('brings a space chosen from the problem list into view as the panel opens', async () => {

@@ -45,3 +45,15 @@ it('keeps at most twenty steps behind a new map, the newest ones, and keeps the 
   expect(after.past[0]).toEqual(filled(1))
   expect(beforeNew({ now: fresh, past }, open('27 28 29 H0 30 H1')).past).toEqual(past)
 })
+
+it('undoes one step at a time, back to the map it opened with', () => {
+  const { result } = renderHook(() => useMapEditor(() => ({ now: first, past: [] }), true))
+  act(() => editor(result).place('0,-1', '27'))
+  const second = result.current.now
+  act(() => editor(result).place('0,-1', '35'))
+  act(() => editor(result).undo())
+  expect(result.current.now).toEqual(second)
+  act(() => editor(result).undo())
+  expect(result.current.now).toEqual(first)
+  expect(result.current.canUndo).toBe(false)
+})
