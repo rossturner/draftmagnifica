@@ -43,7 +43,7 @@ it('adds a home system and moves one', async () => {
 it('places the chosen hyperlane and turns it when it is selected again', async () => {
   const { user } = await shape()
   await user.click(button('Hyperlane'))
-  await user.click(within(screen.getByRole('group', { name: 'Hyperlane to place' })).getByRole('button', { name: /^Hyperlane 89A/ }))
+  await user.click(within(screen.getByRole('group', { name: 'Hyperlane tile' })).getByRole('button', { name: /^Hyperlane 89A/ }))
   await user.click(place('0,-1'))
   await waitFor(() => expect(address()).toContain('spaces=89A,'))
   expect(place('0,-1').getAttribute('aria-label')).toBe('Hyperlane 89A')

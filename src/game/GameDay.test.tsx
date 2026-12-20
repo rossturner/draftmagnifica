@@ -49,7 +49,7 @@ describe('game day', () => {
 
   it('lists the whole table by seat', async () => {
     renderAt('/game/g1', { 'GET /api/games/g1': ready() })
-    const rows = within((await day()).getByRole('list', { name: 'The table' })).getAllByRole('listitem')
+    const rows = within((await day()).getByRole('list', { name: 'Seats and factions' })).getAllByRole('listitem')
     expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
       'Seat 1: Hannah (you), the Federation of Sol, blue',
       'Seat 2: Marcus, the Naalu Collective, green',
@@ -63,7 +63,7 @@ describe('game day', () => {
   it('explains how the factions were assigned, in the order players were served', async () => {
     const { user } = renderAt('/game/g1', { 'GET /api/games/g1': ready() })
     const step = await day()
-    await user.click(step.getByRole('button', { name: 'How the factions were assigned' }))
+    await user.click(step.getByRole('button', { name: 'Faction assignment' }))
     expect(
       step.getByText(
         'The players were drawn in a random order. Players who did not ban were then moved ahead of players who did. In that order, each player was assigned the highest faction on their ranking that had not already been assigned. Players who joined after the bans came after everyone else. A player whose ranked factions had all been assigned chose from the factions that were left.',

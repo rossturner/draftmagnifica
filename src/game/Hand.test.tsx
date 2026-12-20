@@ -93,7 +93,7 @@ describe('the organiser during choose from a selection', () => {
     const hidden = picking({ isOrganiser: true, me: null }, false)
     renderAt('/game/g1', { ...organiser, ...serve({ ...hidden, players: hidden.players.map((p) => ({ ...p, set: null })) }, links) })
     const step = within(await screen.findByRole('region', { name: 'Choose your faction' }))
-    expect(step.getByText('What each player has been offered is hidden. To choose for a player, open their link in a private window.')).toBeTruthy()
+    expect(step.getByText('The factions offered to each player are hidden. To choose for a player, open their link in a private window.')).toBeTruthy()
     expect(step.queryByRole('button', { name: /Enter for/ })).toBeNull()
   })
 })
