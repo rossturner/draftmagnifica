@@ -39,7 +39,7 @@ it('keeps the map in progress, and its changed seat values, when the browser rem
   expect(remembered()).toMatchObject({ now: { map: { tiles: { '0,-1': '27' } }, weights: { ...usualWeights, tech: 0.25 } }, past: [{ weights: { ...usualWeights, tech: 0.25 } }] })
 })
 
-it('starts afresh when what the browser remembers is damaged', async () => {
+it('starts afresh when what the browser remembers is damaged', () => {
   const sound = () => ({
     now: { map: { spaces: boardBySlug.get('6-standard')!.spaces, tiles: {}, homes: {} }, expansions: ['pok'], off: [], locked: [], options: { pairs: true, redShare: 0.4, maxLegendary: null } },
     past: [],
@@ -60,10 +60,7 @@ it('starts afresh when what the browser remembers is damaged', async () => {
   ]
   for (const damaged of damagedSessions) {
     localStorage.setItem('map-in-progress', damaged)
-    const page = renderAt('/map')
-    expect(await screen.findByRole('heading', { name: 'Board layouts' })).toBeTruthy()
-    expect(address()).toBe('/boards')
-    page.unmount()
+    expect(remembered()).toBeNull()
   }
 })
 

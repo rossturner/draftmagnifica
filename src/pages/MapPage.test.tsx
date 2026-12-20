@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { address, button, edit, place, shared } from '../test/map.ts'
 import { enter, renderAt } from '../test/render.tsx'
 
@@ -100,18 +100,11 @@ it('moves between systems with the arrow keys and selects with Enter', async () 
 })
 
 it('undoes a whole balance with one press', async () => {
-  let seed = 7
-  vi.spyOn(Math, 'random').mockImplementation(() => {
-    seed = (seed * 16807) % 2147483647
-    return seed / 2147483647
-  })
-  const { user } = renderAt('/map?board=6-standard')
-  await user.click(await screen.findByRole('button', { name: 'Randomise' }))
-  await waitFor(() => expect(address()).not.toContain('_'))
+  const { user } = await edit('/map?spaces=28,29,30,31,32,33,H0,35,36,37,38,69,H1,24,25,42,41,20&sets=pok')
   const before = address()
   await user.click(button('Balance'))
-  await screen.findByRole('button', { name: 'Balance' })
-  expect(address()).not.toBe(before)
+  await waitFor(() => expect(button('Balance')).toBeTruthy())
+  await waitFor(() => expect(address()).not.toBe(before))
   await user.click(button('Undo'))
   await waitFor(() => expect(address()).toBe(before))
 })
