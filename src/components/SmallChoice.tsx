@@ -15,7 +15,7 @@ export function SmallChoice<T extends string>({ label, value, onChange, choices 
             label={
               <>
                 <Typography id={`${id}-${choice.value}`} variant="body2" sx={{ pt: 0.5, fontWeight: 600 }}>{choice.title}</Typography>
-                <Typography id={`${id}-${choice.value}-text`} variant="body2" color="text.secondary">{choice.text}</Typography>
+                <Typography id={`${id}-${choice.value}-text`} variant="body2" color="textSecondary">{choice.text}</Typography>
               </>
             }
             sx={{ alignItems: 'flex-start', ml: -0.5, mr: 0 }}

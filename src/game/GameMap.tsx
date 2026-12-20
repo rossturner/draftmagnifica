@@ -164,7 +164,7 @@ export function MapCard({ game }: { game: Game }) {
           {game.isOrganiser && warningsFor(game, drawn).map((text) => <Alert key={text} severity="warning">{text}</Alert>)}
           {usable && !drawnInStep && (
             <>
-              {game.map.hidden && <Typography color="text.secondary">{words.hidden}</Typography>}
+              {game.map.hidden && <Typography color="textSecondary">{words.hidden}</Typography>}
               <GameMapView drawn={usable} height={340} controls="none" />
             </>
           )}
@@ -174,10 +174,10 @@ export function MapCard({ game }: { game: Game }) {
               {drawn && <MapActions game={game} drawn={drawn} onEnlarge={() => setEnlarged(true)} />}
             </Stack>
           )}
-          {!(seated && usable) && <Typography color="text.secondary">{seated ? t.clockwise : t.randomLater}</Typography>}
+          {!(seated && usable) && <Typography color="textSecondary">{seated ? t.clockwise : t.randomLater}</Typography>}
           {seated && (usable ? <SeatList game={game} /> : <SeatingRing game={game} />)}
           {seated && drafting(game) && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {!assigned && <span>{t.tick} </span>}
               <span>{(assigned ? t.progressAssigned : t.progress)(done, game.players.length)}</span>
             </Typography>

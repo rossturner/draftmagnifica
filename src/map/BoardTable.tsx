@@ -18,7 +18,7 @@ export function BoardTable({ spaces, seats }: { spaces: readonly Space[]; seats?
   return (
     <Box>
       <Typography variant="h6" component="h2">{words.table}</Typography>
-      <Typography variant="body2" color="text.secondary">{words.tableHelp}</Typography>
+      <Typography variant="body2" color="textSecondary">{words.tableHelp}</Typography>
       <Typography variant="body2" sx={{ my: 1 }}>{differing.length ? words.differ(differing) : words.same}</Typography>
       <Box sx={{ overflowX: 'auto' }}>
         <Table size="small">

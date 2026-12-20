@@ -341,7 +341,7 @@ export function Builder({ session, editing = true, onEdit, address, write, game 
                     onLock: () => editor.lock(selected),
                   } : null}
                 />
-              ) : <Typography color="text.secondary">{words.info.nothing}</Typography>}
+              ) : <Typography color="textSecondary">{words.info.nothing}</Typography>}
             </Box>
           )}
         </Box>

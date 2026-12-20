@@ -45,8 +45,8 @@ export function SeatsTable({ reports, weights, chosen, seats, scored = true, ico
   const nameOf = (seat: number) => seats?.[seat]?.name
   return (
     <Box>
-      {explained.map((text) => <Typography key={text} variant="body2" color="text.secondary" sx={{ mb: 1 }}>{text}</Typography>)}
-      {changed.length > 0 && <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.changed(changed.map((name) => [copy.map.scoring.weight[name], weights[name]]))}</Typography>}
+      {explained.map((text) => <Typography key={text} variant="body2" color="textSecondary" sx={{ mb: 1 }}>{text}</Typography>)}
+      {changed.length > 0 && <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>{words.changed(changed.map((name) => [copy.map.scoring.weight[name], weights[name]]))}</Typography>}
       {onEdit && <Button variant="outlined" size="small" onClick={onEdit} sx={{ mb: 1 }}>{copy.map.scoring.edit}</Button>}
       <Box sx={{ overflowX: 'auto' }}>
         <Table size="small" sx={{ '& .MuiTableCell-root': { px: 1, verticalAlign: 'top' } }}>

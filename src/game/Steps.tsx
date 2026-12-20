@@ -41,7 +41,7 @@ export function Steps({ game, render }: { game: Game; render: (key: StepKey, sta
                 <Typography variant="h6" component="span" sx={{ flexGrow: 1 }}>
                   {step.title}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {state === 'done' ? step.summary : later ? copy.game.notStarted : ''}
                 </Typography>
               </Box>

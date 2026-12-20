@@ -32,7 +32,7 @@ export function ExportMap({ shared }: { shared: Shared }) {
       })}
       {refused && <Alert severity="info">{words.notCopied}</Alert>}
       <Typography variant="h6" component="h3">{words.tiles}</Typography>
-      <Typography variant="body2" color="text.secondary">{words.tilesHelp}</Typography>
+      <Typography variant="body2" color="textSecondary">{words.tilesHelp}</Typography>
       <Typography>{numbers.join(', ')}</Typography>
     </>
   )

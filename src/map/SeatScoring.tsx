@@ -21,7 +21,7 @@ export function SeatScoring({ now, onChange, onClose }: { now: Working; onChange
       <DialogTitle id="seat-scoring">{words.title}</DialogTitle>
       <DialogContent>
         <Stack sx={{ gap: 3 }}>
-          <Typography variant="body2" color="text.secondary">{words.help}</Typography>
+          <Typography variant="body2" color="textSecondary">{words.help}</Typography>
           {groups.map(([group, names]) => (
             <Stack key={group} role="group" aria-labelledby={`scoring-${group}`} sx={{ gap: 2 }}>
               <FormLabel component="span" id={`scoring-${group}`}>{words.groups[group]}</FormLabel>

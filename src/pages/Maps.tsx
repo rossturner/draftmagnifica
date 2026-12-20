@@ -40,7 +40,7 @@ export function Maps() {
       ) : maps.data.maps.length === 0 ? (
         <>
           <Typography sx={{ mb: 1 }}>{words.none}</Typography>
-          <Typography color="text.secondary">{words.otherSignIn}</Typography>
+          <Typography color="textSecondary">{words.otherSignIn}</Typography>
         </>
       ) : (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 2 }}>
@@ -60,7 +60,7 @@ function MapCard({ saved, onDelete }: { saved: SavedMap; onDelete: () => void })
     <Card sx={{ display: 'flex', flexDirection: 'column' }}>
       <CardActionArea component={RouterLink} to={`/map${saved.link}&saved=${saved.id}`} sx={{ flexGrow: 1 }}>
         <MapSummary map={map} name={name}>
-          <Typography variant="body2" color="text.secondary">{words.saved(formatDay(saved.savedAt))}</Typography>
+          <Typography variant="body2" color="textSecondary">{words.saved(formatDay(saved.savedAt))}</Typography>
         </MapSummary>
       </CardActionArea>
       <CardActions>

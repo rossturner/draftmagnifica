@@ -22,7 +22,7 @@ function GameCard({ game, waiting }: { game: ListedGame; waiting: boolean }) {
             <Typography variant="h6" component="h2">
               {game.title}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {formatDate(game.plannedDate) ?? copy.games.noDate}
             </Typography>
           </Box>
@@ -33,7 +33,7 @@ function GameCard({ game, waiting }: { game: ListedGame; waiting: boolean }) {
               color={waiting ? 'primary' : 'default'}
               variant={waiting ? 'filled' : 'outlined'}
             />
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+            <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 0.5 }}>
               {inStep ? (assigned ? copy.games.progressAssigned : copy.games.progress)(game.doneCount, game.playerCount) : copy.games.players(game.playerCount)}
             </Typography>
           </Box>
@@ -68,7 +68,7 @@ export function Games() {
       ) : games.data.games.length === 0 ? (
         <>
           <Typography sx={{ mb: 1 }}>{copy.games.none}</Typography>
-          <Typography color="text.secondary">{copy.games.otherSignIn}</Typography>
+          <Typography color="textSecondary">{copy.games.otherSignIn}</Typography>
         </>
       ) : (
         <Stack spacing={1.5}>

@@ -45,7 +45,7 @@ export function Assign({ game, change }: { game: Game; change: Change }) {
               {confirmed ? (
                 <Box>
                   <Typography sx={{ fontWeight: 600, lineHeight: 1.2 }}>{shortName(name(factionId!))}</Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" color="textSecondary">
                     {a.confirmed}
                   </Typography>
                 </Box>

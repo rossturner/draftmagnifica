@@ -58,7 +58,7 @@ function Yours({ game, me }: { game: Game; me: GamePlayer }) {
           {d.playing(inSentence(faction), colour.toLowerCase(), me.seat!)} <SpeakerSentence game={game} me={me} />
         </Typography>
         {game.method === 'ban_rank' && (
-          <Typography color="text.secondary">{result.rankReceived ? d.yourChoice(ordinal(result.rankReceived)) : d.fromLeft}</Typography>
+          <Typography color="textSecondary">{result.rankReceived ? d.yourChoice(ordinal(result.rankReceived)) : d.fromLeft}</Typography>
         )}
       </CardContent>
     </Card>
@@ -90,7 +90,7 @@ function Table({ game }: { game: Game }) {
                 bgcolor: player.id === game.me?.playerId ? ownRow : 'transparent',
               }}
             >
-              <Typography variant="caption" color="text.secondary" sx={{ width: 56, flexShrink: 0 }}>
+              <Typography variant="caption" color="textSecondary" sx={{ width: 56, flexShrink: 0 }}>
                 {d.seat(player.seat!)}
               </Typography>
               <FactionIcon factionId={factionId!} size={32} />
@@ -99,7 +99,7 @@ function Table({ game }: { game: Game }) {
                   {player.name}
                   {speaker ? `${copy.symbols.separator}${t.speakerLabel}` : ''}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {shortName(names.faction(factionId))}
                 </Typography>
               </Box>
@@ -178,7 +178,7 @@ function How({ game }: { game: Game }) {
                     <Typography sx={{ fontWeight: 700, lineHeight: 1.2 }}>{player.name}</Typography>
                     <Typography
                       variant="caption"
-                      color="text.secondary"
+                      color="textSecondary"
                       sx={{
                         '&::first-letter': { textTransform: 'uppercase' },
                         display: 'block',
@@ -187,7 +187,7 @@ function How({ game }: { game: Game }) {
                       {banned}
                     </Typography>
                     {player.result!.drawPosition && (
-                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>
                         {d.inDraw(ordinal(player.result!.drawPosition))}
                       </Typography>
                     )}
@@ -209,7 +209,7 @@ function How({ game }: { game: Game }) {
                         </Box>
                       ))}
                     </Stack>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" color="textSecondary">
                       {rank ? d.assigned(ordinal(rank)) : d.choseFromLeft}
                     </Typography>
                   </Box>

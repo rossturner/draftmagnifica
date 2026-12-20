@@ -13,7 +13,7 @@ export function Layout({ children, playingAs, width = 'lg' }: { children: ReactN
       </Container>
       <Box component="footer" sx={{ borderTop: 1, borderColor: 'divider' }}>
         <Container maxWidth="lg" sx={{ py: 2, display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
-          <Typography variant="caption" color="text.secondary" sx={{ flexGrow: 1 }}>
+          <Typography variant="caption" color="textSecondary" sx={{ flexGrow: 1 }}>
             {copy.site.fanProject}
           </Typography>
           <Link variant="caption" href={rulesSummaryUrl} target="_blank" rel="noreferrer">

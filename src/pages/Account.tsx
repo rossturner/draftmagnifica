@@ -74,7 +74,7 @@ function Details({ name, email }: { name: string; email: string | null }) {
         </Button>
       </Box>
       <Box>
-        <Typography variant="overline" color="text.secondary" component="h2">
+        <Typography variant="overline" color="textSecondary" component="h2">
           {a.email}
         </Typography>
         <Typography>{email ?? a.noEmail}</Typography>

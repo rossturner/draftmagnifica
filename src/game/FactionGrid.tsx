@@ -52,13 +52,13 @@ export function FactionGrid({
         slotProps={{ htmlInput: { 'aria-label': c.search } }}
         sx={{ mb: 1 }}
       />
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
         {copy.faction.readAbout}
       </Typography>
-      {groups.length === 0 && <Typography color="text.secondary">{c.none}</Typography>}
+      {groups.length === 0 && <Typography color="textSecondary">{c.none}</Typography>}
       {groups.map(({ expansion, factions }) => (
         <Box key={expansion.id} sx={{ mb: 2 }}>
-          <Typography variant="overline" color="text.secondary" component="h4">
+          <Typography variant="overline" color="textSecondary" component="h4">
             {expansion.name}
           </Typography>
           <Box

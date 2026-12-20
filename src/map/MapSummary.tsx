@@ -12,7 +12,7 @@ export function MapSummary({ map, name, layoutOnly = false, heading = 'h2', chil
       <BoardThumb spaces={map.spaces} tiles={layoutOnly ? {} : map.tiles} />
       <CardContent>
         <Typography component={heading} sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{name}</Typography>
-        <Typography variant="body2" color="text.secondary">{board ? copy.boards.name(board) : copy.boards.custom(map.spaces.filter((s) => s.kind === 'home').length)}</Typography>
+        <Typography variant="body2" color="textSecondary">{board ? copy.boards.name(board) : copy.boards.custom(map.spaces.filter((s) => s.kind === 'home').length)}</Typography>
         {children}
       </CardContent>
     </>

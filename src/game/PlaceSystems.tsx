@@ -34,7 +34,7 @@ function SystemCard({ id, nameId }: { id: string; nameId?: string }) {
       <SystemTile id={id} named />
       <Box id={nameId} sx={{ mt: 0.5, textAlign: 'center', overflowWrap: 'anywhere' }}>
         <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.25 }}>{name}</Typography>
-        {note && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.25 }}>{note}</Typography>}
+        {note && <Typography variant="caption" color="textSecondary" sx={{ display: 'block', lineHeight: 1.25 }}>{note}</Typography>}
       </Box>
     </>
   )
@@ -151,12 +151,12 @@ function Building({ game, change, refusal, build, handOf }: { game: Game; change
     <Stack spacing={2}>
       <Box>
         <Typography variant="h6" component="p" role="status">{mine ? words.yourTurn : <PlayerSentence say={words.waiting} game={game} playerId={turn.playerId} />}</Typography>
-        <Typography color="text.secondary">{words.progress(position, total)}</Typography>
+        <Typography color="textSecondary">{words.progress(position, total)}</Typography>
         {turn.twice && <Typography>{mine ? words.twice : <PlayerSentence say={words.twiceFor} game={game} playerId={turn.playerId} />}</Typography>}
       </Box>
       {next.length > 0 && (
         <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-          <Typography variant="body2" color="text.secondary">{words.next}</Typography>
+          <Typography variant="body2" color="textSecondary">{words.next}</Typography>
           {next.map(({ playerId, afterHandover }, i) => (
             <Fragment key={i}>
               {afterHandover && <Chip size="small" color="primary" label={words.handsPassed} />}

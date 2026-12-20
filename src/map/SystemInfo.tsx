@@ -43,8 +43,8 @@ export function SystemInfo({ tile, partners, expansions, taken = [], seat, playe
     <Stack spacing={1.5}>
       <Typography id={titleId} variant="h6" component="h2">{seat !== undefined ? (player ?? copy.map.seat(seat + 1)) : tile ? title(tile) : copy.map.space.empty}</Typography>
       {note && <Typography>{note}</Typography>}
-      {record && <Typography color="text.secondary">{record}</Typography>}
-      {seat !== undefined && !tile && <Typography color="text.secondary">{words.home}</Typography>}
+      {record && <Typography color="textSecondary">{record}</Typography>}
+      {seat !== undefined && !tile && <Typography color="textSecondary">{words.home}</Typography>}
       {seat !== undefined && onFaction && (
         <TextField select size="small" label={words.chooseFaction} value={tile?.id ?? ''} onChange={(event) => onFaction(event.target.value || null)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
           <MenuItem value="">{words.noFaction}</MenuItem>
@@ -78,16 +78,16 @@ export function SystemInfo({ tile, partners, expansions, taken = [], seat, playe
       {tile?.worm.map((worm) => (
         <Box key={worm} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
           <Typography sx={{ fontWeight: 600 }}>{words.wormhole(worm)}</Typography>
-          <Typography variant="body2" color="text.secondary">{words.partners(partners(worm).map(partner), lines)}</Typography>
+          <Typography variant="body2" color="textSecondary">{words.partners(partners(worm).map(partner), lines)}</Typography>
         </Box>
       ))}
       {tile?.anom.map((kind) => (
         <Box key={kind} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
           <Typography sx={{ fontWeight: 600 }}>{words.anomaly[kind]?.[0]}</Typography>
-          <Typography variant="body2" color="text.secondary">{words.anomaly[kind]?.[1]}</Typography>
+          <Typography variant="body2" color="textSecondary">{words.anomaly[kind]?.[1]}</Typography>
         </Box>
       ))}
-      {tile && !named && !tile.planets.length && !tile.worm.length && !tile.anom.length && <Typography color="text.secondary">{words.empty}</Typography>}
+      {tile && !named && !tile.planets.length && !tile.worm.length && !tile.anom.length && <Typography color="textSecondary">{words.empty}</Typography>}
       {actions && (
         <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
           <Button size="small" variant={tile ? 'outlined' : 'contained'} onClick={actions.onReplace}>{tile ? words.replace : words.add}</Button>
@@ -100,7 +100,7 @@ export function SystemInfo({ tile, partners, expansions, taken = [], seat, playe
           )}
         </Stack>
       )}
-      {tile && actions?.locked && <Typography variant="body2" color="text.secondary">{words.lockedHelp}</Typography>}
+      {tile && actions?.locked && <Typography variant="body2" color="textSecondary">{words.lockedHelp}</Typography>}
       {actions?.swapping && <Typography variant="body2" role="status">{words.swapping}</Typography>}
     </Stack>
   )

@@ -103,7 +103,7 @@ export function Home() {
         <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.6rem', md: '2.4rem' }, lineHeight: 1.25 }}>
           {h.headline}
         </Typography>
-        <Typography color="text.secondary" sx={{ mt: 2, mb: 3, fontSize: '1.1rem' }}>
+        <Typography color="textSecondary" sx={{ mt: 2, mb: 3, fontSize: '1.1rem' }}>
           {h.purpose}
         </Typography>
         {failed && (
@@ -113,7 +113,7 @@ export function Home() {
         )}
         <SignIn />
         {!isPending && !me?.organiser && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
             {h.signInNote}
           </Typography>
         )}
@@ -128,7 +128,7 @@ export function Home() {
               <Typography variant="h6" component="h3" gutterBottom>
                 {title}
               </Typography>
-              <Typography color="text.secondary">{text}</Typography>
+              <Typography color="textSecondary">{text}</Typography>
             </CardContent>
           </Card>
         ))}
@@ -142,7 +142,7 @@ export function Home() {
             <Typography variant="h6" component="h3" gutterBottom>
               {copy.form.cards.factions.ban_rank.title}
             </Typography>
-            <Typography color="text.secondary" sx={{ mb: 2 }}>
+            <Typography color="textSecondary" sx={{ mb: 2 }}>
               {copy.form.cards.factions.ban_rank.text}
             </Typography>
             {ranked.map((factionId, index) => (
@@ -161,7 +161,7 @@ export function Home() {
             <Typography variant="h6" component="h3" gutterBottom>
               {copy.form.cards.factions.dealt_sets.title}
             </Typography>
-            <Typography color="text.secondary" sx={{ mb: 2 }}>
+            <Typography color="textSecondary" sx={{ mb: 2 }}>
               {copy.form.cards.factions.dealt_sets.text}
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
@@ -186,7 +186,7 @@ export function Home() {
             {h.tableTitle}
           </Typography>
           {h.table.map((text) => (
-            <Typography key={text} color="text.secondary" sx={{ mb: 1.5 }}>
+            <Typography key={text} color="textSecondary" sx={{ mb: 1.5 }}>
               {text}
             </Typography>
           ))}

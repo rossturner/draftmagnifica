@@ -78,7 +78,7 @@ export function ChoiceCards<T extends string>({
                     {choice.title}
                   </Typography>
                 </Box>
-                <Typography id={textId} component="div" variant="body2" color="text.secondary" sx={{ mt: 1, opacity: later ? 0.5 : 1, display: compact }}>
+                <Typography id={textId} component="div" variant="body2" color="textSecondary" sx={{ mt: 1, opacity: later ? 0.5 : 1, display: compact }}>
                   {choice.text}
                 </Typography>
                 {(later || choice.labels) && (

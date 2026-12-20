@@ -36,7 +36,7 @@ export function FactionInfo({ children }: { children: ReactNode }) {
                 <Typography variant="h6" component="p" sx={{ lineHeight: 1.2 }}>
                   {faction.name}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {expansion?.name}
                 </Typography>
               </Box>

@@ -103,7 +103,7 @@ export function Header({ game }: { game: Game }) {
             {game.title}
           </Typography>
           {date && (
-            <Typography color="text.secondary" variant="body2" sx={{ mt: 0.5 }}>
+            <Typography color="textSecondary" variant="body2" sx={{ mt: 0.5 }}>
               {days === null ? date : `${date}${copy.symbols.separator}${g.daysToGo(days)}`}
             </Typography>
           )}

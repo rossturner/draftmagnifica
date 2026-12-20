@@ -20,7 +20,7 @@ export function MapOptions({ now, fixed = false, onChange, onClose }: { now: Wor
             {optional.map((id) => (
               <FormControlLabel key={id} label={copy.expansions[id]} control={<Checkbox checked={now.expansions.includes(id)} onChange={() => onChange((w) => ({ ...w, expansions: toggled(w.expansions, id) }))} />} />
             ))}
-            <Typography variant="caption" color="text.secondary">{words.always}</Typography>
+            <Typography variant="caption" color="textSecondary">{words.always}</Typography>
           </FormGroup>}
           <Stack sx={{ gap: 2 }}>
             <FormLabel>{words.dealing}</FormLabel>

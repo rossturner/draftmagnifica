@@ -36,7 +36,7 @@ export function TilePicker({ expansions, used, onPick, onClose }: { expansions: 
           <ToggleButtonGroup exclusive size="small" aria-label={words.kind} value={filter} onChange={(_, next: Filter | null) => next && setFilter(next)} sx={{ flexWrap: 'wrap' }}>
             {(Object.keys(filters) as Filter[]).map((f) => <ToggleButton key={f} value={f}>{words[f]}</ToggleButton>)}
           </ToggleButtonGroup>
-          {!shown.length && <Typography color="text.secondary">{words.none}</Typography>}
+          {!shown.length && <Typography color="textSecondary">{words.none}</Typography>}
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 1 }}>
             {shown.map((t) => {
               const taken = used.includes(t.id)

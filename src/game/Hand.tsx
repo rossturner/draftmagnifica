@@ -52,7 +52,7 @@ export function HandEditor({
         </Alert>
       )}
       <Refused change={change} />
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
         {copy.faction.readAbout}
       </Typography>
       <Box

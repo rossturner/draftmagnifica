@@ -54,7 +54,7 @@ export function Progress({
         ))}
       </Stack>
       {blocked ? (
-        <Typography color="text.secondary">{blocked}</Typography>
+        <Typography color="textSecondary">{blocked}</Typography>
       ) : (
         <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
           {others.map((player) => (

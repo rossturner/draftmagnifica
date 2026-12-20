@@ -51,7 +51,7 @@ function Section({ title, help, children, cards = false }: { title: string; help
         {title}
       </Typography>
       {help && (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
           {help}
         </Typography>
       )}
@@ -136,7 +136,7 @@ function Form({
       <Typography variant="h4" component="h1">
         {heading}
       </Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
+      <Typography color="textSecondary" sx={{ mb: 2 }}>
         {f.intro(isNew)}
       </Typography>
       <Section title={f.titleAndDate}>

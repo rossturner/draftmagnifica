@@ -156,7 +156,7 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
             <Failed error={linksError} retry={() => void refetch()} />
           </Box>
         )}
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
           {p.playing}
         </Typography>
         <List dense disablePadding>

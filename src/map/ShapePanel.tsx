@@ -17,7 +17,7 @@ export function ShapePanel({ map, tool, moving, onTool, onChange }: { map: GameM
   return (
     <Stack spacing={1.5}>
       <Typography variant="h6" component="h2">{words.title}</Typography>
-      <Typography variant="body2" color="text.secondary">{words.help}</Typography>
+      <Typography variant="body2" color="textSecondary">{words.help}</Typography>
       <ToggleButtonGroup exclusive size="small" aria-label={words.place} value={tool.kind} onChange={(_, kind: Tool['kind'] | null) => kind && onTool({ ...tool, kind })} sx={{ flexWrap: 'wrap' }}>
         {tools.map((kind) => <ToggleButton key={kind} value={kind}>{words.tool[kind]}</ToggleButton>)}
       </ToggleButtonGroup>

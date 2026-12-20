@@ -116,7 +116,7 @@ export function BansList({ game }: { game: Game }) {
             <FactionIcon factionId={ban.factionId} />
             <Box>
               <Typography sx={{ fontWeight: 600, lineHeight: 1.2 }}>{shortName(name(ban.factionId))}</Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="textSecondary">
                 {ban.by}
               </Typography>
             </Box>
@@ -124,7 +124,7 @@ export function BansList({ game }: { game: Game }) {
         ))}
       </List>
       {declined > 0 && (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
           {g.bans.didNotBan(declined)}
         </Typography>
       )}
@@ -272,7 +272,7 @@ export function RankEditor({
       <Typography variant="overline" color="primary" component="h4">
         {own ? g.ranking.yours : g.ranking.theirs}
       </Typography>
-      {factionIds.length === 0 && <Typography color="text.secondary">{own ? g.ranking.empty : g.ranking.emptyFor}</Typography>}
+      {factionIds.length === 0 && <Typography color="textSecondary">{own ? g.ranking.empty : g.ranking.emptyFor}</Typography>}
       <Ranked
         label={own ? g.ranking.yours : g.ranking.theirs}
         items={factionIds}

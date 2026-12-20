@@ -39,7 +39,7 @@ export function AssignedList({ game }: { game: Game }) {
             {factionId && <FactionIcon factionId={factionId} />}
             <Box>
               {factionId && <Typography sx={{ fontWeight: 600, lineHeight: 1.2 }}>{shortName(name(factionId))}</Typography>}
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', '&::first-letter': { textTransform: 'uppercase' } }}>
+              <Typography variant="caption" color="textSecondary" sx={{ display: 'block', '&::first-letter': { textTransform: 'uppercase' } }}>
                 {how}
               </Typography>
             </Box>

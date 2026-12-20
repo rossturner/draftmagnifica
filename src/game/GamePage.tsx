@@ -184,7 +184,7 @@ function Loaded({
           <Typography variant="overline" color="primary" component="h2" sx={{ flexGrow: 1 }}>
             {g.steps}
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="textSecondary">
             {g.updatedAt(time.format(new Date(updatedAt)))}
           </Typography>
           <Button size="small" onClick={refresh}>
@@ -221,7 +221,7 @@ export function GamePage() {
       <Typography variant="h5" component="h1" gutterBottom>
         {text}
       </Typography>
-      {needsLink && <Typography color="text.secondary">{g.needLink}</Typography>}
+      {needsLink && <Typography color="textSecondary">{g.needLink}</Typography>}
     </>
   )
   let content: ReactNode
