@@ -31,7 +31,7 @@ it('values a system by its best spend and what else it holds', () => {
   expect(parts('24')).toEqual({ ...nothing, res: 0.1, inf: 0.9 * 3, tech: 1 })
   expect(parts('66')).toEqual({ ...nothing, res: 0.8 * 3, inf: 0, legendary: 1.5 })
   expect(parts('39')).toEqual(nothing)
-  expect(['43', '79', '116', '41', '42'].map((id) => parts(id).anomalies)).toEqual([-1, -0.5, 1, -0.25, 0.1])
+  expect(['43', '79', '116', '41', '42'].map((id) => parts(id).anomalies)).toEqual([-1, -0.75, 1, -0.25, 0.1])
 })
 
 it('counts a system for its nearest seat and splits one that is shared', () => {
@@ -58,7 +58,7 @@ it('takes the way to Mecatol Rex into account', () => {
   expect(value({})).toBe(0)
   expect(value({ '0,-1': '43' })).toBe(-2)
   expect(value({ '0,-2': '42' })).toBe(-1)
-  expect(value({ '0,-1': '44' })).toBe(-1.5)
+  expect(value({ '0,-1': '44' })).toBe(-2)
   expect(value({ '0,-1': '41' })).toBe(-1)
   expect(value({ '1,-2': '43' })).toBe(0)
   expect(seatReports(map('7-standard'))[0]!.parts.path).toBe(-3)
@@ -69,9 +69,9 @@ it('takes the easiest way to Mecatol Rex when each has something different in it
     const [q, r] = at!.split(',').map(Number)
     return { q, r, kind, ...(kind === 'home' ? { seat: 0 } : {}) }
   }) as GameMap['spaces']
-  const [seat] = seatReports({ spaces, tiles: { '0,-1': '43', '1,-1': '44' }, homes: {} })
-  expect(seat!.through).toEqual(['asteroid_field'])
-  expect(seat!.parts.path).toBe(3 - 1.5)
+  const [seat] = seatReports({ spaces, tiles: { '0,-1': '43', '1,-1': '42' }, homes: {} })
+  expect(seat!.through).toEqual(['nebula'])
+  expect(seat!.parts.path).toBe(3 - 1)
 })
 
 it('changes the way to Mecatol Rex with the values it is given', () => {

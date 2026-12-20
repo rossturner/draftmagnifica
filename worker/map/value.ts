@@ -8,7 +8,7 @@ export type Parts = Record<Ingredient, number>
 
 export const usualWeights = {
   res: 0.8, inf: 0.9, either: 1, resLower: 0.1, infLower: 0.2, tech: 1, legendary: 1.5, hopesEnd: 1.5, industrex: 1.5, emelpar: 1.5, station: 0,
-  scar: 1, nebulaNear: 0.1, rift: -0.25, asteroidNear: -0.5, nova: -1, wormhole: 0.5, distance: 3, supernova: -2, asteroidPath: -1.5, nebula: -1, riftPath: -1,
+  scar: 1, nebulaNear: 0.1, rift: -0.25, asteroidNear: -0.75, nova: -1, wormhole: 0.5, distance: 3, supernova: -2, asteroidPath: -2, nebula: -1, riftPath: -1,
 }
 export type Weight = keyof typeof usualWeights
 export type Weights = Record<Weight, number>
