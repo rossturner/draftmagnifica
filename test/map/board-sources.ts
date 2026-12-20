@@ -7,7 +7,7 @@ export const templateBoards: Record<string, { alias: string; plain?: true; token
 }
 export const ringBoards: Record<string, { rings: number; homes: number[]; closed: number[]; lanes: Record<number, [string, number]> }> = {
   '4-standard': { rings: 3, homes: [23,27,32,36], closed: [], lanes: {} },
-  '4-small': { rings: 3, homes: [27,32,36,23], closed: [19,20,21,22,25,28,29,30,31,34], lanes: {} },
+  '4-trimmed': { rings: 3, homes: [27,32,36,23], closed: [19,20,21,22,25,28,29,30,31,34], lanes: {} },
   '5-standard': { rings: 3, homes: [22,25,28,32,36], closed: [], lanes: {} },
   '6-standard': { rings: 3, homes: [19,22,25,28,31,34], closed: [], lanes: {} },
   '7-standard': { rings: 4, homes: [37,40,43,46,52,55,58], closed: [], lanes: { 13: ['86A', 0], 27: ['88A', 0], 29: ['87A', 0], 48: ['83A', 0], 49: ['85A', 0], 50: ['84A', 0] } },

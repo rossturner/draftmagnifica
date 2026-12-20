@@ -7,7 +7,7 @@ const expansions: Record<string, string> = { base: 'Base game', pok: 'Prophecy o
 const boardNames: Record<string, string> = {
   '3-standard': 'Standard', '4-standard': 'Standard', '5-standard': 'Standard', '6-standard': 'Standard', '7-standard': 'Standard', '8-standard': 'Standard',
   '4-hyperlanes': 'With hyperlanes', '5-hyperlanes': 'With hyperlanes', '7-hyperlanes': 'With hyperlanes', '8-hyperlanes': 'With hyperlanes',
-  '4-small': 'Small', '7-no-hyperlanes': 'Without hyperlanes', '9-six-each': 'Six systems each', '9-seven-each': 'Seven systems each',
+  '4-trimmed': 'Standard, trimmed', '7-no-hyperlanes': 'Without hyperlanes', '9-six-each': 'Six systems each', '9-seven-each': 'Seven systems each',
 }
 
 export const copy = {
