@@ -1,8 +1,9 @@
 import { Box } from '@mui/material'
 import { type Space, spaceKey } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
+import { playerColours } from '../theme.ts'
 import { laneLine } from './overlay.ts'
-import { extent, hexPoints, middle, seatColours } from './scene.ts'
+import { extent, hexPoints, middle, seatColours, seatEdge } from './scene.ts'
 
 export function BoardThumb({ spaces }: { spaces: readonly Space[] }) {
   const { left, right, top, bottom } = extent(spaces.map(middle))
@@ -11,7 +12,7 @@ export function BoardThumb({ spaces }: { spaces: readonly Space[] }) {
     <Box component="svg" aria-hidden viewBox={`${left} ${top} ${right - left} ${bottom - top}`} sx={{ display: 'block', width: '100%', height: 180, p: 1, bgcolor: '#070910' }}>
       {spaces.map((space) => {
         const [x, y] = middle(space)
-        return <polygon key={spaceKey(space)} points={hexPoints} transform={`translate(${x} ${y}) scale(.93)`} fill={fill(space)} />
+        return <polygon key={spaceKey(space)} points={hexPoints} transform={`translate(${x} ${y}) scale(.93)`} fill={fill(space)} stroke={space.kind === 'home' && fill(space) === playerColours.black ? seatEdge(fill(space)) : undefined} strokeWidth={10} />
       })}
       {spaces.map((space) => {
         if (space.kind !== 'lane') return null

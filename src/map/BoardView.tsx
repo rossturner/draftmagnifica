@@ -4,7 +4,7 @@ import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import type { Expansion } from '../../worker/map/tiles.ts'
 import { copy } from '../copy.ts'
 import { systemLabel } from './labels.ts'
-import { asides, type Border, borderPaths, borders, type Colouring, extent, hexPoints, lanePaths, middle, type Point, seatColours, tileFinder, wormColours, wormLines } from './scene.ts'
+import { asides, type Border, borderPaths, borders, type Colouring, extent, hexPoints, lanePaths, middle, type Point, seatColours, seatEdge, tileFinder, wormColours, wormLines } from './scene.ts'
 import { SystemTile } from './SystemTile.tsx'
 import { useBoardView } from './useBoardView.ts'
 
@@ -116,9 +116,10 @@ export function BoardView({ map, expansions, bare = false, colouring = 'none', s
               const home = place.space?.kind === 'home' ? place.space : null
               return (
                 <g key={place.key} transform={`translate(${x} ${y})`}>
-                  {!place.tile && <polygon points={hexPoints} fill="#0e1220" stroke={home ? seatColours[home.seat % 9] : '#2c3550'} strokeWidth={home ? 6 : 3} strokeDasharray={home ? undefined : '8 8'} transform="scale(.97)" />}
+                  {home && <polygon points={hexPoints} fill="none" stroke={seatEdge(seatColours[home.seat % 9]!)} strokeWidth={12} transform="scale(.97)" />}
+                  {(home || !place.tile) && <polygon points={hexPoints} fill={place.tile ? 'none' : '#0e1220'} stroke={home ? seatColours[home.seat % 9] : '#2c3550'} strokeWidth={home ? 6 : 3} strokeDasharray={home ? undefined : '8 8'} transform="scale(.97)" />}
                   {home && (
-                    <text y={place.tile ? (far ? -52 : -58) : far ? -12 : -6} textAnchor="middle" fontSize={place.tile ? (far ? 36 : 24) : far ? 44 : 34} fontWeight={700} fill={seatColours[home.seat % 9]} stroke="#070910" strokeWidth={5} paintOrder="stroke">
+                    <text y={place.tile ? (far ? -52 : -58) : far ? -12 : -6} textAnchor="middle" fontSize={place.tile ? (far ? 36 : 24) : far ? 44 : 34} fontWeight={700} fill="#fff" stroke="#070910" strokeWidth={5} paintOrder="stroke">
                       {copy.map.seat(home.seat + 1)}
                     </text>
                   )}
@@ -127,7 +128,12 @@ export function BoardView({ map, expansions, bare = false, colouring = 'none', s
             })}
             {marks.map((mark) => (
               <g key={mark.key}>
-                {borderPaths(at.get(mark.key)!, mark.colours).map(({ colour, d }) => <path key={colour} d={d} fill="none" stroke={colour} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />)}
+                {borderPaths(at.get(mark.key)!, mark.colours).map(({ colour, d }) => (
+                  <g key={colour} fill="none" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={d} stroke={seatEdge(colour)} strokeWidth={14} />
+                    <path d={d} stroke={colour} strokeWidth={9} />
+                  </g>
+                ))}
               </g>
             ))}
             {marks.map((mark) => {
@@ -144,7 +150,12 @@ export function BoardView({ map, expansions, bare = false, colouring = 'none', s
               )
             })}
             {joined.map((d) => <path key={d} d={d} fill="none" stroke="#fff" strokeWidth={5} strokeDasharray="12 9" opacity={0.75} />)}
-            {outlined?.keys.map((key) => at.has(key) && <polygon key={key} points={hexPoints} transform={`translate(${at.get(key)}) scale(.96)`} fill="none" stroke={outlined.colour} strokeWidth={8} />)}
+            {outlined?.keys.map((key) => at.has(key) && (
+              <g key={key} transform={`translate(${at.get(key)}) scale(.96)`} fill="none">
+                <polygon points={hexPoints} stroke={seatEdge(outlined.colour)} strokeWidth={14} />
+                <polygon points={hexPoints} stroke={outlined.colour} strokeWidth={8} />
+              </g>
+            ))}
             {worms.map((line) => (
               <g key={line.partner + line.worm} data-worm={line.partner}>
                 <polygon points={hexPoints} transform={`translate(${at.get(line.partner)}) scale(.97)`} fill={wormColours[line.worm]} fillOpacity={0.16} stroke={wormColours[line.worm]} strokeWidth={6} />

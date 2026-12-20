@@ -5,12 +5,21 @@ import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import { type Tile, tileById } from '../../worker/map/tiles.ts'
 import { layout } from './layout.ts'
 import { tileSVG } from './overlay.ts'
-import { asides, borderPaths, lanePaths, middle, type Point, wormColours, wormLines } from './scene.ts'
+import { asides, borderPaths, lanePaths, middle, type Point, seatColours, seatEdge, wormColours, wormLines } from './scene.ts'
+import { playerColours } from '../theme.ts'
 
 const boardMap = (slug: string): GameMap => ({ spaces: boardBySlug.get(slug)!.spaces, tiles: {}, homes: {} })
 const tilesWith = (worm: string) => [...tileById.values()].filter((t) => t.worm.includes(worm))
 
 describe('borderPaths', () => {
+  it('gives the seats the colours of the player pieces, those of the base game first', () => {
+    expect(seatColours).toEqual(['red', 'blue', 'yellow', 'purple', 'green', 'black', 'orange', 'pink', 'grey'].map((id) => playerColours[id]))
+  })
+
+  it('edges black in a light colour and the others in a dark one', () => {
+    expect(seatColours.filter((colour) => seatEdge(colour) === seatEdge(playerColours.black!))).toEqual([playerColours.black])
+  })
+
   it('draws one closed outline for one colour', () => {
     const [path, ...rest] = borderPaths([0, 0], [{ colour: '#fff', towards: null }])
     expect(rest).toEqual([])

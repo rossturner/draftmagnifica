@@ -1,6 +1,7 @@
 import { type At, type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import { type Expansion, offBoardFor, type Tile, tileById } from '../../worker/map/tiles.ts'
 import { laneRoutes, movesFrom, nearestSeats, neighbours } from '../../worker/map/moves.ts'
+import { playerColours } from '../theme.ts'
 import { layout } from './layout.ts'
 import { WORM } from './overlay.ts'
 
@@ -10,7 +11,8 @@ export type Border = { key: string; colours: { colour: string; towards: Point | 
 export type Line = { from: Point; to: Point; worm: string; partner: string }
 export type Aside = { key: string; tile: string; at: Point }
 
-export const seatColours = ['#e5484d', '#f5a524', '#f2e04b', '#46c36b', '#2fc9c0', '#4a8cff', '#b678f0', '#ff7fc8', '#b98256']
+export const seatColours = ['red', 'blue', 'yellow', 'purple', 'green', 'black', 'orange', 'pink', 'grey'].map((id) => playerColours[id]!)
+export const seatEdge = (colour: string) => (colour === playerColours.black ? '#dfe4ee' : '#070910')
 export const moveColours = ['#ffffff', '#c9d1de', '#98a3b8', '#6b768c']
 export const wormColours: Record<string, string> = Object.fromEntries(Object.entries(WORM).map(([kind, [colour]]) => [kind, colour!]))
 

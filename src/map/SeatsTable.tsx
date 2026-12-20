@@ -1,7 +1,7 @@
 import { Box, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { type Ingredient, ingredients, type Listed, type SeatReport } from '../../worker/map/value.ts'
 import { amount, copy } from '../copy.ts'
-import { seatColours } from './scene.ts'
+import { seatColours, seatEdge } from './scene.ts'
 
 const words = copy.map.seats
 const info = copy.map.info
@@ -40,7 +40,8 @@ export function SeatsTable({ reports, off, chosen, onChoose }: { reports: SeatRe
             {reports.map((r) => (
               <TableRow key={r.seat} selected={r.seat === chosen}>
                 <TableCell component="th" scope="row" sx={{ whiteSpace: 'nowrap' }}>
-                  <Box component="button" type="button" aria-pressed={r.seat === chosen} onClick={() => onChoose(r.seat)} sx={{ all: 'unset', cursor: 'pointer', fontWeight: 600, color: seatColours[r.seat % 9], textDecoration: 'underline', '&:focus-visible': { outline: '2px solid' } }}>
+                  <Box component="span" sx={{ display: 'inline-block', width: 14, height: 14, mr: 1, borderRadius: '50%', verticalAlign: '-2px', border: 2, borderColor: seatEdge(seatColours[r.seat % 9]!), bgcolor: seatColours[r.seat % 9] }} />
+                  <Box component="button" type="button" aria-pressed={r.seat === chosen} onClick={() => onChoose(r.seat)} sx={{ all: 'unset', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline', '&:focus-visible': { outline: '2px solid' } }}>
                     {copy.map.seat(r.seat + 1)}
                   </Box>
                 </TableCell>
