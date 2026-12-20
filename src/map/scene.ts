@@ -105,23 +105,34 @@ export function borders(map: GameMap, colouring: Colouring, selected: string | n
 export const CORNERS: Point[] = [[-50, -86.6], [50, -86.6], [100, 0], [50, 86.6], [-50, 86.6], [-100, 0]]
 export const hexPoints = CORNERS.map((corner) => corner.join(',')).join(' ')
 
+const PARTS = 72
+const CAP = 0.73
+
 export function borderPaths(at: Point, colours: Border['colours'], scale = 0.9): { colour: string; d: string }[] {
-  const corner = (i: number): Point => [at[0] + CORNERS[i % 6]![0] * scale, at[1] + CORNERS[i % 6]![1] * scale]
-  if (colours.length === 1) return [{ colour: colours[0]!.colour, d: `M${CORNERS.map((_, i) => corner(i).map((n) => n.toFixed(1)).join(',')).join('L')}Z` }]
-  const paths = new Map<string, string>()
-  for (let side = 0; side < 6; side++) {
-    for (let part = 0; part < 12; part++) {
-      const along = (n: number): Point => [0, 1].map((axis) => corner(side)[axis]! + ((corner(side + 1)[axis]! - corner(side)[axis]!) * n) / 12) as Point
-      const [a, b] = [along(part), along(part + 1)]
-      const facing = (to: Point) => {
-        const reach = Math.hypot(to[0] - at[0], to[1] - at[1])
-        return (((a[0] + b[0]) / 2 - at[0]) * (to[0] - at[0]) + ((a[1] + b[1]) / 2 - at[1]) * (to[1] - at[1])) / reach
-      }
-      const owner = colours.reduce((best, c) => (facing(c.towards!) > facing(best.towards!) + 1e-6 ? c : best))
-      paths.set(owner.colour, `${paths.get(owner.colour) ?? ''}M${a.map((n) => n.toFixed(1)).join(',')}L${b.map((n) => n.toFixed(1)).join(',')}`)
-    }
+  const along = (part: number): Point => {
+    const side = Math.floor(part / 12)
+    const [from, to] = [CORNERS[side % 6]!, CORNERS[(side + 1) % 6]!]
+    return [0, 1].map((axis) => (from[axis]! + ((to[axis]! - from[axis]!) * (part - side * 12)) / 12) * scale) as Point
   }
-  return [...paths].map(([colour, d]) => ({ colour, d }))
+  const path = (parts: number[]) => `M${parts.map((part) => along(part).map((n, axis) => (n + at[axis]!).toFixed(1)).join(',')).join('L')}`
+  if (colours.length === 1) return [{ colour: colours[0]!.colour, d: `${path(CORNERS.map((_, i) => i * 12))}Z` }]
+
+  const homes = colours
+    .map(({ colour, towards }) => ({ colour, angle: Math.atan2(towards![1] - at[1], towards![0] - at[0]) }))
+    .sort((a, b) => a.angle - b.angle)
+  const share = PARTS / homes.length
+  const middles = Array.from({ length: PARTS }, (_, part) => along(part + 0.5))
+  const facing = (start: number) => middles.reduce((sum, [x, y], part) => {
+    const { angle } = homes[Math.floor(((part + 0.5 - start + PARTS) % PARTS) / share)]!
+    return sum + x * Math.cos(angle) + y * Math.sin(angle)
+  }, 0)
+  const start = middles.map((_, part) => ({ part, score: facing(part) })).reduce((best, next) => (next.score > best.score + 1e-6 ? next : best)).part
+
+  return homes.map(({ colour }, i) => {
+    const [from, to] = [start + i * share + CAP, start + (i + 1) * share - CAP]
+    const corners = Array.from({ length: 12 }, (_, n) => n * 12).filter((part) => part > from && part < to)
+    return { colour, d: path([from, ...corners, to]) }
+  })
 }
 
 export function wormLines(places: readonly { key: string; at: Point; tile: Tile | undefined }[], selected: string | null): Line[] {

@@ -152,16 +152,15 @@ export function BoardView({ map, expansions, bare = false, shaping = false, posi
                 </g>
               )
             })}
-            {marks.map((mark) => (
-              <g key={mark.key}>
-                {borderPaths(at.get(mark.key)!, mark.colours).map(({ colour, d }) => (
-                  <g key={colour} fill="none" strokeLinecap="round" strokeLinejoin="round">
-                    <path d={d} stroke={seatEdge(colour)} strokeWidth={14} />
-                    <path d={d} stroke={colour} strokeWidth={9} />
-                  </g>
-                ))}
-              </g>
-            ))}
+            {marks.map((mark) => {
+              const paths = borderPaths(at.get(mark.key)!, mark.colours)
+              return (
+                <g key={mark.key} fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  {paths.map(({ colour, d }) => <path key={colour} d={d} stroke={seatEdge(colour)} strokeWidth={14} />)}
+                  {paths.map(({ colour, d }) => <path key={colour} d={d} stroke={colour} strokeWidth={9} />)}
+                </g>
+              )
+            })}
             {marks.map((mark) => {
               if (!('moves' in mark)) return null
               const [x, y] = at.get(mark.key)!

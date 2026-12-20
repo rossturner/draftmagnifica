@@ -19,23 +19,30 @@ describe('borderPaths', () => {
     expect(path!.d.split('L').length).toBe(6)
   })
 
-  it('shares the outline between two colours by which home each side faces', () => {
-    const paths = borderPaths([0, 0], [{ colour: 'east', towards: [500, 0] }, { colour: 'west', towards: [-500, 0] }])
-    expect(paths.map((p) => p.colour).sort()).toEqual(['east', 'west'])
-    const centre = (colour: string) => {
-      const d = paths.find((p) => p.colour === colour)!.d
-      const xs = [...d.matchAll(/[ML](-?[\d.]+),/g)].map((m) => Number(m[1]))
-      return xs.reduce((a, b) => a + b, 0) / xs.length
-    }
-    expect(centre('east')).toBeGreaterThan(0)
-    expect(centre('west')).toBeLessThan(0)
-    expect(paths.reduce((sum, p) => sum + (p.d.match(/M/g) ?? []).length, 0)).toBe(72)
+  const points = (d: string) => [...d.matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)].map((m): Point => [Number(m[1]), Number(m[2])])
+  const length = (d: string) => points(d).reduce((sum, [x, y], i, all) => (i === 0 ? 0 : sum + Math.hypot(x - all[i - 1]![0], y - all[i - 1]![1])), 0)
+  const middleOf = (d: string): Point => {
+    const all = points(d)
+    return [0, 1].map((axis) => all.reduce((sum, p) => sum + p[axis]!, 0) / all.length) as Point
+  }
+
+  it.each([
+    ['two homes that are close together', [[500, 0], [250, 430]]],
+    ['three homes on one side', [[0, -520], [-450, -260], [450, -260]]],
+    ['five homes', [[0, -520], [-450, -260], [450, -260], [450, 260], [-450, 260]]],
+  ] as [string, Point[]][])('gives %s equal lengths of the outline', (_, homes) => {
+    const lengths = borderPaths([0, 0], homes.map((towards, i) => ({ colour: String(i), towards }))).map((p) => length(p.d))
+    expect(lengths.length).toBe(homes.length)
+    for (const one of lengths) expect(Math.abs(one - lengths[0]!)).toBeLessThan(1)
   })
 
-  it('splits three colours and loses no part of the outline', () => {
-    const paths = borderPaths([0, 0], [{ colour: 'a', towards: [500, 0] }, { colour: 'b', towards: [-250, 430] }, { colour: 'c', towards: [-250, -430] }])
-    expect(paths.length).toBe(3)
-    expect(paths.reduce((sum, p) => sum + (p.d.match(/M/g) ?? []).length, 0)).toBe(72)
+  it('turns each colour towards its own home', () => {
+    const paths = borderPaths([0, 0], [{ colour: 'left', towards: [-450, -260] }, { colour: 'top', towards: [0, -520] }, { colour: 'right', towards: [450, -260] }])
+    const at = (colour: string) => middleOf(paths.find((p) => p.colour === colour)!.d)
+    expect(at('top')[1]).toBeLessThan(-50)
+    expect(Math.abs(at('top')[0])).toBeLessThan(5)
+    expect(at('left')[0]).toBeLessThan(-30)
+    expect(at('right')[0]).toBeGreaterThan(30)
   })
 })
 
