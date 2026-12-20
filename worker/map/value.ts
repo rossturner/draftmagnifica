@@ -8,7 +8,7 @@ export type Parts = Record<Ingredient, number>
 
 export const usualWeights = {
   res: 0.8, inf: 0.9, either: 1, resLower: 0.1, infLower: 0.2, tech: 1, legendary: 1.5, hopesEnd: 1.5, industrex: 1.5, emelpar: 1.5, station: 0,
-  scar: 1, rift: 0.5, nova: -1, wormhole: 0.5, distance: 3, supernova: -2, nebula: -1,
+  scar: 1, nebulaNear: 0.1, rift: -0.25, asteroidNear: -0.5, nova: -1, wormhole: 0.5, distance: 3, supernova: -2, asteroidPath: -1.5, nebula: -1, riftPath: -1,
 }
 export type Weight = keyof typeof usualWeights
 export type Weights = Record<Weight, number>
@@ -16,7 +16,8 @@ export const weightNames = Object.keys(usualWeights) as Weight[]
 
 const NAMED: Record<string, Weight> = { "Hope's End": 'hopesEnd', Industrex: 'industrex', Emelpar: 'emelpar' }
 
-export const anomalyWeights: Record<string, Weight> = { entropic_scar: 'scar', gravity_rift: 'rift', supernova: 'nova' }
+export const anomalyWeights: Record<string, Weight> = { entropic_scar: 'scar', nebula: 'nebulaNear', gravity_rift: 'rift', asteroid_field: 'asteroidNear', supernova: 'nova' }
+const pathWeights: Record<string, Weight> = { supernova: 'supernova', asteroid_field: 'asteroidPath', nebula: 'nebula', gravity_rift: 'riftPath' }
 const CLOSED = ['supernova', 'asteroid_field']
 const WANTED = 2
 
@@ -84,23 +85,28 @@ export function measure(map: GameMap, weights: Weights = usualWeights) {
   const homes = homesInOrder(map.spaces)
   const systems = new Set(map.spaces.filter((s) => s.kind === 'system').map(spaceKey))
   const starts: Start[] = homes.map((home) => ({ seat: home.seat, home: spaceKey(home), systems: near.get(spaceKey(home))!.filter((key) => systems.has(key)) }))
-  const paths = new Map<string, { worth: number; through: string[] }[]>()
-  const path = (tiles: Record<string, string>) => {
-    const blocked = ['supernova', 'nebula'].map((kind) => Object.keys(tiles).filter((key) => tileById.get(tiles[key]!)!.anom.includes(kind)).sort())
-    const memo = blocked.map((keys) => keys.join(' ')).join('|')
-    const known = paths.get(memo)
-    if (known) return known
-    const found = homes.map((home) => {
-      const others = homes.filter((h) => h !== home).map(spaceKey)
-      const reach = (closed: string[]) => movesFrom(near, spaceKey(home), new Set([...others, ...closed])).get('0,0') ?? Infinity
-      const open = reach([])
-      if (open === Infinity) return { worth: 0, through: [] }
-      const through = (['supernova', 'nebula'] as const).filter((_, i) => reach(blocked[i]!) > open)
-      return { worth: through.reduce((sum, kind) => sum + weights[kind], (3 - open) * weights.distance), through }
-    })
-    paths.set(memo, found)
-    return found
-  }
+  const routes = homes.map((home) => {
+    const moves = movesFrom(near, spaceKey(home), new Set(homes.filter((h) => h !== home).map(spaceKey)))
+    const before = new Map<string, string[]>()
+    const trace = (key: string) => {
+      if (before.has(key) || !moves.get(key)) return
+      before.set(key, near.get(key)!.filter((other) => moves.get(other) === moves.get(key)! - 1))
+      before.get(key)!.forEach(trace)
+    }
+    trace('0,0')
+    return { length: moves.get('0,0') ?? Infinity, steps: [...before].sort(([a], [b]) => moves.get(a)! - moves.get(b)!) }
+  })
+  const path = (tiles: Record<string, string>) => routes.map(({ length, steps }) => {
+    if (length === Infinity) return { worth: 0, through: [] }
+    const best = new Map<string, { worth: number; through: string[] }>()
+    for (const [key, before] of steps) {
+      const easiest = before.map((other) => best.get(other) ?? { worth: 0, through: [] }).reduce((a, b) => (b.worth > a.worth ? b : a))
+      const met = (tileById.get(tiles[key] ?? '')?.anom ?? []).filter((kind) => pathWeights[kind])
+      best.set(key, { worth: met.reduce((sum, kind) => sum + weights[pathWeights[kind]!], easiest.worth), through: [...new Set([...easiest.through, ...met])] })
+    }
+    const { worth, through } = best.get('0,0')!
+    return { worth: worth + (3 - length) * weights.distance, through }
+  })
   const values = (tiles: Record<string, string>) => {
     const paths = path(tiles)
     const seats = new Map(homes.map((home, i) => [home.seat, paths[i]!.worth]))
