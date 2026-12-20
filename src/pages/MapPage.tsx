@@ -261,7 +261,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
         <MapStrings
           shared={now}
           onClose={() => setDialog(null)}
-          onOpen={editing ? (read, sets) => { editor.change(({ name }) => working({ map: read.map, expansions: sets, weights, name })); selection.select(null); setSeat(null); setDialog(null); setMessage(read.unread.length ? words.string.unread(read.unread) : null) } : null}
+          onOpen={editing ? ({ map, expansions, weights, name }, unread) => { editor.change(() => working({ map, expansions, weights, name })); selection.select(null); setSeat(null); setDialog(null); setMessage(unread.length ? words.string.unread(unread) : null) } : null}
         />
       )}
     </Layout>

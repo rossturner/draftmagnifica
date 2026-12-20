@@ -55,6 +55,11 @@ export function readLink(search: string): Shared | null {
   return { map: { ...read.map, homes }, expansions: chosenExpansions(sets as Expansion[]), weights: readWeights(params.get('worth')), name: tidyName(params.get('name')) }
 }
 
+export function pastedSearch(text: string): string | null {
+  const at = text.trim().match(/\?[^\s#]*/)?.[0]
+  return at && new URLSearchParams(at).has('spaces') ? at : null
+}
+
 export function starting(board: Board): Shared {
   const map: GameMap = { spaces: board.spaces, tiles: {}, homes: {} }
   return { map, expansions: chosenExpansions(['pok', 'te', ...expansionsOf(map)]), weights: usualWeights }
