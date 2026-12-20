@@ -16,9 +16,8 @@ export type SystemActions = {
   onLock: () => void
 }
 
-export function SystemInfo({ tile, owner, partners, taken = [], seat, actions, onFaction }: {
+export function SystemInfo({ tile, partners, taken = [], seat, actions, onFaction }: {
   tile: Tile | undefined
-  owner?: { seats: number[]; moves: number } | null
   partners: (worm: string) => Tile[]
   taken?: readonly string[]
   seat?: number
@@ -40,7 +39,6 @@ export function SystemInfo({ tile, owner, partners, taken = [], seat, actions, o
         </TextField>
       )}
       {tile && <Box sx={{ width: { xs: 160, md: 260 }, alignSelf: 'center' }}><SystemTile id={tile.id} /></Box>}
-      {owner && owner.seats.length > 0 && <Typography variant="body2">{words.owner(owner.seats.map((s) => s + 1), owner.moves)}</Typography>}
       {tile?.planets.map((planet) => (
         <Box key={planet.name} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
           <Typography sx={{ fontWeight: 600 }}>{planet.name}</Typography>

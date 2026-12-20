@@ -2,7 +2,6 @@ import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Menu
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { boardBySlug } from '../../worker/map/boards.ts'
-import { movesFrom } from '../../worker/map/moves.ts'
 import { fitPrintedLanes, spaceKey } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
 import { gapOf, measure, problemsIn, seatReports } from '../../worker/map/value.ts'
@@ -103,8 +102,6 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   const { selected } = selection
   const space = map.spaces.find((s) => spaceKey(s) === selected)
   const tile = selected ? find(selected) : undefined
-  const seats = space?.kind === 'system' ? measured.nearest.get(selected!) : undefined
-  const owner = seats?.length ? { seats, moves: movesFrom(measured.near, spaceKey(measured.homes.find((h) => h.seat === seats[0])!)).get(selected!)! } : null
   const partners = (worm: string) => everything.filter((key) => key !== selected && find(key)?.worm.includes(worm)).map((key) => find(key)!)
 
   const select = (key: string | null) => {
@@ -191,7 +188,6 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
             {selected ? (
               <SystemInfo
                 tile={tile}
-                owner={owner}
                 partners={partners}
                 taken={Object.entries(map.homes).filter(([other]) => space?.kind !== 'home' || Number(other) !== space.seat).map(([, id]) => id)}
                 seat={space?.kind === 'home' ? space.seat : undefined}

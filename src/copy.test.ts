@@ -5,8 +5,7 @@ it('joins a list with commas and a final "and"', () => {
   expect([[], ['1'], ['1', '2'], ['1', '2', '9']].map(joined)).toEqual(['', '1', '1 and 2', '1, 2 and 9'])
 })
 
-it('writes lists of seats with commas, in the panel and for a screen reader', () => {
-  expect(copy.map.info.owner([1, 2, 9], 3)).toBe('Shared by seats 1, 2 and 9, 3 moves from home.')
+it('writes lists of seats with commas for a screen reader', () => {
   expect(copy.map.space.countsFor('1 2 9')).toBe('Nearest to seats 1, 2 and 9')
   expect(copy.map.space.countsFor('1 2')).toBe('Nearest to seats 1 and 2')
   expect(copy.map.space.countsFor('4')).toBe('Nearest to seat 4')

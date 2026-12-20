@@ -27,7 +27,7 @@ it('shows a shared map without letting a tap change it', async () => {
   expect(within(panel).getByText('New Albion')).toBeTruthy()
   expect(within(panel).getByText('Biotic technology specialty')).toBeTruthy()
   expect(within(panel).getByText('1 resource')).toBeTruthy()
-  expect(within(panel).getByText('Counts for seat 1, 1 move from home.')).toBeTruthy()
+  expect(within(panel).queryByText(/seat 1/)).toBeNull()
   expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
   await user.click(place('1,-1'))
   expect(screen.queryByRole('dialog')).toBeNull()
@@ -110,6 +110,13 @@ it('draws a line to each matching wormhole and says how many there are', async (
   await user.click(place('1,0'))
   expect([...document.querySelectorAll('[data-worm]')].map((g) => g.getAttribute('data-worm')).sort()).toEqual(['-1,0'])
   expect(screen.getByText('Connects to system 26 (Lodor), shown by the line on the map.')).toBeTruthy()
+})
+
+it('explains both rules of an entropic scar', async () => {
+  const { user } = renderAt('/map?spaces=114,_,_,_,_,_,H0,_,_,_,_,_,H1,_,_,_,_,_&sets=te')
+  await screen.findByRole('heading', { name: 'Shared map' })
+  await user.click(place('0,-1'))
+  expect(screen.getByText('Unit abilities cannot be used by or against units in it. At the start of the status phase, a player with ships in it can spend a token from their strategy pool to gain one of their faction technologies.')).toBeTruthy()
 })
 
 it('lists placement problems without refusing them', async () => {
