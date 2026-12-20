@@ -609,6 +609,7 @@ export const copy = {
       remove: 'Remove',
       lock: 'Lock',
       unlock: 'Unlock',
+      lockedHelp: 'Randomise, Balance and Clear tiles leave a locked system in place.',
       close: 'Close',
     },
     picker: {

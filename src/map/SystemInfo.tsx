@@ -82,6 +82,7 @@ export function SystemInfo({ tile, partners, taken = [], seat, actions, onFactio
           )}
         </Stack>
       )}
+      {tile && actions?.locked && <Typography variant="body2" color="text.secondary">{words.lockedHelp}</Typography>}
       {actions?.swapping && <Typography variant="body2" role="status">{words.swapping}</Typography>}
     </Stack>
   )

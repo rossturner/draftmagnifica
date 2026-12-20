@@ -89,6 +89,17 @@ it('keeps a locked tile when the map is randomised', async () => {
   await waitFor(() => expect(address()).toMatch(/spaces=27,[^_]+$/))
 })
 
+it('says what a lock does while the system is locked', async () => {
+  const { user } = await edit()
+  const line = 'Randomise, Balance and Clear tiles leave a locked system in place.'
+  await user.click(place('0,-1'))
+  expect(screen.queryByText(line)).toBeNull()
+  await user.click(button('Lock'))
+  expect(screen.getByText(line)).toBeTruthy()
+  await user.click(button('Unlock'))
+  expect(screen.queryByText(line)).toBeNull()
+})
+
 it('fills only the empty spaces when asked', async () => {
   const { user } = renderAt(shared)
   await user.click(await screen.findByRole('button', { name: 'Edit' }))
