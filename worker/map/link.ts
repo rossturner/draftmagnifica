@@ -1,10 +1,14 @@
 import type { Board } from './boards.ts'
+import { type DealOptions, usualRedShare } from './deal.ts'
 import type { GameMap } from './spaces.ts'
 import { expansionsOf, readMap, writeMap } from './strings.ts'
 import { type Expansion, homeOf, tileById } from './tiles.ts'
 import { usualWeights, weightNames, type Weights } from './value.ts'
 
 export type Shared = { map: GameMap; expansions: Expansion[]; weights: Weights; name?: string | undefined }
+
+export type Options = Omit<DealOptions, 'expansions'>
+export type Saved = Shared & { locked: string[]; options: Options }
 
 export const optional: Expansion[] = ['pok', 'te', 'ds', 'us']
 export const chosenExpansions = (given: readonly Expansion[]): Expansion[] => optional.filter((e) => given.includes(e))
@@ -53,6 +57,40 @@ export function readLink(search: string): Shared | null {
   }
   const sets = params.has('sets') ? list(params.get('sets')) : expansionsOf(read.map)
   return { map: { ...read.map, homes }, expansions: chosenExpansions(sets as Expansion[]), weights: readWeights(params.get('worth')), name: tidyName(params.get('name')) }
+}
+
+export const usualOptions = (map: GameMap): Options => ({
+  pairs: true, redShare: usualRedShare(map.spaces.filter((s) => s.kind === 'home').length), minAlpha: 2, minBeta: 2, minLegendary: 0, maxLegendary: null,
+})
+
+const OPTION_LIMIT = 20
+
+export function writeSaved({ locked, options, ...shared }: Saved): string {
+  const { pairs, redShare, minAlpha, minBeta, minLegendary, maxLegendary } = options
+  const held = locked.filter((key) => shared.map.tiles[key]).sort()
+  return [
+    writeLink(shared),
+    `deal=${[Number(pairs), redShare, minAlpha, minBeta, minLegendary, maxLegendary ?? ''].join(',')}`,
+    ...(held.length ? [`locked=${held.join(';')}`] : []),
+  ].join('&')
+}
+
+export function readSaved(search: string): Saved | null {
+  const shared = readLink(search)
+  if (!shared) return null
+  const params = new URLSearchParams(search)
+  const locked = (params.get('locked') ?? '').split(';').filter((key) => shared.map.tiles[key])
+  return { ...shared, locked: [...new Set(locked)].sort(), options: readOptions(params.get('deal')) ?? usualOptions(shared.map) }
+}
+
+function readOptions(text: string | null): Options | null {
+  const parts = list(text)
+  if (parts.length !== 6) return null
+  const [pairs, redShare, minAlpha, minBeta, minLegendary] = parts.map(Number) as [number, number, number, number, number]
+  const maxLegendary = parts[5] === '' ? null : Number(parts[5])
+  const counts = [minAlpha, minBeta, minLegendary, maxLegendary ?? 0]
+  if (!(redShare >= 0 && redShare <= 1) || !counts.every((n) => Number.isInteger(n) && n >= 0 && n <= OPTION_LIMIT)) return null
+  return { pairs: pairs === 1, redShare, minAlpha, minBeta, minLegendary, maxLegendary }
 }
 
 export function pastedSearch(text: string): string | null {

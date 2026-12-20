@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { boardBySlug } from '../../worker/map/boards.ts'
-import { starting, writeLink } from '../../worker/map/link.ts'
+import { starting, usualOptions, writeSaved } from '../../worker/map/link.ts'
 import { type Browser, signedIn } from './browser.ts'
 
 type Listed = { id: string; link: string; savedAt: string }
@@ -8,7 +8,7 @@ type Listed = { id: string; link: string; savedAt: string }
 const board = boardBySlug.get('8-hyperlanes')!
 const named = (name: string, tiles: Record<string, string> = {}) => {
   const start = starting(board)
-  return writeLink({ ...start, name, map: { ...start.map, tiles, homes: { 1: '17', 4: '4' } }, weights: { ...start.weights, tech: 0.25 } })
+  return writeSaved({ ...start, locked: Object.keys(tiles), options: { pairs: false, redShare: 1 / 3, minAlpha: 3, minBeta: 0, minLegendary: 1, maxLegendary: 4 }, name, map: { ...start.map, tiles, homes: { 1: '17', 4: '4' } }, weights: { ...start.weights, tech: 0.25 } })
 }
 const first = board.spaces.find((s) => s.kind === 'system')!
 const full = named('Friday & friends', { [`${first.q},${first.r}`]: '27' })
@@ -20,7 +20,8 @@ it('saves a map exactly as its link describes it, then replaces it', async () =>
   const id = crypto.randomUUID()
   expect((await save(browser, id, full)).status).toBe(200)
   expect(await list(browser)).toMatchObject([{ id, link: full }])
-  const smaller = writeLink({ ...starting(boardBySlug.get('3-standard')!), name: 'Three of us' })
+  const three = starting(boardBySlug.get('3-standard')!)
+  const smaller = writeSaved({ ...three, locked: [], options: usualOptions(three.map), name: 'Three of us' })
   expect((await save(browser, id, smaller)).status).toBe(200)
   expect(await list(browser)).toMatchObject([{ id, link: smaller }])
 })
@@ -39,7 +40,7 @@ it('keeps each organiser’s maps to themselves', async () => {
 
 it('refuses a map with no name or a link it cannot read', async () => {
   const browser = await signedIn()
-  expect((await save(browser, crypto.randomUUID(), writeLink(starting(board)))).status).toBe(400)
+  expect((await save(browser, crypto.randomUUID(), named(''))).status).toBe(400)
   expect((await save(browser, crypto.randomUUID(), '?spaces=27,nonsense&name=Broken')).status).toBe(400)
   expect(await list(browser)).toEqual([])
 })

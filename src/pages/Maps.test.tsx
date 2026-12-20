@@ -1,12 +1,15 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { readLink, writeLink } from '../../worker/map/link.ts'
+import { readLink, usualOptions, writeSaved } from '../../worker/map/link.ts'
+import { copy } from '../copy.ts'
+import { remembered } from '../map/useMapEditor.ts'
 import type { SavedMap } from '../queries.ts'
 import { organiser } from '../test/fixtures.ts'
-import { button, more, shared } from '../test/map.ts'
+import { button, more, place, shared } from '../test/map.ts'
 import { enter, refuse, renderAt, type Served } from '../test/render.tsx'
 
-const link = (name: string) => writeLink({ ...readLink(shared.slice('/map'.length))!, name })
+const plain = readLink(shared.slice('/map'.length))!
+const link = (name: string) => writeSaved({ ...plain, name, locked: [], options: usualOptions(plain.map) })
 const [a, b] = ['aaaaaaaa-0000-4000-8000-000000000000', 'bbbbbbbb-0000-4000-8000-000000000000']
 const saved = (id: string, name: string): SavedMap => ({ id, link: link(name), savedAt: '2026-12-20T12:00:00.000Z' })
 
@@ -61,6 +64,24 @@ it('saves the map that Undo returned to, not the one opened over it', async () =
   await screen.findByRole('heading', { name: 'First' })
   await user.click(button('Save'))
   await waitFor(() => expect(puts(calls)).toEqual([{ id: a, name: 'First' }]))
+})
+
+it('saves locks and options, and brings them back when the map is opened again', async () => {
+  const { user, navigate } = renderAt('/maps', library(saved(a, 'First')))
+  await user.click(await screen.findByRole('link', { name: /First/ }))
+  await screen.findByRole('button', { name: 'Saved' })
+  await user.click(place('0,-1'))
+  await user.click(button('Lock'))
+  await more(user, 'Options')
+  await user.click(await screen.findByRole('checkbox', { name: copy.map.option.pairs }))
+  await user.click(button('Done'))
+  await user.click(await screen.findByRole('button', { name: 'Save' }))
+  await screen.findByRole('button', { name: 'Saved' })
+  navigate('/maps')
+  localStorage.clear()
+  await user.click(await screen.findByRole('link', { name: /First/ }))
+  await screen.findByRole('button', { name: 'Saved' })
+  expect(remembered()!.now).toMatchObject({ locked: ['0,-1'], options: { pairs: false } })
 })
 
 it('saves a separate copy when the map belongs to another sign-in', async () => {

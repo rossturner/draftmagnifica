@@ -14,7 +14,7 @@ import { copy } from '../copy.ts'
 import { BoardTable } from '../map/BoardTable.tsx'
 import { BoardView } from '../map/BoardView.tsx'
 import { ColouringSelect } from '../map/ColouringSelect.tsx'
-import { readLink, starting, tidyName, writeLink } from '../../worker/map/link.ts'
+import { readLink, readSaved, starting, tidyName, writeLink, writeSaved } from '../../worker/map/link.ts'
 import { MapName, NameDialog } from '../map/MapName.tsx'
 import { MapOptions } from '../map/MapOptions.tsx'
 import { MapStrings } from '../map/MapStrings.tsx'
@@ -44,9 +44,12 @@ function open(search: string): Opened {
   const shared = readLink(search)
   if (!shared) return 'unreadable'
   const saved = params.get('saved')
-  const same = kept && writeLink(kept.now) === writeLink(shared)
-  if (same && (!saved || saved === kept.now.id)) return { session: kept, editing: true }
-  if (saved) return { session: beforeNew(kept, working(shared, saved)), editing: true }
+  if (saved) {
+    const content = readSaved(search)!
+    if (kept?.now.id === saved && writeSaved(kept.now) === writeSaved(content)) return { session: kept, editing: true }
+    return { session: beforeNew(kept, working(content, saved)), editing: true }
+  }
+  if (kept && writeLink(kept.now) === writeLink(shared)) return { session: kept, editing: true }
   return { session: { now: working(shared), past: [] }, editing: false }
 }
 
@@ -106,10 +109,11 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
 
   const { data: me } = useMe()
   const client = useQueryClient()
-  const savedLink = useMaps(!!me?.organiser).data?.maps.find((m) => m.id === now.id)?.link
+  const savedAs = useMaps(!!me?.organiser).data?.maps.find((m) => m.id === now.id)?.link
+  const upToDate = savedAs === writeSaved(now)
   const saving = useMutation({
     mutationFn: async (map: Working) => {
-      const put = (mapId: string) => answer<SavedMap>(api.maps[':mapId'].$put({ param: { mapId }, json: { link: writeLink(map) } }))
+      const put = (mapId: string) => answer<SavedMap>(api.maps[':mapId'].$put({ param: { mapId }, json: { link: writeSaved(map) } }))
       try {
         return await put(map.id)
       } catch (error) {
@@ -241,11 +245,11 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
         ) : (
           <Button variant="contained" onClick={keep}>{words.edit}</Button>
         )}
-        {!shaping && <Button variant={savedLink && savedLink !== link ? 'contained' : 'outlined'} disabled={saving.isPending} onClick={startSaving}>{saving.isPending ? words.saving : savedLink === link ? words.saved : words.save}</Button>}
+        {!shaping && <Button variant={savedAs && !upToDate ? 'contained' : 'outlined'} disabled={saving.isPending} onClick={startSaving}>{saving.isPending ? words.saving : upToDate ? words.saved : words.save}</Button>}
         {!shaping && <Button variant="outlined" onClick={() => void copyLink()}>{copied === link ? words.copied : words.copyLink}</Button>}
         {!shaping && <Button variant="outlined" aria-haspopup="menu" onClick={(event) => setMenu(event.currentTarget)}>{words.more}</Button>}
         <Menu open={menu !== null} anchorEl={menu} onClose={() => setMenu(null)}>
-          {savedLink && <MenuItem onClick={() => pick(() => setDialog('copy'))}>{words.saveAsNew}</MenuItem>}
+          {savedAs && <MenuItem onClick={() => pick(() => setDialog('copy'))}>{words.saveAsNew}</MenuItem>}
           {editing && <MenuItem onClick={() => pick(() => shapeLayout(true))}>{words.changeLayout}</MenuItem>}
           {editing && <MenuItem component={RouterLink} to="/boards">{words.anotherLayout}</MenuItem>}
           {editing && <MenuItem onClick={() => pick(() => setDialog('options'))}>{words.options}</MenuItem>}

@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Chance } from '../../worker/draft/model.ts'
-import { deal, type DealOptions, usualRedShare } from '../../worker/map/deal.ts'
+import { deal, usualRedShare } from '../../worker/map/deal.ts'
 import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
 import { usualWeights, weightNames } from '../../worker/map/value.ts'
-import { chosenExpansions, optional, type Shared, tidyName, writeLink } from '../../worker/map/link.ts'
+import { chosenExpansions, optional, type Saved, type Shared, tidyName, usualOptions, writeLink, writeSaved } from '../../worker/map/link.ts'
 
-export type Options = Pick<DealOptions, 'pairs' | 'redShare' | 'minAlpha' | 'minBeta' | 'minLegendary' | 'maxLegendary'>
-export type Working = Shared & { id: string; locked: string[]; options: Options }
+export type Working = Saved & { id: string }
 export type Session = { now: Working; past: Working[] }
 
 const KEY = 'map-in-progress'
@@ -17,12 +16,12 @@ const chance: Chance = {
   id: () => crypto.randomUUID(),
 }
 
-export const working = (shared: Shared, id: string = crypto.randomUUID()): Working => ({
+export const working = (shared: Shared | Saved, id: string = crypto.randomUUID()): Working => ({
+  locked: [],
+  options: usualOptions(shared.map),
   ...shared,
   id,
   expansions: chosenExpansions(shared.expansions),
-  locked: [],
-  options: { pairs: true, redShare: usualRedShare(shared.map.spaces.filter((s) => s.kind === 'home').length), minAlpha: 2, minBeta: 2, minLegendary: 0, maxLegendary: null },
 })
 
 type Loose = Record<string, unknown>
@@ -80,7 +79,7 @@ const hasWork = ({ map }: Working) => Object.keys(map.tiles).length > 0 || Objec
 
 export function beforeNew(kept: Session | null, now: Working): Session {
   const behind = kept?.past ?? []
-  const worth = kept && hasWork(kept.now) && writeLink(kept.now) !== writeLink(now)
+  const worth = kept && hasWork(kept.now) && writeSaved(kept.now) !== writeSaved(now)
   return { now, past: (worth ? [...behind, kept.now] : behind).slice(-UNDO) }
 }
 

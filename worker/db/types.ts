@@ -135,8 +135,14 @@ export interface Ranking {
 
 export interface SavedMap {
   id: string;
+  max_legendary: number | null;
+  min_alpha: Generated<number>;
+  min_beta: Generated<number>;
+  min_legendary: Generated<number>;
   name: string;
   organiser_id: string;
+  pairs: Generated<number>;
+  red_share: Generated<number>;
   saved_at: string;
 }
 
@@ -147,6 +153,7 @@ export interface SavedMapExpansion {
 
 export interface SavedMapSpace {
   kind: 'system' | 'home' | 'lane';
+  locked: Generated<number>;
   map_id: string;
   q: number;
   r: number;

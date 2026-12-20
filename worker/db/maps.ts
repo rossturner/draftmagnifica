@@ -1,6 +1,6 @@
 import { sql } from 'kysely'
 import { GameError } from '../draft/model.ts'
-import { changedWeights, chosenExpansions, type Shared } from '../map/link.ts'
+import { changedWeights, chosenExpansions, type Saved } from '../map/link.ts'
 import { type Space, spaceKey } from '../map/spaces.ts'
 import type { Expansion } from '../map/tiles.ts'
 import { usualWeights, type Weight } from '../map/value.ts'
@@ -8,8 +8,7 @@ import { chunked, type Db, runBatch } from './client.ts'
 
 export const MAX_MAPS = 100
 
-export type NamedMap = Shared & { name: string }
-export type SavedMap = { id: string; savedAt: string; shared: NamedMap }
+export type SavedMap = { id: string; savedAt: string; content: Saved & { name: string } }
 
 export async function listMaps(db: Db, organiserId: string): Promise<SavedMap[]> {
   const mine = () => db.selectFrom('saved_map').select('id').where('organiser_id', '=', organiserId)
@@ -20,14 +19,23 @@ export async function listMaps(db: Db, organiserId: string): Promise<SavedMap[]>
     db.selectFrom('saved_map_weight').selectAll().where('map_id', 'in', mine()).execute(),
   ])
   const [expansionsOf, spacesOf, weightsOf] = [byMap(expansions), byMap(spaces), byMap(weights)]
-  return maps.map(({ id, name, saved_at }) => {
+  return maps.map(({ id, name, saved_at, ...map }) => {
     const rows = spacesOf.get(id) ?? []
     const placed = rows.filter((s) => s.tile !== null)
     return {
       id,
       savedAt: saved_at,
-      shared: {
+      content: {
         name,
+        locked: rows.filter((s) => s.locked === 1).map(spaceKey),
+        options: {
+          pairs: map.pairs === 1,
+          redShare: map.red_share,
+          minAlpha: map.min_alpha,
+          minBeta: map.min_beta,
+          minLegendary: map.min_legendary,
+          maxLegendary: map.max_legendary,
+        },
         expansions: chosenExpansions((expansionsOf.get(id) ?? []).map((e) => e.expansion_id as Expansion)),
         weights: { ...usualWeights, ...Object.fromEntries((weightsOf.get(id) ?? []).map((w) => [w.weight as Weight, w.value])) },
         map: {
@@ -44,21 +52,29 @@ export async function listMaps(db: Db, organiserId: string): Promise<SavedMap[]>
   })
 }
 
-export async function saveMap(db: Db, d1: D1Database, organiserId: string, { id, savedAt, shared }: SavedMap): Promise<void> {
-  const { map, expansions, weights, name } = shared
+export async function saveMap(db: Db, d1: D1Database, organiserId: string, { id, savedAt, content }: SavedMap): Promise<void> {
+  const { map, expansions, weights, name, locked, options } = content
   const spaces = map.spaces.flatMap((s) => {
     if (s.kind === 'rex') return []
     const tile = s.kind === 'lane' ? s.tile : s.kind === 'home' ? map.homes[s.seat] : map.tiles[spaceKey(s)]
-    return { map_id: id, q: s.q, r: s.r, kind: s.kind, tile: tile ?? null, turn: s.kind === 'lane' ? s.turn : null, seat: s.kind === 'home' ? s.seat : null }
+    return { map_id: id, q: s.q, r: s.r, kind: s.kind, tile: tile ?? null, turn: s.kind === 'lane' ? s.turn : null, seat: s.kind === 'home' ? s.seat : null, locked: locked.includes(spaceKey(s)) ? 1 : 0 }
   })
+  const dealing = {
+    pairs: options.pairs ? 1 : 0,
+    red_share: options.redShare,
+    min_alpha: options.minAlpha,
+    min_beta: options.minBeta,
+    min_legendary: options.minLegendary,
+    max_legendary: options.maxLegendary,
+  }
   const underLimit = sql<string>`CASE WHEN (SELECT count(*) FROM saved_map WHERE organiser_id = ${organiserId} AND id <> ${id}) < ${MAX_MAPS} THEN ${name} END`
   const ownedOnly = sql<string>`CASE WHEN saved_map.organiser_id = ${organiserId} THEN ${savedAt} END`
   try {
     await runBatch(d1, [
       db
         .insertInto('saved_map')
-        .values({ id, organiser_id: organiserId, name: underLimit, saved_at: savedAt })
-        .onConflict((oc) => oc.column('id').doUpdateSet({ name, saved_at: ownedOnly })),
+        .values({ id, organiser_id: organiserId, name: underLimit, saved_at: savedAt, ...dealing })
+        .onConflict((oc) => oc.column('id').doUpdateSet({ name, saved_at: ownedOnly, ...dealing })),
       db.deleteFrom('saved_map_expansion').where('map_id', '=', id),
       db.deleteFrom('saved_map_space').where('map_id', '=', id),
       db.deleteFrom('saved_map_weight').where('map_id', '=', id),
