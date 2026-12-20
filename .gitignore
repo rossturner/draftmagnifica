@@ -10,3 +10,4 @@ dist/
 *:Zone.Identifier
 .idea/
 .tiles/
+.superpowers/
