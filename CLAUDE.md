@@ -45,4 +45,4 @@ One Cloudflare Worker serves the React app and a Hono API under `/api`, with one
 - Keep `worker/draft/` free of database, HTTP, clock and randomness. Pass randomness in as `Chance`.
 - Rule functions must return the same `Player` object for players they don't change. `saveGame` uses that to find what to write.
 - Text people read goes in `src/copy.ts`, in the voice set out under "Wording" in `docs/architecture.md`: what the step is, what to do and what happens next, with no contractions and no sentence built from a list of player names.
-- Draw a faction's icon with `FactionIcon`, so that selecting it opens the faction's information. Put it beside a button, never inside one.
+- Draw a faction's icon with `FactionIcon`, so that selecting it opens the faction's information. Put it beside a button, never inside one. The exception is a player's name in text, where `PlayerName` puts a small plain picture before it.
