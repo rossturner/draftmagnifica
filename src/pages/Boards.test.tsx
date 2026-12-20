@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { boards } from '../../worker/map/boards.ts'
+import { tileById } from '../../worker/map/tiles.ts'
 import { copy } from '../copy.ts'
 import { catalogue } from '../test/fixtures.ts'
 import { refuse, renderAt } from '../test/render.tsx'
@@ -36,6 +37,19 @@ it('lists the boards by player count with what each needs', async () => {
   expect(within(nine).getAllByRole('link').length).toBe(2)
   expect(within(nine).getByText('54 systems, 6 for each player')).toBeTruthy()
   expect((await within(nine).findAllByText('Hyperlanes from Prophecy of Kings and Thunder’s Edge')).length).toBe(2)
+})
+
+it('draws the lanes of each hyperlane on a card, turned as they are on the board', async () => {
+  renderAt('/boards')
+  const card = await screen.findByRole('link', { name: /^With hyperlanes 20 systems/ })
+  const lanes = [...card.querySelectorAll('[data-lanes]')]
+  const placed = boards.find((b) => b.slug === '4-hyperlanes')!.spaces.flatMap((s) => (s.kind === 'lane' ? [s] : []))
+  expect(lanes.map((g) => g.getAttribute('data-lanes')).sort()).toEqual(placed.map((s) => s.tile).sort())
+  for (const { tile, turn } of placed) {
+    const drawn = lanes.find((g) => g.getAttribute('data-lanes') === tile)!
+    expect(drawn.getAttribute('transform')).toContain(`rotate(${turn * 60})`)
+    expect(drawn.querySelectorAll('path').length).toBe(tileById.get(tile)!.lanes!.length)
+  }
 })
 
 it('compares the seats of an even board', async () => {

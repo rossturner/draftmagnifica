@@ -27,7 +27,7 @@ export function Boards() {
   return (
     <Layout>
       <Typography variant="h4" component="h1" gutterBottom>{words.title}</Typography>
-      <Typography sx={{ mb: 3, maxWidth: 720 }}>{words.intro}</Typography>
+      <Typography sx={{ mb: 3 }}>{words.intro}</Typography>
       {counts.map((count) => (
         <Box component="section" key={count} aria-labelledby={`players-${count}`} sx={{ mb: 3 }}>
           <Typography variant="h5" component="h2" id={`players-${count}`} gutterBottom>{words.players(count)}</Typography>

@@ -87,7 +87,7 @@ it('has boards for 3 to 9 players with the right number of systems', () => {
   const systems = Object.fromEntries(boards.map((b) => [b.slug, b.spaces.filter((s) => s.kind === 'system').length]))
   expect(systems).toEqual({
     '3-standard': 24, '4-standard': 32, '4-hyperlanes': 20, '4-small': 22, '5-standard': 31, '5-hyperlanes': 25, '6-standard': 30,
-    '7-standard': 47, '7-hyperlanes': 35, '7-large': 44, '8-standard': 52, '8-hyperlanes': 40, '9-six-each': 54, '9-seven-each': 63,
+    '7-standard': 47, '7-hyperlanes': 35, '7-no-hyperlanes': 44, '8-standard': 52, '8-hyperlanes': 40, '9-six-each': 54, '9-seven-each': 63,
   })
   expect(boards.every((b) => b.slug.startsWith(String(b.seats)))).toBe(true)
 })

@@ -11,7 +11,7 @@ export const ringBoards: Record<string, { rings: number; homes: number[]; closed
   '5-standard': { rings: 3, homes: [22,25,28,32,36], closed: [], lanes: {} },
   '6-standard': { rings: 3, homes: [19,22,25,28,31,34], closed: [], lanes: {} },
   '7-standard': { rings: 4, homes: [37,40,43,46,52,55,58], closed: [], lanes: { 13: ['86A', 0], 27: ['88A', 0], 29: ['87A', 0], 48: ['83A', 0], 49: ['85A', 0], 50: ['84A', 0] } },
-  '7-large': { rings: 4, homes: [46,49,52,56,59,39,42], closed: [37,38,41,44,45,53,54,57,60], lanes: {} },
+  '7-no-hyperlanes': { rings: 4, homes: [46,49,52,56,59,39,42], closed: [37,38,41,44,45,53,54,57,60], lanes: {} },
   '8-standard': { rings: 4, homes: [37,40,43,46,49,52,55,58], closed: [], lanes: {} },
 }
 export const explorerBoards: Record<string, { cells: [number, number, string, number[][]?][]; adj: Record<string, string[]> }> = {
