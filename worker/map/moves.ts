@@ -72,7 +72,7 @@ export function seatFacts(spaces: readonly Space[]): SeatFacts[] {
   const homeKeys = new Set(homes.map(spaceKey))
   return homes.map((home, i) => {
     const moves = movesFrom(near, spaceKey(home))
-    const to = (other: number) => moves.get(spaceKey(homes[(other + homes.length) % homes.length]!)) ?? Infinity
+    const to = (other: number) => homes.length < 2 ? Infinity : moves.get(spaceKey(homes[(other + homes.length) % homes.length]!)) ?? Infinity
     const at = (n: number) => systems.filter((key) => moves.get(key) === n).length
     return {
       seat: home.seat,

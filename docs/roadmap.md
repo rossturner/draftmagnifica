@@ -107,7 +107,8 @@ Boards and maps are separate. A board decides which spaces exist: Mecatol Rex, s
 - [x] "Board layouts" and the map builder, behind one "Map builder" link: people choose a layout first, and the map builder links to information about it. They need no sign-in and no game: a library of boards for 3 to 9 players, and a map that can be viewed, edited, randomised, balanced, imported, exported and shared by its link. They work on phones and computers.
 - [x] A map shows what each seat has near it and a value for each seat as a guide. A system counts for the home it is nearest in moves, shared equally when tied.
 - [x] Selecting a wormhole draws an animated line to each matching one.
-- [ ] People can design their own boards and export them.
+- [x] People can change the board layout in the map builder: add and remove spaces and whole rings, add, remove and move home systems, and place, turn and remove hyperlanes. The site's own layouts stay as they are. There is no separate board designer: a layout is designed by changing one and placing no tiles.
+- [x] On the pages a board is always called a "board layout".
 - [ ] Signed-in organisers can save named boards and maps. Anyone with the link can view one and make their own copy.
 - [ ] A game can use no map, a board only with the tiles settled later, or a board with its tiles. The organiser decides whether players see it before or after they choose factions.
 

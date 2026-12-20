@@ -181,6 +181,8 @@ A React single-page app, served by the Worker as static files. It calls the API 
 
 **Getting to the map builder.** The "Map builder" link in the site bar opens "Board layouts" (`/boards`). Choosing a layout opens the map builder on it, and the map builder links to the page about its layout. `/map` on its own opens the map the browser remembers, or "Board layouts" when there is none. `ScrollToTop` opens every page at its top, except on Back and Forward. On the pages a board is called a "board layout".
 
+**Changing a board layout.** "Change board layout" in the map builder switches the same map into a mode where `ShapePanel` chooses what to place and selecting a position places it. `worker/map/reshape.ts` holds the rules: the tiles and factions of everything that stays are kept, seats are numbered clockwise again when the homes change, and a hyperlane is placed only while the game has a printed tile left for it. Each change is an ordinary Undo step. The library in `boards.ts` never changes. A layout that matches none of it is called "custom".
+
 **The Map page** keeps the whole map in its address and makes no request of its own. Opening a link shows the map for viewing. Once someone edits a copy, the address follows each change and the browser remembers the map, its locks and its undo steps in `localStorage`. A balance is one undo step however many swaps it makes. A lock belongs to a tile and moves with it when the tile is swapped.
 
 **Checking tile art.** `npm run tiles:library` serves a page that shows each tile's original art beside our drawing at both sizes. Use it after any change under `scripts/tiles/`. The originals come from TI4 Lab through `npm run tiles:originals` into `.tiles/`, which git ignores.

@@ -1,6 +1,6 @@
 import { Box, IconButton, Stack } from '@mui/material'
 import { type KeyboardEvent, useEffect, useMemo, useRef } from 'react'
-import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
+import { type At, type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import type { Expansion } from '../../worker/map/tiles.ts'
 import type { Listed } from '../../worker/map/value.ts'
 import { copy } from '../copy.ts'
@@ -19,10 +19,14 @@ const flow = {
   '@media (prefers-reduced-motion: reduce)': { '& .flow, & .back': { display: 'none' } },
 } as const
 
+const none: readonly At[] = []
+
 export type BoardViewProps = {
   map: GameMap
   expansions: readonly Expansion[]
   bare?: boolean
+  shaping?: boolean
+  positions?: readonly At[]
   colouring?: Colouring
   selected?: string | null
   outlined?: { systems: readonly Listed<string>[]; colour: string } | null
@@ -33,13 +37,15 @@ export type BoardViewProps = {
   height?: object | number | string
 }
 
-export function BoardView({ map, expansions, bare = false, colouring = 'none', selected = null, outlined = null, locked = [], onSelect, onDrop, reveal = null, height = '100%' }: BoardViewProps) {
+export function BoardView({ map, expansions, bare = false, shaping = false, positions = none, colouring = 'none', selected = null, outlined = null, locked = [], onSelect, onDrop, reveal = null, height = '100%' }: BoardViewProps) {
   const places = useMemo(() => {
     const find = tileFinder(map, expansions)
     const onBoard = map.spaces.map((space) => ({ key: spaceKey(space), at: middle(space), space, tile: bare && space.kind === 'system' ? undefined : find(spaceKey(space)) }))
-    const beside = bare ? [] : asides(map).map(({ key, at }) => ({ key, at, space: null, tile: find(key) }))
-    return [...onBoard, ...beside]
-  }, [map, expansions, bare])
+    const outside = positions.map((p) => ({ key: spaceKey(p), at: middle(p), space: null, tile: undefined }))
+    const beside = bare || shaping ? [] : asides(map).map(({ key, at }) => ({ key, at, space: null, tile: find(key) }))
+    return [...onBoard, ...beside, ...outside]
+  }, [map, expansions, bare, shaping, positions])
+  const outside = useMemo(() => new Set(positions.map(spaceKey)), [positions])
   const bounds = useMemo(() => extent(places.map((p) => p.at)), [places])
   const selectedAt = places.find((p) => p.key === selected)?.at ?? null
   const { frame, view, fit, zoom, bring, handlers } = useBoardView({
@@ -60,7 +66,7 @@ export function BoardView({ map, expansions, bare = false, colouring = 'none', s
     if (reveal && latestAt.current) bring(latestAt.current)
   }, [reveal, bring])
 
-  const reachable = places.filter((p) => p.space?.kind !== 'lane')
+  const reachable = places.filter((p) => shaping || p.space?.kind !== 'lane')
   const focusable = reachable.some((p) => p.key === selected) ? selected : '0,0'
   const keyboard = (event: KeyboardEvent<SVGElement>, key: string, at: Point) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -87,6 +93,7 @@ export function BoardView({ map, expansions, bare = false, colouring = 'none', s
   const transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`
   const label = (place: (typeof places)[number]) => {
     const words = copy.map.space
+    if (outside.has(place.key)) return words.outside
     const mark = marks.find((m) => m.key === place.key)
     const note = !mark ? '' : 'seats' in mark ? `. ${words.countsFor(countOf(mark))}` : `. ${words.moves(mark.moves)}`
     if (place.space?.kind === 'home') return words.home(place.space.seat + 1, place.tile && systemLabel(place.tile)) + note
@@ -112,6 +119,7 @@ export function BoardView({ map, expansions, bare = false, colouring = 'none', s
             {places.map((place) => {
               const [x, y] = place.at
               if (place.space?.kind === 'lane') return null
+              if (outside.has(place.key)) return <polygon key={place.key} points={hexPoints} transform={`translate(${x} ${y}) scale(.9)`} fill="none" stroke="#3d4868" strokeWidth={4} strokeDasharray="3 9" strokeLinecap="round" />
               const home = place.space?.kind === 'home' ? place.space : null
               return (
                 <g key={place.key} transform={`translate(${x} ${y})`}>

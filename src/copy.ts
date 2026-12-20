@@ -1,4 +1,4 @@
-export const amount = (n: number) => String(Math.round(n * 100) / 100)
+export const amount = (n: number) => (Number.isFinite(n) ? String(Math.round(n * 100) / 100) : '–')
 export const joined = (items: readonly string[]) => (items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`)
 const capital = (word: string) => `${word[0]!.toUpperCase()}${word.slice(1)}`
 
@@ -514,6 +514,7 @@ export const copy = {
     title: 'Board layouts',
     names: boardNames,
     name: boardName,
+    custom: (seats: number) => `${seats === 1 ? '1 player' : `${seats} players`}, custom`,
     about: (board: NamedBoard) => `Board layout: ${boardName(board)}`,
     intro: 'Choose a board layout to start a map on it. The layout decides which spaces the map has: Mecatol Rex, the home systems, the spaces for system tiles and any hyperlanes.',
     players: (n: number) => `${n} players`,
@@ -546,6 +547,7 @@ export const copy = {
     fit: 'Show the whole map',
     space: {
       empty: 'Empty space for a system',
+      outside: 'Outside the board layout',
       home: (n: number, system: string | undefined) => `Seat ${n} home${system ? `. ${system}` : ''}`,
       locked: 'Locked',
       moves: (n: number) => (n === 1 ? '1 move away' : `${n} moves away`),
@@ -563,6 +565,23 @@ export const copy = {
     balance: 'Balance',
     balancing: 'Balancing…',
     clear: 'Clear tiles',
+    changeLayout: 'Change board layout',
+    shape: {
+      title: 'Board layout',
+      help: 'Choose what to place, then select where it goes.',
+      place: 'What to place',
+      tool: { system: 'Space', home: 'Home system', lane: 'Hyperlane', remove: 'Remove' },
+      lanes: 'Hyperlane to place',
+      lane: (tile: string, left: number) => `Hyperlane ${tile}. ${left} left`,
+      left: (n: number) => `${n} left`,
+      turn: 'Select a hyperlane on the map again to turn it.',
+      moving: 'Select where to move this home system.',
+      move: 'Select a home system on the map to move it.',
+      addRing: 'Add a ring',
+      removeRing: 'Remove the outer ring',
+      total: (seats: number, systems: number) => `${seats === 1 ? '1 player' : `${seats} players`}, ${systems} systems${seats ? `, ${amount(systems / seats)} for each player` : ''}`,
+      done: 'Done',
+    },
     chooseLayout: 'Choose a board layout',
     anotherLayout: 'Choose another board layout',
     options: 'Options',

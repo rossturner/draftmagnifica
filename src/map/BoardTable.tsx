@@ -11,7 +11,7 @@ export function BoardTable({ spaces }: { spaces: readonly Space[] }) {
   const seats = seatFacts(spaces)
   const rows = (Object.keys(words.facts) as Fact[]).map((fact) => {
     const values = seats.map((s) => s[fact])
-    return { fact, values, differs: Math.max(...values) - Math.min(...values) > 1e-9 }
+    return { fact, values, differs: values.some((value) => value !== values[0] && !(Math.abs(value - values[0]!) < 1e-9)) }
   })
   const differing = rows.filter((r) => r.differs).map((r) => words.facts[r.fact])
   return (

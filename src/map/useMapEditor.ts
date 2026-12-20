@@ -101,6 +101,12 @@ export function useMapEditor(start: () => Session, editing: boolean) {
     change,
     amend,
     undo: () => setSession((session) => (session.past.length ? { now: session.past.at(-1)!, past: session.past.slice(0, -1), rev: session.rev + 1 } : session)),
+    reshape: (update: (map: GameMap) => GameMap) => change((now) => {
+      const map = update(now.map)
+      if (map === now.map) return now
+      const [before, after] = [now.map, map].map((m) => usualRedShare(m.spaces.filter((s) => s.kind === 'home').length))
+      return { ...now, map, locked: now.locked.filter((key) => map.tiles[key]), options: now.options.redShare === before ? { ...now.options, redShare: after! } : now.options }
+    }),
     place: (key: string, tile: string) => setMap((map) => ({ ...map, tiles: { ...map.tiles, [key]: tile } })),
     remove: (key: string) => change((now) => ({ ...now, locked: now.locked.filter((k) => k !== key), map: { ...now.map, tiles: without(now.map.tiles, key) } })),
     swap: (a: string, b: string) => change((now) => {

@@ -364,10 +364,10 @@ it('names the board layout of a map with tiles on it and links to its informatio
   expect(await screen.findByRole('heading', { name: 'Board layout: 7 players, with hyperlanes' })).toBeTruthy()
 })
 
-it('names no board layout for a map whose spaces match none', async () => {
+it('calls the board layout of a map whose spaces match none custom', async () => {
   renderAt(shared)
   await screen.findByRole('heading', { name: 'Shared map' })
-  expect(screen.queryByText(/Board layout:/)).toBeNull()
+  expect(screen.getByText('Board layout: 2 players, custom')).toBeTruthy()
 })
 
 it('writes the switched off ingredients in a fixed order and opens its own link as an editor', async () => {
@@ -824,4 +824,101 @@ it('carries on with the locks set in another tab when editing begins on the same
   await page.user.click(place('0,-1'))
   expect(button('Unlock')).toBeTruthy()
   expect(JSON.parse(localStorage.getItem('map-in-progress')!).now.locked).toEqual(['0,-1'])
+})
+
+const shape = async (path = '/map?board=6-standard') => {
+  const page = renderAt(path)
+  await page.user.click(await screen.findByRole('button', { name: 'Change board layout' }))
+  return page
+}
+
+it('adds, removes and restores spaces while the board layout is being changed', async () => {
+  const { user } = await shape()
+  expect(screen.queryByRole('button', { name: 'Randomise' })).toBeNull()
+  expect(place('0,-4').getAttribute('aria-label')).toBe('Outside the board layout')
+  await user.click(place('0,-4'))
+  expect(place('0,-4').getAttribute('aria-label')).toBe('Empty space for a system')
+  await user.click(button('Remove'))
+  await user.click(place('0,-4'))
+  await user.click(place('0,-1'))
+  expect(place('0,-1').getAttribute('aria-label')).toBe('Outside the board layout')
+  await waitFor(() => expect(address()).toContain('spaces=X,'))
+  await user.click(button('Undo'))
+  await waitFor(() => expect(address()).toContain('spaces=_,'))
+  await user.click(button('Done'))
+  expect(button('Randomise')).toBeTruthy()
+  expect(place('0,-4')).toBeNull()
+})
+
+it('keeps the tiles on the map when the board layout changes around them', async () => {
+  const { user } = await edit()
+  await user.click(button('Change board layout'))
+  await user.click(button('Remove'))
+  await user.click(place('0,-1'))
+  await user.click(button('Done'))
+  await waitFor(() => expect(address()).toContain('spaces=X,_,39,_,43,26'))
+})
+
+it('adds a home system and moves one', async () => {
+  const { user } = await shape()
+  await user.click(button('Home system'))
+  await user.click(place('0,-2'))
+  expect(await screen.findByText(/^7 players, 29 systems/)).toBeTruthy()
+  await user.click(place('0,-2'))
+  expect(screen.getByText('Select where to move this home system.')).toBeTruthy()
+  await user.click(place('0,-1'))
+  expect(place('0,-2').getAttribute('aria-label')).toBe('Empty space for a system')
+  expect(place('0,-1').getAttribute('aria-label')).toMatch(/^Seat \d home$/)
+  expect(screen.queryByText('Select where to move this home system.')).toBeNull()
+})
+
+it('places the chosen hyperlane and turns it when it is selected again', async () => {
+  const { user } = await shape()
+  await user.click(button('Hyperlane'))
+  await user.click(within(screen.getByRole('group', { name: 'Hyperlane to place' })).getByRole('button', { name: /^Hyperlane 89A/ }))
+  await user.click(place('0,-1'))
+  await waitFor(() => expect(address()).toContain('spaces=89A,'))
+  expect(place('0,-1').getAttribute('aria-label')).toBe('Hyperlane 89A')
+  expect(screen.getByRole('button', { name: 'Hyperlane 89A. 0 left' })).toBeTruthy()
+  await user.click(place('0,-1'))
+  await waitFor(() => expect(address()).toContain('spaces=89A:60,'))
+})
+
+it('adds and removes a whole ring', async () => {
+  const { user } = await shape()
+  await user.click(button('Add a ring'))
+  await screen.findByText(/^6 players, 54 systems/)
+  await user.click(button('Remove the outer ring'))
+  expect(await screen.findByText(/^6 players, 30 systems/)).toBeTruthy()
+})
+
+it('calls a changed board layout custom and does not link it', async () => {
+  const { user } = await shape()
+  expect(screen.getByRole('link', { name: '6 players, standard' })).toBeTruthy()
+  await user.click(place('0,-4'))
+  await user.click(button('Done'))
+  expect(screen.getByText('Board layout: 6 players, custom')).toBeTruthy()
+  expect(screen.queryByRole('link', { name: /6 players/ })).toBeNull()
+})
+
+it('does not offer to change the board layout of a map that is only being viewed', async () => {
+  renderAt(shared)
+  await screen.findByRole('heading', { name: 'Shared map' })
+  expect(screen.queryByRole('button', { name: 'Change board layout' })).toBeNull()
+})
+
+it('unlocks a system whose space is removed', async () => {
+  const { user } = await edit()
+  await user.click(place('0,-1'))
+  await user.click(button('Lock'))
+  await user.click(button('Change board layout'))
+  await user.click(button('Remove'))
+  await user.click(place('0,-1'))
+  await waitFor(() => expect(JSON.parse(localStorage.getItem('map-in-progress')!).now.locked).toEqual([]))
+})
+
+it('says there is no way to Mecatol Rex when a home is cut off', async () => {
+  renderAt('/map?spaces=_,_,_,_,_,_,X,X,X,X,X,X,X,X,X,X,X,X,H0,X,X,X,X,X,X,X,X,X,X,X,X,X,X,X,X,X&sets=')
+  await screen.findByRole('heading', { name: 'Shared map' })
+  expect(document.body.textContent).not.toMatch(/Infinity|NaN/)
 })

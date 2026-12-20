@@ -2,11 +2,13 @@ import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Link
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router'
 import { type Board, boardBySlug, boardOf } from '../../worker/map/boards.ts'
+import { emptyPositions, laneKinds, moveHome, setSpace } from '../../worker/map/reshape.ts'
 import { fitPrintedLanes, spaceKey } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
 import { gapOf, measure, problemsIn, seatReports } from '../../worker/map/value.ts'
 import { Layout } from '../components/Layout.tsx'
 import { copy } from '../copy.ts'
+import { BoardTable } from '../map/BoardTable.tsx'
 import { BoardView } from '../map/BoardView.tsx'
 import { ColouringSelect } from '../map/ColouringSelect.tsx'
 import { readLink, starting, writeLink } from '../map/link.ts'
@@ -14,6 +16,7 @@ import { MapOptions } from '../map/MapOptions.tsx'
 import { MapStrings } from '../map/MapStrings.tsx'
 import { asides, type Colouring, seatColours, tileFinder } from '../map/scene.ts'
 import { SeatsTable } from '../map/SeatsTable.tsx'
+import { ShapePanel, type Tool } from '../map/ShapePanel.tsx'
 import { SystemInfo } from '../map/SystemInfo.tsx'
 import { TilePicker } from '../map/TilePicker.tsx'
 import { useBalance } from '../map/useBalance.ts'
@@ -78,6 +81,8 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   const [note, setNote] = useState<{ text: string; rev: number | null } | null>(null)
   const message = note && (note.rev === null || note.rev === editor.rev) ? note.text : null
   const setMessage = useCallback((text: string | null) => setNote(text === null ? null : { text, rev: null }), [])
+  const [tool, setTool] = useState<Tool>({ kind: 'system', lane: laneKinds[0]!.tile })
+  const [shaping, setShaping] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const wide = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true })
@@ -100,6 +105,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   const problems = useMemo(() => problemsIn(map.tiles, measured.near), [map.tiles, measured])
   const outside = Object.entries(map.tiles).filter(([, id]) => ![...expansions, 'base'].includes(tileById.get(id)!.expansion))
   const buildable = useMemo(() => fitPrintedLanes(spaces).buildable, [spaces])
+  const positions = useMemo(() => (shaping ? emptyPositions(spaces) : []), [shaping, spaces])
   const find = tileFinder(map, expansions)
   const beside = asides(map)
   const everything = [...map.spaces.map(spaceKey), ...beside.map((a) => a.key)]
@@ -108,6 +114,29 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   const space = map.spaces.find((s) => spaceKey(s) === selected)
   const tile = selected ? find(selected) : undefined
   const partners = (worm: string) => everything.filter((key) => key !== selected && find(key)?.worm.includes(worm)).map((key) => find(key)!)
+
+  const moving = shaping && tool.kind === 'home' && space?.kind === 'home'
+  const shape = (key: string | null) => {
+    if (!key || key === '0,0') return selection.select(null)
+    const [q, r] = key.split(',').map(Number) as [number, number]
+    const there = map.spaces.find((s) => spaceKey(s) === key)
+    if (tool.kind === 'home') {
+      if (moving) editor.reshape((m) => moveHome(m, selected!, key))
+      else if (there?.kind === 'home') return selection.select(key)
+      else editor.reshape((m) => setSpace(m, { q, r }, { kind: 'home' }))
+    } else if (tool.kind === 'lane') {
+      const turns = there?.kind === 'lane' && laneKinds.find((k) => k.tile === tool.lane)!.same.includes(there.tile)
+      editor.reshape((m) => setSpace(m, { q, r }, turns ? { kind: 'lane', tile: there.tile, turn: (there.turn + 1) % 6 } : { kind: 'lane', tile: tool.lane, turn: 0 }))
+    } else editor.reshape((m) => setSpace(m, { q, r }, tool.kind === 'remove' ? null : { kind: 'system' }))
+    selection.select(null)
+  }
+  const shapeLayout = (on: boolean) => {
+    if (balance.running) balance.toggle()
+    setShaping(on)
+    selection.select(null)
+    setSeat(null)
+    setMessage(null)
+  }
 
   const select = (key: string | null) => {
     setMessage(null)
@@ -144,21 +173,27 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   return (
     <Layout>
       <Typography variant="h4" component="h1">{editing ? words.title : words.sharedTitle}</Typography>
-      <Typography color="text.secondary" sx={{ mt: 1 }}>{editing ? words.help : words.sharedHelp}</Typography>
-      {board && <Typography sx={{ mt: 1 }}>{words.layout}<Link component={RouterLink} to={`/boards/${board.slug}`}>{copy.boards.name(board)}</Link></Typography>}
+      {!shaping && <Typography color="text.secondary" sx={{ mt: 1 }}>{editing ? words.help : words.sharedHelp}</Typography>}
+      <Typography sx={{ mt: 1 }}>{words.layout}{board ? <Link component={RouterLink} to={`/boards/${board.slug}`}>{copy.boards.name(board)}</Link> : copy.boards.custom(measured.homes.length)}</Typography>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, my: 2, alignItems: 'start' }}>
-        {editing ? (
+        {shaping ? (
+          <>
+            <Button variant="contained" onClick={() => shapeLayout(false)}>{words.shape.done}</Button>
+            <Button variant="outlined" onClick={editor.undo} disabled={!editor.canUndo}>{words.undo}</Button>
+          </>
+        ) : editing ? (
           <>
             <Button variant="contained" onClick={() => dealt('locked')}>{words.randomise}</Button>
             <Button variant="outlined" onClick={() => dealt('placed')}>{words.fill}</Button>
             <Button variant="outlined" onClick={balance.toggle}>{balance.running ? words.balancing : words.balance}</Button>
             <Button variant="outlined" onClick={editor.undo} disabled={!editor.canUndo}>{words.undo}</Button>
+            <Button variant="outlined" onClick={() => shapeLayout(true)}>{words.changeLayout}</Button>
           </>
         ) : (
           <Button variant="contained" onClick={() => { editor.begin(); onEdit() }}>{words.edit}</Button>
         )}
-        <Button variant="outlined" onClick={() => void copyLink()}>{copied === link ? words.copied : words.copyLink}</Button>
-        <Button variant="outlined" aria-haspopup="menu" onClick={(event) => setMenu(event.currentTarget)}>{words.more}</Button>
+        {!shaping && <Button variant="outlined" onClick={() => void copyLink()}>{copied === link ? words.copied : words.copyLink}</Button>}
+        {!shaping && <Button variant="outlined" aria-haspopup="menu" onClick={(event) => setMenu(event.currentTarget)}>{words.more}</Button>}
         <Menu open={menu !== null} anchorEl={menu} onClose={() => setMenu(null)}>
           <MenuItem onClick={() => pick(() => setDialog('strings'))}>{words.strings}</MenuItem>
           {editing && <MenuItem onClick={() => pick(() => setDialog('options'))}>{words.options}</MenuItem>}
@@ -177,15 +212,17 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
             colouring={colouring}
             selected={selected}
             locked={locked}
+            shaping={shaping}
+            positions={positions}
             outlined={shown ? { systems: shown.systems, colour: seatColours[shown.seat % 9]! } : null}
-            onSelect={select}
+            onSelect={shaping ? shape : select}
             reveal={selection.reveal}
-            onDrop={editing ? (from, to) => { editor.swap(from, to); selection.select(to) } : undefined}
+            onDrop={editing && !shaping ? (from, to) => { editor.swap(from, to); selection.select(to) } : undefined}
           />
         </Box>
-        {(wide || selected) && (
-          <Box component="aside" aria-label={words.info.panel} sx={{ width: { md: 320 }, maxHeight: { xs: '45%', md: 'none' }, overflowY: 'auto', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1, flexShrink: 0 }}>
-            {selected ? (
+        {(wide || selected || shaping) && (
+          <Box component="aside" aria-label={shaping ? words.shape.title : words.info.panel} sx={{ width: { md: 320 }, maxHeight: { xs: '45%', md: 'none' }, overflowY: 'auto', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1, flexShrink: 0 }}>
+            {shaping ? <ShapePanel map={map} tool={tool} moving={moving} onTool={(next) => { setTool(next); selection.select(null) }} onChange={(update) => { editor.reshape(update); selection.select(null) }} /> : selected ? (
               <SystemInfo
                 tile={tile}
                 partners={partners}
@@ -212,10 +249,10 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
           {outside.map(([key, id]) => <Box key={key}><Button size="small" color="inherit" onClick={() => { setMessage(null); selection.show(key) }}>{words.problems.outside(id)}</Button></Box>)}
         </Alert>
       )}
-      <Accordion expanded={seatsOpen} onChange={(_, open) => setSeatsOpen(open)} slotProps={{ heading: { component: 'h2' } }} sx={{ mt: 2 }}>
+      {shaping ? <Box sx={{ mt: 3 }}><BoardTable spaces={spaces} /></Box> : <Accordion expanded={seatsOpen} onChange={(_, open) => setSeatsOpen(open)} slotProps={{ heading: { component: 'h2' } }} sx={{ mt: 2 }}>
         <AccordionSummary expandIcon={copy.symbols.expand}><Typography component="span" sx={{ fontWeight: 600 }}>{`${words.seats.title}. ${words.seats.gap(gapOf(reports.map((r) => r.value)))}`}</Typography></AccordionSummary>
         <AccordionDetails><SeatsTable reports={reports} off={off} chosen={seat} onChoose={(s) => setSeat(s === seat ? null : s)} /></AccordionDetails>
-      </Accordion>
+      </Accordion>}
       {dialog === 'picker' && selected && (
         <TilePicker expansions={expansions} used={Object.values(map.tiles)} onPick={(id) => { editor.place(selected, id); setDialog(null) }} onClose={() => setDialog(null)} />
       )}
