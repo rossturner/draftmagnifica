@@ -180,7 +180,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
             colouring={colouring}
             selected={selected}
             locked={locked}
-            outlined={shown ? { keys: shown.systems, colour: seatColours[shown.seat % 9]! } : null}
+            outlined={shown ? { systems: shown.systems, colour: seatColours[shown.seat % 9]! } : null}
             onSelect={select}
             reveal={selection.reveal}
             onDrop={editing ? (from, to) => { editor.swap(from, to); selection.select(to) } : undefined}

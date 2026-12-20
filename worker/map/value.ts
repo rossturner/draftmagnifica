@@ -29,7 +29,7 @@ export type SeatReport = {
   seat: number
   value: number
   parts: Parts
-  systems: string[]
+  systems: Listed<string>[]
   res: number
   inf: number
   planets: number
@@ -89,11 +89,11 @@ export function seatReports(map: GameMap, off: ReadonlySet<Ingredient> = new Set
     }
     for (const [key, owners] of nearest) {
       if (!owners.includes(home.seat)) continue
-      report.systems.push(key)
+      const shared = owners.length > 1
+      report.systems.push({ name: key, shared })
       const tile = tileById.get(map.tiles[key] ?? '')
       if (!tile) continue
       const part = 1 / owners.length
-      const shared = owners.length > 1
       const worth = partsById.get(tile.id)!
       for (const name of ['spend', ...ingredients] as const) report.parts[name] += worth[name] * part
       report.planets += tile.planets.length * part

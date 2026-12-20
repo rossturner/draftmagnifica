@@ -2,6 +2,7 @@ import { Box, IconButton, Stack } from '@mui/material'
 import { type KeyboardEvent, useEffect, useMemo, useRef } from 'react'
 import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import type { Expansion } from '../../worker/map/tiles.ts'
+import type { Listed } from '../../worker/map/value.ts'
 import { copy } from '../copy.ts'
 import { systemLabel } from './labels.ts'
 import { asides, type Border, borderPaths, borders, type Colouring, extent, hexPoints, middle, type Point, seatColours, seatEdge, tileFinder, wormColours, wormLines } from './scene.ts'
@@ -24,7 +25,7 @@ export type BoardViewProps = {
   bare?: boolean
   colouring?: Colouring
   selected?: string | null
-  outlined?: { keys: readonly string[]; colour: string } | null
+  outlined?: { systems: readonly Listed<string>[]; colour: string } | null
   locked?: readonly string[]
   onSelect?: (key: string | null) => void
   onDrop?: (from: string, to: string) => void
@@ -147,8 +148,8 @@ export function BoardView({ map, expansions, bare = false, colouring = 'none', s
                 <text key={mark.key} x={nx} y={ny} textAnchor={anchor} fontSize={size} fontWeight={700} fill="#fff" stroke="#000" strokeWidth={size * 0.2} paintOrder="stroke">{text}</text>
               )
             })}
-            {outlined?.keys.map((key) => at.has(key) && (
-              <g key={key} transform={`translate(${at.get(key)}) scale(.96)`} fill="none">
+            {outlined?.systems.map(({ name: key, shared }) => at.has(key) && (
+              <g key={key} data-outline={key} transform={`translate(${at.get(key)}) scale(.96)`} fill="none" strokeDasharray={shared ? '30 20' : undefined} strokeDashoffset={shared ? -10 : undefined}>
                 <polygon points={hexPoints} stroke={seatEdge(outlined.colour)} strokeWidth={14} />
                 <polygon points={hexPoints} stroke={outlined.colour} strokeWidth={8} />
               </g>

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { boardBySlug } from '../../worker/map/boards.ts'
+import { nearestSeats, neighbours } from '../../worker/map/moves.ts'
 import { spaceKey } from '../../worker/map/spaces.ts'
 import { writeMap } from '../../worker/map/strings.ts'
 import { readLink, writeLink } from '../map/link.ts'
@@ -646,6 +647,17 @@ it('does not make an Undo step of Fill empty spaces on a full map', async () => 
   await user.click(button('Undo'))
   await waitFor(() => expect(address()).toContain('_'))
   expect(button('Undo')).toHaveProperty('disabled', true)
+})
+
+it('outlines the systems nearest to a chosen seat, dashed where another seat shares them', async () => {
+  const { user } = renderAt('/map?board=8-standard')
+  await user.click(await screen.findByRole('button', { name: 'Seat 1' }))
+  const outlines = [...document.querySelectorAll('[data-outline]')]
+  expect(outlines.length).toBe(7)
+  const dashed = outlines.filter((g) => g.hasAttribute('stroke-dasharray'))
+  expect(dashed.length).toBe(3)
+  const borders = nearestSeats(boardBySlug.get('8-standard')!.spaces, neighbours(boardBySlug.get('8-standard')!.spaces))
+  for (const g of outlines) expect(g.hasAttribute('stroke-dasharray')).toBe(borders.get(g.getAttribute('data-outline')!)!.length > 1)
 })
 
 it('clears the chosen seat when a map is imported', async () => {
