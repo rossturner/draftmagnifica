@@ -67,11 +67,6 @@ function remember({ now, past }: Session) {
 
 const hasWork = ({ map }: Working) => Object.keys(map.tiles).length > 0 || Object.keys(map.homes).length > 0
 
-export function unfinished(): Session | null {
-  const kept = remembered()
-  return kept && (hasWork(kept.now) || kept.past.length > 0) ? kept : null
-}
-
 export function beforeNew(kept: Session | null, now: Working): Session {
   const behind = kept?.past ?? []
   const worth = kept && hasWork(kept.now) && writeLink(kept.now) !== writeLink(now)

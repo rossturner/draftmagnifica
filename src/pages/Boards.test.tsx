@@ -240,7 +240,6 @@ it('opens the map builder on the board layout that is chosen', async () => {
 it('starts an empty map from the information about a board layout', async () => {
   const { user } = renderAt('/boards/4-hyperlanes')
   expect(await screen.findByRole('heading', { name: 'Board layout: 4 players, with hyperlanes' })).toBeTruthy()
-  expect(screen.queryByRole('link', { name: 'Continue your map' })).toBeNull()
   await user.click(screen.getByRole('link', { name: 'Start a map on this board layout' }))
   await screen.findByRole('heading', { name: 'Map builder' })
   expect(screen.getByTestId('where').textContent).toContain('83A')

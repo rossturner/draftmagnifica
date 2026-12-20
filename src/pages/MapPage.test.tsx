@@ -36,7 +36,7 @@ it('shows a shared map without letting a tap change it', async () => {
 
 it('edits a copy, follows the change in the address and undoes it', async () => {
   const { user } = renderAt(shared)
-  await user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(place('0,-1'))
   await user.click(button('Remove'))
   await waitFor(() => expect(address()).toContain('spaces=_,_,39'))
@@ -46,7 +46,7 @@ it('edits a copy, follows the change in the address and undoes it', async () => 
 
 it('places a tile found by its planet and does not offer one twice', async () => {
   const { user } = renderAt(shared)
-  await user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(place('1,-1'))
   const picker = await screen.findByRole('dialog', { name: 'Choose a tile' })
   expect(within(picker).getByRole('button', { name: /27\. On the map/ })).toHaveProperty('disabled', true)
@@ -60,7 +60,7 @@ it('places a tile found by its planet and does not offer one twice', async () =>
 
 it('narrows the tiles offered by kind and expansion', async () => {
   const { user } = renderAt(shared)
-  await user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(place('1,-1'))
   const picker = await screen.findByRole('dialog', { name: 'Choose a tile' })
   await user.click(within(picker).getByRole('button', { name: 'Legendary' }))
@@ -72,7 +72,7 @@ it('narrows the tiles offered by kind and expansion', async () => {
 
 it('swaps two systems with two taps', async () => {
   const { user } = renderAt(shared)
-  await user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(place('0,-1'))
   await user.click(button('Swap'))
   expect(screen.getByText('Select the system to swap with')).toBeTruthy()
@@ -82,7 +82,7 @@ it('swaps two systems with two taps', async () => {
 
 it('keeps a locked tile when the map is randomised', async () => {
   const { user } = renderAt(shared)
-  await user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(place('0,-1'))
   await user.click(button('Lock'))
   await user.click(button('Randomise'))
@@ -91,14 +91,14 @@ it('keeps a locked tile when the map is randomised', async () => {
 
 it('fills only the empty spaces when asked', async () => {
   const { user } = renderAt(shared)
-  await user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(button('Fill empty spaces'))
   await waitFor(() => expect(address()).toMatch(/spaces=27,\d+,39,\d+,43,26,H0/))
 })
 
 it('stops balancing when nothing more helps, without a message', async () => {
   const { user } = renderAt(shared)
-  await user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(button('Balance'))
   expect(await screen.findByRole('button', { name: 'Balance' })).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
@@ -134,7 +134,7 @@ it('says when a link cannot be read and offers the board layouts', async () => {
 
 it('carries on with the locks after the page is loaded again', async () => {
   const first = renderAt(shared)
-  await first.user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await first.user.click(await screen.findByRole('button', { name: 'Edit' }))
   await first.user.click(place('0,-1'))
   await first.user.click(button('Lock'))
   await waitFor(() => expect(localStorage.getItem('map-in-progress')).toContain('"locked":["0,-1"]'))
@@ -286,7 +286,7 @@ it('says what to do when the browser will not copy a map string', async () => {
 const seatKey = (seat: number) => document.querySelector(`[data-space][aria-label^="Seat ${seat} home"]`)!.getAttribute('data-space')!
 const edit = async (path = shared) => {
   const page = renderAt(path)
-  await page.user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await page.user.click(await screen.findByRole('button', { name: 'Edit' }))
   return page
 }
 const more = async (user: ReturnType<typeof renderAt>['user'], item: string) => {
@@ -328,29 +328,21 @@ it('asks for a board layout when there is no map to continue', async () => {
   renderAt('/map')
   expect(await screen.findByRole('heading', { name: 'Board layouts' })).toBeTruthy()
   expect(address()).toBe('/boards')
-  expect(screen.queryByRole('link', { name: /Continue your map/ })).toBeNull()
 })
 
-it('continues the map in progress from the board layouts, with its Undo steps', async () => {
-  const { user } = renderAt('/map?board=6-standard')
+it('returns to the map in progress with Back from the board layouts, with its Undo steps', async () => {
+  const { user, go } = renderAt('/map?board=6-standard')
   await user.click(await screen.findByRole('button', { name: 'Randomise' }))
   await waitFor(() => expect(address()).toMatch(/spaces=\d/))
   const before = address()
   await user.click(screen.getByRole('link', { name: 'Map builder' }))
   await screen.findByRole('heading', { name: 'Board layouts' })
-  await user.click(screen.getByRole('link', { name: 'Continue your map: 6 players, standard' }))
+  expect(screen.queryByRole('link', { name: /Continue/ })).toBeNull()
+  go(-1)
   await screen.findByRole('heading', { name: 'Map builder' })
-  await waitFor(() => expect(address()).toBe(before))
+  expect(address()).toBe(before)
   await user.click(button('Undo'))
   await waitFor(() => expect(address()).toContain('spaces=_,'))
-})
-
-it('does not offer to continue a map with nothing on it', async () => {
-  const { user } = renderAt('/map?board=6-standard')
-  await screen.findByRole('heading', { name: 'Map builder' })
-  await user.click(screen.getByRole('link', { name: 'Map builder' }))
-  await screen.findByRole('heading', { name: 'Board layouts' })
-  expect(screen.queryByRole('link', { name: /Continue your map/ })).toBeNull()
 })
 
 it('names the board layout of a map with tiles on it and links to its information', async () => {
@@ -359,8 +351,6 @@ it('names the board layout of a map with tiles on it and links to its informatio
   await waitFor(() => expect(address()).toContain('spaces='))
   await user.click(screen.getByRole('link', { name: '7 players, with hyperlanes' }))
   expect(await screen.findByRole('heading', { name: 'Board layout: 7 players, with hyperlanes' })).toBeTruthy()
-  await user.click(screen.getByRole('link', { name: 'Continue your map' }))
-  expect(await screen.findByRole('heading', { name: 'Map builder' })).toBeTruthy()
 })
 
 it('names no board layout for a map whose spaces match none', async () => {
@@ -503,7 +493,7 @@ it('holds a number while it is typed and saves it as one step', async () => {
 
 it('labels the kind of tile and reads a copied map string as copied', async () => {
   const { user } = renderAt(shared)
-  await user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(place('1,-1'))
   const picker = await screen.findByRole('dialog', { name: 'Choose a tile' })
   expect(within(picker).getByRole('group', { name: 'Kind of system' })).toBeTruthy()
@@ -614,7 +604,7 @@ it('brings the map in progress back with one Undo after a shared map is copied',
   const { user } = renderAt(shared)
   await screen.findByRole('heading', { name: 'Shared map' })
   expect(JSON.parse(localStorage.getItem('map-in-progress')!).past).toEqual([])
-  await user.click(button('Edit a copy'))
+  await user.click(button('Edit'))
   await waitFor(() => expect(JSON.parse(localStorage.getItem('map-in-progress')!).past).toHaveLength(1))
   await user.click(button('Undo'))
   await waitFor(() => expect(address()).toContain('H5'))
@@ -635,7 +625,7 @@ it('adds no step for a new map when nothing was remembered or nothing was placed
 it('adds no step when the map in progress is the map being copied', async () => {
   const first = renderAt(shared)
   const { user } = first
-  await user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(place('0,-1'))
   await user.click(button('Remove'))
   await user.click(button('Undo'))
@@ -751,7 +741,7 @@ it('keeps the filled map behind Undo when a shared link is copied after a board 
   const page = renderAt('/map?board=6-standard')
   await screen.findByRole('heading', { name: 'Map builder' })
   page.navigate(shared)
-  await page.user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await page.user.click(await screen.findByRole('button', { name: 'Edit' }))
   await waitFor(() => expect(holdsFilled(at)).toBe(true))
 })
 
@@ -762,7 +752,7 @@ it('keeps the filled map behind Undo when the old map is opened again and copied
   const page = renderAt('/map?board=6-standard')
   await screen.findByRole('heading', { name: 'Map builder' })
   page.navigate(`/map${old.replace(/&homes=.*$/, '')}`)
-  await page.user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
+  await page.user.click(await screen.findByRole('button', { name: 'Edit' }))
   await waitFor(() => expect(holdsFilled(at)).toBe(true))
 })
 
@@ -771,7 +761,7 @@ it('reads what is remembered when editing begins, not when the link was opened',
   await screen.findByRole('heading', { name: 'Shared map' })
   const at = firstSystem()
   keptSession({ [at]: '27' })
-  await page.user.click(button('Edit a copy'))
+  await page.user.click(button('Edit'))
   await waitFor(() => expect(holdsFilled(at)).toBe(true))
 })
 
@@ -799,8 +789,9 @@ it('shows the map of an older entry of the same address after an edit', async ()
   await page.user.click(await screen.findByRole('button', { name: 'Randomise' }))
   await waitFor(() => expect(address()).not.toContain('_'))
   const old = address()!
-  await page.user.click(screen.getByRole('link', { name: 'Map builder' }))
-  await page.user.click(await screen.findByRole('link', { name: /Continue your map/ }))
+  page.navigate('/boards')
+  await screen.findByRole('heading', { name: 'Board layouts' })
+  page.navigate('/map')
   await waitFor(() => expect(address()).toBe(old))
   await page.user.click(await screen.findByRole('button', { name: 'Randomise' }))
   await waitFor(() => expect(address()).not.toBe(old))
@@ -818,7 +809,7 @@ it('carries on with the locks set in another tab when editing begins on the same
   await screen.findByRole('heading', { name: 'Shared map' })
   const now = working(readLink(shared.replace('/map', ''))!)
   localStorage.setItem('map-in-progress', JSON.stringify({ now: { ...now, locked: ['0,-1'] }, past: [] }))
-  await page.user.click(button('Edit a copy'))
+  await page.user.click(button('Edit'))
   await page.user.click(place('0,-1'))
   expect(button('Unlock')).toBeTruthy()
   expect(JSON.parse(localStorage.getItem('map-in-progress')!).now.locked).toEqual(['0,-1'])
