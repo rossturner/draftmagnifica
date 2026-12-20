@@ -198,7 +198,7 @@ export const copy = {
     },
     cards: {
       setup: {
-        steps: { title: 'One step at a time', text: 'Factions, the map, seats and the speaker are each decided in their own way, which you choose below.' },
+        steps: { title: 'Standard', text: 'Factions, the map, seats and the speaker are each decided in their own way, which you choose below.' },
         twilightsFall: { title: 'Twilight’s Fall', text: 'The Thunder’s Edge game mode. Each player is a Mahact King who gathers abilities as the game goes on. Its own draft sets seats, the speaker and home systems.' },
         twilightsFallLabels: ['3 to 8 players', 'Thunder’s Edge'],
         milty: { title: 'Milty draft', text: 'Players take turns to pick a faction, a slice of the map and a place at the table. Taking the faction you want first can cost you a better slice or seat. It comes in several versions, which you choose below.' },
