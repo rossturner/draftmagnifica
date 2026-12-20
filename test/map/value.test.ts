@@ -15,7 +15,7 @@ const none = new Set<never>()
 const map = (slug: string, placed: Record<string, string> = {}): GameMap => ({ spaces: boardBySlug.get(slug)!.spaces, tiles: placed, homes: {} })
 const options = (seats: number, change: Partial<DealOptions> = {}): DealOptions => ({ expansions: ['pok', 'te'], pairs: true, redShare: usualRedShare(seats), minAlpha: 0, minBeta: 0, minLegendary: 0, maxLegendary: null, ...change })
 const noTech: Weights = { ...usualWeights, tech: 0 }
-const problems = (m: GameMap) => problemsIn(m.tiles, measure(m).near)
+const problems = (m: GameMap) => problemsIn(m.tiles, measure(m))
 const carrying = (m: GameMap, worm: string) => Object.values(m.tiles).filter((id) => tileById.get(id)!.worm.includes(worm)).length
 
 it('has ability text for every legendary planet and no others', () => {
@@ -25,7 +25,7 @@ it('has ability text for every legendary planet and no others', () => {
 
 it('values a system by its best spend and what else it holds', () => {
   const parts = (id: string) => systemParts(tileById.get(id)!)
-  const nothing = { res: 0, inf: 0, tech: 0, legendary: 0, station: 0, anomalies: 0, wormholes: 0, home: 0, path: 0 }
+  const nothing = { res: 0, inf: 0, tech: 0, legendary: 0, station: 0, anomalies: 0, wormholes: 0, path: 0 }
   expect(parts('27')).toEqual({ ...nothing, res: 0.8 * 3 + 0.5, inf: 0.7, tech: 1 })
   expect(parts('26')).toEqual({ ...nothing, res: 0.8 * 3, inf: 0.2, wormholes: 0.5 })
   expect(parts('24')).toEqual({ ...nothing, res: 0.1, inf: 0.9 * 3, tech: 1 })
@@ -45,7 +45,7 @@ it('counts a system for its nearest seat and splits one that is shared', () => {
 
 it('scores each seat the same way in the report and in the balance', () => {
   const dealt = deal(map('6-standard'), none, options(6), seeded(4)).map
-  for (const weights of [usualWeights, noTech, { ...usualWeights, distance: 1.5, supernova: -4, industrex: 5, home: -3, nova: 2, res: 1 }]) {
+  for (const weights of [usualWeights, noTech, { ...usualWeights, distance: 1.5, supernova: -4, industrex: 5, nova: 2, res: 1 }]) {
     const reported = seatReports(dealt, weights).map((r) => r.value)
     const balanced = measure(dealt, weights).values(dealt.tiles)
     expect(reported).toHaveLength(balanced.length)
@@ -79,16 +79,28 @@ it('counts each thing for as much as it is said to be worth', () => {
   expect(value({ ...usualWeights, tech: 2 }) - value(noTech)).toBeCloseTo(2, 9)
 })
 
-it('takes value from a seat with fewer than two systems beside its home to settle at the start', () => {
+it('reports a seat with fewer than two systems beside its home to settle at the start', () => {
   const beside = (...ids: string[]) => {
     const keys = ['0,-2', '1,-3', '-1,-2']
-    return seatReports(map('6-standard', Object.fromEntries(ids.map((id, i) => [keys[i]!, id]))))[0]!
+    return problems(map('6-standard', Object.fromEntries(ids.map((id, i) => [keys[i]!, id])))).filter((p) => p.kind === 'start')
   }
-  expect(beside('27', '26', '43').parts.home).toBe(0)
-  expect(beside('27', '43', '79').parts.home).toBe(-2)
-  expect(beside('43', '115', '46').parts.home).toBe(-4)
-  expect(beside('27', '43', '79').open).toEqual({ systems: 3, open: 1 })
-  expect(beside('43').parts.home).toBe(0)
+  expect(beside('27', '26', '43')).toEqual([])
+  expect(beside('27', '43', '46')).toEqual([{ kind: 'start', seat: 0, open: 1, missing: 1, between: ['0,-3'] }])
+  expect(beside('43', '46', '47')).toMatchObject([{ open: 0, missing: 2 }])
+  expect(beside('43')).toEqual([])
+})
+
+it('gives a seat with too few systems to settle at the start another one before balancing', () => {
+  const spaces = boardBySlug.get('6-standard')!.spaces
+  for (let seed = 1; seed <= 5; seed++) {
+    let now = deal(map('6-standard'), none, options(6), seeded(seed)).map
+    const reds = Object.keys(now.tiles).filter((key) => ['46', '47', '48', '49', '50'].includes(now.tiles[key]!))
+    const tiles = { ...now.tiles }
+    for (const [i, key] of ['0,-2', '1,-3', '-1,-2'].entries()) if (reds[i]) [tiles[key], tiles[reds[i]!]] = [tiles[reds[i]!]!, tiles[key]!]
+    now = { spaces, tiles, homes: {} }
+    for (let next = bestSwap(now, none, usualWeights); next; next = bestSwap(now, none, usualWeights)) now = next
+    expect([seed, problems(now).filter((p) => p.kind === 'start')]).toEqual([seed, []])
+  }
 })
 
 it('finds anomalies and matching wormholes that are adjacent', () => {

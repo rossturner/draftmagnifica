@@ -146,7 +146,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   const board = useMemo(() => boardOf(spaces), [spaces])
   const measured = useMemo(() => measure({ spaces, tiles: {}, homes: {} }), [spaces])
   const reports = useMemo(() => seatReports(map, weights), [map, weights])
-  const problems = useMemo(() => problemsIn(map.tiles, measured.near), [map.tiles, measured])
+  const problems = useMemo(() => problemsIn(map.tiles, measured), [map.tiles, measured])
   const outside = Object.entries(map.tiles).filter(([, id]) => ![...expansions, 'base'].includes(tileById.get(id)!.expansion))
   const buildable = useMemo(() => fitPrintedLanes(spaces).buildable, [spaces])
   const positions = useMemo(() => (shaping ? emptyPositions(spaces) : []), [shaping, spaces])
@@ -303,7 +303,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
       {problems.length + outside.length > 0 && (
         <Alert severity="warning" sx={{ mt: 2 }}>
           <Typography sx={{ fontWeight: 600 }}>{words.problems.title(problems.length + outside.length)}</Typography>
-          {problems.map((p) => <Box key={p.kind + p.between.join()}><Button size="small" color="inherit" onClick={() => { setMessage(null); selection.show(p.between[0]) }}>{`${words.problems[p.kind]}: ${p.between.map((key) => map.tiles[key]).join(', ')}`}</Button></Box>)}
+          {problems.map((p) => <Box key={p.kind + p.between.join()}><Button size="small" color="inherit" onClick={() => { setMessage(null); selection.show(p.between[0]) }}>{p.kind === 'start' ? words.problems.start(p.seat + 1, p.open) : `${words.problems[p.kind]}: ${p.between.map((key) => map.tiles[key]).join(', ')}`}</Button></Box>)}
           {outside.map(([key, id]) => <Box key={key}><Button size="small" color="inherit" onClick={() => { setMessage(null); selection.show(key) }}>{words.problems.outside(id)}</Button></Box>)}
         </Alert>
       )}

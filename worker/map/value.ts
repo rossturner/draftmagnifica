@@ -2,13 +2,13 @@ import { homesInOrder, movesFrom, nearestSeats, neighbours } from './moves.ts'
 import { type GameMap, spaceKey } from './spaces.ts'
 import { type Tile, tileById, tiles as allTiles } from './tiles.ts'
 
-export const ingredients = ['res', 'inf', 'tech', 'legendary', 'station', 'anomalies', 'wormholes', 'home', 'path'] as const
+export const ingredients = ['res', 'inf', 'tech', 'legendary', 'station', 'anomalies', 'wormholes', 'path'] as const
 export type Ingredient = (typeof ingredients)[number]
 export type Parts = Record<Ingredient, number>
 
 export const usualWeights = {
   res: 0.8, inf: 0.9, either: 1, resLower: 0.1, infLower: 0.2, tech: 1, legendary: 1.5, hopesEnd: 1.5, industrex: 1.5, emelpar: 1.5, station: 0,
-  scar: 1, rift: 0.5, nova: -1, wormhole: 0.5, home: -2, distance: 3, supernova: -2, nebula: -1,
+  scar: 1, rift: 0.5, nova: -1, wormhole: 0.5, distance: 3, supernova: -2, nebula: -1,
 }
 export type Weight = keyof typeof usualWeights
 export type Weights = Record<Weight, number>
@@ -20,8 +20,11 @@ export const anomalyWeights: Record<string, Weight> = { entropic_scar: 'scar', g
 const CLOSED = ['supernova', 'asteroid_field']
 const WANTED = 2
 
-const nothing = (): Parts => ({ res: 0, inf: 0, tech: 0, legendary: 0, station: 0, anomalies: 0, wormholes: 0, home: 0, path: 0 })
-const isOpen = (tile: Tile) => tile.planets.length > 0 && !tile.anom.some((kind) => CLOSED.includes(kind))
+const nothing = (): Parts => ({ res: 0, inf: 0, tech: 0, legendary: 0, station: 0, anomalies: 0, wormholes: 0, path: 0 })
+export const isOpen = (id: string | undefined) => {
+  const tile = tileById.get(id ?? '')
+  return !!tile && tile.planets.length > 0 && !tile.anom.some((kind) => CLOSED.includes(kind))
+}
 
 export function systemParts(tile: Tile, weights: Weights = usualWeights): Parts {
   const parts = nothing()
@@ -80,13 +83,7 @@ export function measure(map: GameMap, weights: Weights = usualWeights) {
   const nearest = nearestSeats(map.spaces, near)
   const homes = homesInOrder(map.spaces)
   const systems = new Set(map.spaces.filter((s) => s.kind === 'system').map(spaceKey))
-  const beside = homes.map((home) => near.get(spaceKey(home))!.filter((key) => systems.has(key)))
-  const besideHome = (tiles: Record<string, string>) => beside.map((keys) => {
-    const open = keys.filter((key) => tiles[key] && isOpen(tileById.get(tiles[key])!)).length
-    const unknown = keys.filter((key) => !tiles[key]).length
-    const missing = Math.max(0, Math.min(WANTED, keys.length) - open - unknown)
-    return { systems: keys.length, open, worth: missing ? missing * weights.home : 0 }
-  })
+  const starts: Start[] = homes.map((home) => ({ seat: home.seat, home: spaceKey(home), systems: near.get(spaceKey(home))!.filter((key) => systems.has(key)) }))
   const paths = new Map<string, { worth: number; through: string[] }[]>()
   const path = (tiles: Record<string, string>) => {
     const blocked = ['supernova', 'nebula'].map((kind) => Object.keys(tiles).filter((key) => tileById.get(tiles[key]!)!.anom.includes(kind)).sort())
@@ -106,8 +103,7 @@ export function measure(map: GameMap, weights: Weights = usualWeights) {
   }
   const values = (tiles: Record<string, string>) => {
     const paths = path(tiles)
-    const start = besideHome(tiles)
-    const seats = new Map(homes.map((home, i) => [home.seat, paths[i]!.worth + start[i]!.worth]))
+    const seats = new Map(homes.map((home, i) => [home.seat, paths[i]!.worth]))
     for (const [key, owners] of nearest) {
       const tile = tiles[key]
       if (!tile) continue
@@ -116,21 +112,20 @@ export function measure(map: GameMap, weights: Weights = usualWeights) {
     }
     return homes.map((home) => seats.get(home.seat)!)
   }
-  return { near, nearest, homes, path, besideHome, values }
+  return { near, nearest, homes, starts, path, values }
 }
 
 export const gapOf = (values: readonly number[]) => (values.length ? Math.max(...values) - Math.min(...values) : 0)
 
 export function seatReports(map: GameMap, weights: Weights = usualWeights): SeatReport[] {
   const partsById = partsBy(weights)
-  const { near, nearest, homes, path, besideHome } = measure(map, weights)
+  const { near, nearest, homes, starts, path } = measure(map, weights)
   const paths = path(map.tiles)
-  const start = besideHome(map.tiles)
   return homes.map((home, i) => {
     const report: SeatReport = {
-      seat: home.seat, value: 0, parts: { ...nothing(), home: start[i]!.worth, path: paths[i]!.worth }, systems: [], res: 0, inf: 0,
+      seat: home.seat, value: 0, parts: { ...nothing(), path: paths[i]!.worth }, systems: [], res: 0, inf: 0,
       planets: 0, empty: 0, traits: {}, anomalies: {}, tech: [], legendary: [], wormholes: [],
-      open: { systems: start[i]!.systems, open: start[i]!.open },
+      open: { systems: starts[i]!.systems.length, open: starts[i]!.systems.filter((key) => isOpen(map.tiles[key])).length },
       rex: movesFrom(near, spaceKey(home)).get('0,0') ?? Infinity,
       through: paths[i]!.through,
     }
@@ -160,10 +155,25 @@ export function seatReports(map: GameMap, weights: Weights = usualWeights): Seat
   })
 }
 
-export type Problem = { kind: 'anomalies' | 'wormholes'; between: [string, string] }
+export type Start = { seat: number; home: string; systems: string[] }
+export type Layout = { near: ReadonlyMap<string, readonly string[]>; starts: readonly Start[] }
+export type Problem =
+  | { kind: 'anomalies' | 'wormholes'; between: [string, string] }
+  | { kind: 'start'; seat: number; open: number; missing: number; between: [string] }
 
-export function problemsIn(tiles: Record<string, string>, near: ReadonlyMap<string, readonly string[]>): Problem[] {
-  const problems: Problem[] = []
+export function shortStarts(tiles: Record<string, string>, starts: readonly Start[]) {
+  return starts.flatMap(({ seat, home, systems }): Extract<Problem, { kind: 'start' }>[] => {
+    const open = systems.filter((key) => isOpen(tiles[key])).length
+    const unknown = systems.filter((key) => !tiles[key]).length
+    const missing = Math.min(WANTED, systems.length) - open - unknown
+    return missing > 0 ? [{ kind: 'start', seat, open, missing, between: [home] }] : []
+  })
+}
+
+export const missingStarts = (tiles: Record<string, string>, starts: readonly Start[]) => shortStarts(tiles, starts).reduce((sum, { missing }) => sum + missing, 0)
+
+export function problemsIn(tiles: Record<string, string>, { near, starts }: Layout): Problem[] {
+  const problems: Problem[] = shortStarts(tiles, starts)
   for (const [key, id] of Object.entries(tiles)) {
     const tile = tileById.get(id)!
     for (const other of near.get(key) ?? []) {

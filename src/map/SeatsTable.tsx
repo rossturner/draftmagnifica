@@ -31,7 +31,7 @@ export function SeatsTable({ reports, weights, chosen, onChoose }: { reports: Se
     [words.resources, (r) => spend('res', r.res), 'res'],
     [words.influence, (r) => spend('inf', r.inf), 'inf'],
     [words.planets, (r) => words.stations(r.planets, r.parts.station), 'station'],
-    [words.open, (r) => words.openOf(r.open.open, r.open.systems), 'home'],
+    [words.open, (r) => words.openOf(r.open.open, r.open.systems)],
     [words.tech, (r) => named(r.tech, (t) => info.tech[t] ?? t), 'tech'],
     [words.legendary, (r) => named(r.legendary, (n) => n), 'legendary'],
     [words.anomalies, anomalies],
