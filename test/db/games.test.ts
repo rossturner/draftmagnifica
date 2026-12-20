@@ -2,8 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Game, GameError } from '../../worker/draft/model.ts'
 import {
   addPlayer,
+  assignFaction,
+  confirmAssignments,
   createGame,
   removePlayer,
+  replacePlayer,
   restartDraft,
   setSpeaker,
   startDraft,
@@ -15,6 +18,11 @@ import {
 } from '../../worker/draft/game.ts'
 import { loadCatalogue } from '../../worker/db/catalogue.ts'
 import { insertGame, loadGame, saveGame, StaleGame } from '../../worker/db/games.ts'
+import { placeSystem, savedOf, setMap, settleMap, turnOf, undoPlacement } from '../../worker/draft/map.ts'
+import { boardBySlug } from '../../worker/map/boards.ts'
+import { deal } from '../../worker/map/deal.ts'
+import { starting, usualOptions, writeSaved } from '../../worker/map/link.ts'
+import { usualWeights } from '../../worker/map/value.ts'
 import { as, seeded, settings } from '../draft/support.ts'
 import { db, env } from '../support.ts'
 
@@ -41,6 +49,7 @@ async function stored(expected: Game): Promise<Game> {
   const tidy = (g: Game) => ({
     ...g,
     version: 0,
+    map: g.map && writeSaved(g.map),
     expansionIds: [...g.expansionIds].sort(),
     players: [...g.players].sort((a, b) => a.seat - b.seat).map((p) => ({ ...p, dealt: [...p.dealt].sort() })),
   })
@@ -84,6 +93,13 @@ it('stores dealt sets, picks and late players', async () => {
   expect(game.stage).toBe('picking')
 })
 
+it('stores an assigned faction, a change to it and its removal', async () => {
+  let game = await create(3, { method: 'assigned', speakerMode: 'table' })
+  game = await save(game, startDraft(game, catalogue, chance))
+  for (const factionId of ['arborec', 'winnu', null]) game = await save(game, assignFaction(game, game.players[0]!.id, factionId, catalogue))
+  expect(game.players[0]!.result).toBeNull()
+})
+
 it('refuses to save over a newer version, and changes nothing', async () => {
   const game = await create(3)
   const started = await save(game, startDraft(game, catalogue, chance))
@@ -93,7 +109,11 @@ it('refuses to save over a newer version, and changes nothing', async () => {
 })
 
 it('allows fifty games even when two are created at the same moment', async () => {
-  for (let i = 0; i < 49; i++) await create(3)
+  await env.DB.prepare(
+    `WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 49)
+     INSERT INTO game (id, organiser_id, title, seat_mode, colour_mode, speaker_mode, stage, version, created_at)
+     SELECT ?1 || i, ?1, 'Test', 'manual', 'random', 'random', 'setting_up', 1, '2026-01-01' FROM n`,
+  ).bind(organiserId).run()
   const make = () => {
     const names = ['A', 'B', 'C']
     const input = { ...settings, title: 'Race', plannedDate: null, note: '', playerNames: names }
@@ -182,4 +202,47 @@ describe('saving', () => {
     const saved = saveGame(db, env.DB, game, change(game))
     await expect(saved).rejects.toMatchObject({ code: 'not_found' })
   })
+})
+
+it('stores a changed map, and clears it when a site layout is chosen instead', async () => {
+  const start = starting(boardBySlug.get('7-hyperlanes')!)
+  const options = { ...usualOptions(start.map), minLegendary: 2 }
+  const { map } = deal(start.map, new Set(), { ...options, expansions: ['pok', 'te'] }, chance)
+  const link = writeSaved({ ...start, map, options, locked: Object.keys(map.tiles).slice(0, 2).sort(), weights: { ...usualWeights, tech: 3 }, name: 'Seven' })
+  let game = await create(7, { expansionIds: ['pok', 'te'], systemMode: 'organiser', mapVisibility: 'factions' })
+  game = await save(game, setMap(game, { slug: null, link }))
+  expect(writeSaved(game.map!)).toBe(link)
+  game = await save(game, setMap(game, { slug: '7-no-hyperlanes', link: null }))
+  expect(game.map).toBeNull()
+})
+
+it('stores hands, extra systems and placements as they are made, taken back, finished, edited and cleared', async () => {
+  const organiserActor = { organiser: true, playerId: null }
+  let game = await create(7, { systemMode: 'players', speakerMode: 'random', method: 'assigned', expansionIds: ['pok'], layout: { slug: '7-standard', link: null } })
+  game = await save(game, startDraft(game, catalogue, chance))
+  const factions = ['arborec', 'winnu', 'empyrean', 'nomad', 'xxcha-kingdom', 'argent-flight', 'titans-of-ul']
+  for (const [i, p] of game.players.entries()) game = assignFaction(game, p.id, factions[i]!, catalogue)
+  game = await save(game, settleMap(confirmAssignments(game, catalogue, chance), chance))
+  expect(game.build!.extras.length).toBeGreaterThan(0)
+  const place = (g: Game) => placeSystem(g, organiserActor, { position: g.build!.placements.length, ...turnOf(g)!.offers[0]! })
+  game = await save(game, place(game))
+  game = await save(game, place(game))
+  game = await save(game, undoPlacement(game, organiserActor, 2))
+  expect(game.build!.placements).toHaveLength(1)
+  game = await save(game, replacePlayer(game, game.build!.placements[0]!.playerId, 'Marcus'))
+  let built = game
+  while (turnOf(built)) built = place(built)
+  const link = writeSaved(savedOf(built))
+  game = await save(game, built)
+  game = await save(game, setMap(game, { slug: null, link, openedFrom: link }))
+  expect(game.build!.closed).toBe(true)
+  expect(game.build!.placements.length).toBeGreaterThan(30)
+  game = await save(game, addPlayer(game, 'Late', catalogue, chance))
+  expect(game.build).toBeNull()
+  expect(game.map).toBeNull()
+})
+
+it('loads one hand for each player when the hands are empty', async () => {
+  const game = await create(3, { systemMode: 'players', speakerMode: 'random' })
+  await save(game, { ...game, build: { hands: [[], [], []], extras: ['19', '20', '21'], placements: [], closed: false } })
 })

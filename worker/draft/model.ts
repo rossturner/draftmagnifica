@@ -1,8 +1,13 @@
+import type { Saved } from '../map/link.ts'
+
 export type Stage = 'setting_up' | 'banning' | 'ranking' | 'leftover' | 'picking' | 'ready'
 export type Method = 'ban_rank' | 'dealt_sets' | 'assigned'
 export type SeatMode = 'manual' | 'random'
 export type ColourMode = 'faction' | 'players' | 'random'
 export type SpeakerMode = 'organiser' | 'random' | 'draft' | 'table'
+export type SystemMode = 'table' | 'organiser' | 'players'
+export type MapVisibility = 'start' | 'factions'
+export type HandMode = 'kept' | 'passed'
 
 export interface Ban {
   id: string
@@ -43,6 +48,28 @@ export interface Player {
   result: Result | null
 }
 
+export interface Placement {
+  key: string
+  tile: string
+  playerId: string
+  automatic: boolean
+  byOrganiser: boolean
+  placedByName: string | null
+}
+
+export interface Build {
+  hands: string[][]
+  extras: string[]
+  placements: Placement[]
+  closed: boolean
+}
+
+export interface LayoutChoice {
+  slug: string | null
+  link: string | null
+  openedFrom?: string | null | undefined
+}
+
 export interface Settings {
   expansionIds: string[]
   method: Method
@@ -51,6 +78,9 @@ export interface Settings {
   seatMode: SeatMode
   colourMode: ColourMode
   speakerMode: SpeakerMode
+  systemMode: SystemMode
+  mapVisibility: MapVisibility
+  handMode: HandMode
 }
 
 export interface Game extends Settings {
@@ -65,6 +95,10 @@ export interface Game extends Settings {
   createdAt: string
   removedPlayersBans: { id: string; factionId: string; byOrganiser: boolean }[]
   players: Player[]
+  layoutSlug: string | null
+  map: Saved | null
+  mapRevealed: boolean
+  build: Build | null
 }
 
 export interface Catalogue {

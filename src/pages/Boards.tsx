@@ -3,24 +3,17 @@ import { useMemo, useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router'
 import { type Board, boardBySlug, boards } from '../../worker/map/boards.ts'
 import { expansionsOf } from '../../worker/map/strings.ts'
-import { tileById } from '../../worker/map/tiles.ts'
 import { Layout } from '../components/Layout.tsx'
 import { copy } from '../copy.ts'
 import { BoardTable } from '../map/BoardTable.tsx'
 import { BoardThumb } from '../map/BoardThumb.tsx'
 import { BoardView } from '../map/BoardView.tsx'
 import { ColouringSelect } from '../map/ColouringSelect.tsx'
+import { LayoutFacts } from '../map/LayoutFacts.tsx'
 import type { Colouring } from '../map/scene.ts'
 import { NotFound } from './Static.tsx'
 
 const words = copy.boards
-const systems = (board: Board) => board.spaces.filter((s) => s.kind === 'system').length
-
-const needed = (board: Board) => {
-  const ids = new Set<string>(board.spaces.flatMap((s) => (s.kind === 'lane' ? [tileById.get(s.tile)!.expansion] : [])))
-  const names = Object.entries(copy.expansions).filter(([id]) => id !== 'base' && ids.has(id)).map(([, name]) => name)
-  return names.length ? words.needs(names) : null
-}
 
 export function Boards() {
   const counts = [...new Set(boards.map((b) => b.seats))]
@@ -41,15 +34,13 @@ export function Boards() {
 }
 
 function BoardCard({ board }: { board: Board }) {
-  const needs = needed(board)
   return (
     <Card>
       <CardActionArea component={RouterLink} to={`/map?board=${board.slug}`} sx={{ height: '100%' }}>
         <BoardThumb spaces={board.spaces} />
         <CardContent>
           <Typography sx={{ fontWeight: 600 }}>{words.names[board.slug]}</Typography>
-          <Typography variant="body2" color="text.secondary">{words.systems(systems(board), board.seats)}</Typography>
-          {needs && <Typography variant="body2" color="text.secondary">{needs}</Typography>}
+          <LayoutFacts spaces={board.spaces} />
         </CardContent>
       </CardActionArea>
     </Card>
@@ -64,14 +55,13 @@ export function BoardPage() {
 function OneBoard({ board }: { board: Board }) {
   const [colouring, setColouring] = useState<Colouring>('home')
   const [selected, setSelected] = useState<string | null>(null)
-  const needs = needed(board)
   const map = useMemo(() => ({ spaces: board.spaces, tiles: {}, homes: {} }), [board])
   const expansions = useMemo(() => expansionsOf(map), [map])
   return (
     <Layout>
       <Button component={RouterLink} to="/boards" size="small">{words.all}</Button>
       <Typography variant="h4" component="h1">{words.about(board)}</Typography>
-      <Typography color="text.secondary">{[words.systems(systems(board), board.seats), needs].filter(Boolean).join('. ')}</Typography>
+      <LayoutFacts spaces={board.spaces} />
       {words.setup[board.slug] && <Typography>{words.setup[board.slug]}</Typography>}
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2, my: 2, alignItems: 'center' }}>
         <Button variant="contained" component={RouterLink} to={`/map?board=${board.slug}`}>{words.makeMap}</Button>

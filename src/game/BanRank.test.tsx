@@ -75,10 +75,10 @@ describe('ranking', () => {
     expect(letnev.getAttribute('aria-disabled')).toBe('true')
   })
 
-  it('builds a ranking, reorders it and submits it', async () => {
+  it('builds a ranking with colours, reorders it and submits it', async () => {
     const list = ['nomad', 'emirates-of-hacan', 'federation-of-sol', 'winnu']
-    const submitted = ranking({ me: mine({ ban: { factionId: null }, ranking: list }) })
-    const { user, calls } = renderAt('/game/g1', serve(ranking(), { 'PUT /api/games/g1/players/p1/ranking': submitted }))
+    const submitted = ranking({ colourMode: 'players', me: mine({ ban: { factionId: null }, ranking: list, colourRanking: ['purple', 'blue'] }) })
+    const { user, calls } = renderAt('/game/g1', serve(ranking({ colourMode: 'players' }), { 'PUT /api/games/g1/players/p1/ranking': submitted }))
     const factions = within(await screen.findByRole('region', { name: 'Choose factions' }))
     expect((factions.getByRole('button', { name: 'Rank 4 more factions' }) as HTMLButtonElement).disabled).toBe(true)
     for (const name of ['Emirates of Hacan', 'Nomad', 'Federation of Sol', 'Winnu', 'Arborec']) {
@@ -89,11 +89,23 @@ describe('ranking', () => {
     await user.click(factions.getByRole('button', { name: 'Remove Arborec' }))
     const ranked = within(factions.getByRole('list', { name: 'Your ranking' })).getAllByRole('listitem')
     expect(ranked.map((item) => item.getAttribute('aria-label'))).toEqual(['1: Nomad', '2: Emirates of Hacan', '3: Federation of Sol', '4: Winnu'])
+    await user.click(factions.getByRole('button', { name: 'Add Purple' }))
+    await user.click(factions.getByRole('button', { name: 'Add Blue' }))
     await user.click(factions.getByRole('button', { name: 'Submit my ranking' }))
     expect(await screen.findByText('Your ranking has been submitted. You can change it until the last player has submitted theirs.')).toBeTruthy()
-    expect(body(calls, '/api/games/g1/players/p1/ranking')).toEqual({ factionIds: list, colourIds: [] })
+    expect(body(calls, '/api/games/g1/players/p1/ranking')).toEqual({ factionIds: list, colourIds: ['purple', 'blue'] })
     await user.click(screen.getByRole('button', { name: 'Change my ranking' }))
     expect(within(step('Choose factions').getByRole('list', { name: 'Your ranking' })).getAllByRole('listitem')).toHaveLength(4)
+  })
+
+  it('submits a ranking without colours when players do not choose them', async () => {
+    const list = ['nomad', 'winnu', 'arborec', 'empyrean']
+    const submitted = ranking({ me: mine({ ban: { factionId: null }, ranking: list }) })
+    const { user, calls } = renderAt('/game/g1', serve(ranking(), { 'PUT /api/games/g1/players/p1/ranking': submitted }))
+    const factions = within(await screen.findByRole('region', { name: 'Choose factions' }))
+    for (const name of ['Nomad', 'Winnu', 'Arborec', 'Empyrean']) await user.click(factions.getByRole('button', { name }))
+    await user.click(factions.getByRole('button', { name: 'Submit my ranking' }))
+    await waitFor(() => expect(body(calls, '/api/games/g1/players/p1/ranking')).toEqual({ factionIds: list, colourIds: [] }))
   })
 
   it('keeps keyboard focus on the ranking after an item reaches the top or is removed', async () => {
@@ -109,20 +121,6 @@ describe('ranking', () => {
     expect(document.activeElement).toBe(factions.getByRole('button', { name: 'Remove Nomad' }))
     await user.click(factions.getByRole('button', { name: 'Remove Emirates of Hacan' }))
     expect(document.activeElement).toBe(factions.getByRole('button', { name: 'Remove Nomad' }))
-  })
-
-  it('ranks colours too when players choose their colours', async () => {
-    const game = ranking({ colourMode: 'players' })
-    const { user, calls } = renderAt('/game/g1', serve(game, { 'PUT /api/games/g1/players/p1/ranking': game }))
-    const factions = within(await screen.findByRole('region', { name: 'Choose factions' }))
-    expect(factions.getByText('Rank the colours you would like, starting with the one you want most. This is optional.')).toBeTruthy()
-    for (const name of ['Nomad', 'Emirates of Hacan', 'Federation of Sol', 'Winnu']) await user.click(factions.getByRole('button', { name }))
-    await user.click(factions.getByRole('button', { name: 'Add Purple' }))
-    await user.click(factions.getByRole('button', { name: 'Add Blue' }))
-    await user.click(factions.getByRole('button', { name: 'Submit my ranking' }))
-    await waitFor(() =>
-      expect(body(calls, '/api/games/g1/players/p1/ranking')).toMatchObject({ colourIds: ['purple', 'blue'] }),
-    )
   })
 })
 

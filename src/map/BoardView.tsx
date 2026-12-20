@@ -1,16 +1,17 @@
 import { Box, IconButton, Stack } from '@mui/material'
-import { type KeyboardEvent, useEffect, useMemo, useRef } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { type At, type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import type { Expansion } from '../../worker/map/tiles.ts'
 import type { Listed } from '../../worker/map/value.ts'
 import { copy } from '../copy.ts'
+import { gold, wide } from '../theme.ts'
+import { fitInHexagon } from './homeName.ts'
 import { systemLabel } from './labels.ts'
-import { asides, type Border, borderPaths, borders, type Colouring, extent, hexPoints, middle, type Point, seatColours, seatEdge, tileFinder, wormColours, wormLines } from './scene.ts'
+import { asides, borderPaths, borders, colourOf, type Colouring, extent, hexPoints, type MapSeat, middle, type Point, seatEdge, tileFinder, wormColours, wormLines } from './scene.ts'
 import { SystemTile } from './SystemTile.tsx'
 import { useBoardView } from './useBoardView.ts'
 
 const READABLE = 0.62
-const countOf = (mark: Border) => ('seats' in mark ? mark.seats.map((seat) => seat + 1).join(' ') : String(mark.moves))
 const flow = {
   '@keyframes flow': { to: { strokeDashoffset: -44 } },
   '@keyframes back': { to: { strokeDashoffset: 44 } },
@@ -20,6 +21,7 @@ const flow = {
 } as const
 
 const none: readonly At[] = []
+const SMALLEST = 8
 
 export type BoardViewProps = {
   map: GameMap
@@ -31,18 +33,25 @@ export type BoardViewProps = {
   selected?: string | null
   outlined?: { systems: readonly Listed<string>[]; colour: string } | null
   locked?: readonly string[]
+  open?: readonly string[]
   onSelect?: (key: string | null) => void
   onDrop?: (from: string, to: string) => void
   reveal?: object | null
   height?: object | number | string
+  named?: boolean
+  seats?: readonly MapSeat[]
+  placers?: Readonly<Record<string, number>>
+  controls?: 'over' | 'below' | 'none'
+  actions?: ReactNode
+  boardSx?: object
 }
 
-export function BoardView({ map, expansions, bare = false, shaping = false, positions = none, colouring = 'none', selected = null, outlined = null, locked = [], onSelect, onDrop, reveal = null, height = '100%' }: BoardViewProps) {
+export function BoardView({ map, expansions, bare = false, shaping = false, positions = none, colouring = 'none', selected = null, outlined = null, locked = [], open = [], onSelect, onDrop, reveal = null, height = '100%', named = false, seats, placers, controls = 'over', actions, boardSx }: BoardViewProps) {
   const places = useMemo(() => {
     const find = tileFinder(map, expansions)
-    const onBoard = map.spaces.map((space) => ({ key: spaceKey(space), at: middle(space), space, tile: bare && space.kind === 'system' ? undefined : find(spaceKey(space)) }))
-    const outside = positions.map((p) => ({ key: spaceKey(p), at: middle(p), space: null, tile: undefined }))
-    const beside = bare || shaping ? [] : asides(map).map(({ key, at }) => ({ key, at, space: null, tile: find(key) }))
+    const onBoard = map.spaces.map((space) => ({ key: spaceKey(space), at: middle(space), space, seat: space.kind === 'home' ? space.seat : null, tile: bare && space.kind === 'system' ? undefined : find(spaceKey(space)) }))
+    const outside = positions.map((p) => ({ key: spaceKey(p), at: middle(p), space: null, seat: null, tile: undefined }))
+    const beside = bare || shaping ? [] : asides(map).map(({ key, at, seat }) => ({ key, at, space: null, seat, tile: find(key) }))
     return [...onBoard, ...beside, ...outside]
   }, [map, expansions, bare, shaping, positions])
   const outside = useMemo(() => new Set(positions.map(spaceKey)), [positions])
@@ -52,6 +61,7 @@ export function BoardView({ map, expansions, bare = false, shaping = false, posi
     bounds,
     selectedAt,
     onSelect,
+    still: controls === 'none',
     canGrab: (key, pointerType) => !!onDrop && pointerType === 'mouse' && key === selected && !!map.tiles[key],
     onRelease: (from, onto) => {
       if (onto && onto !== from && map.spaces.some((s) => spaceKey(s) === onto && s.kind === 'system')) onDrop!(from, onto)
@@ -86,7 +96,7 @@ export function BoardView({ map, expansions, bare = false, shaping = false, posi
     if (next) frame.current?.querySelector<SVGElement>(`[data-space="${next.key}"]`)?.focus()
   }
 
-  const marks = useMemo(() => borders(map, colouring, selected), [map, colouring, selected])
+  const marks = useMemo(() => borders(map, colouring, selected, seats, placers), [map, colouring, selected, seats, placers])
   const worms = bare ? [] : wormLines(places, selected)
   const at = new Map(places.map((p) => [p.key, p.at]))
   const far = view.k < READABLE
@@ -95,22 +105,35 @@ export function BoardView({ map, expansions, bare = false, shaping = false, posi
     const words = copy.map.space
     if (outside.has(place.key)) return words.outside
     const mark = marks.find((m) => m.key === place.key)
-    const note = !mark ? '' : 'seats' in mark ? `. ${words.countsFor(countOf(mark))}` : `. ${words.moves(mark.moves)}`
-    if (place.space?.kind === 'home') return words.home(place.space.seat + 1, place.tile && systemLabel(place.tile)) + note
-    return (place.tile ? systemLabel(place.tile) : words.empty) + (locked.includes(place.key) ? `. ${words.locked}` : '') + note
+    const note = !mark ? '' : 'seats' in mark ? `. ${(colouring === 'placer' ? words.placedIn : words.countsFor)(mark.seats.map((seat) => seat + 1).join(' '))}` : `. ${words.moves(mark.moves)}`
+    const system = place.tile && systemLabel(place.tile, named)
+    if (place.seat !== null) {
+      const { seat } = place
+      const name = seats?.[seat]?.name
+      return (name ? words.homeOf(seat + 1, name, system) : words.home(seat + 1, system)) + note
+    }
+    return (system ?? words.empty) + (locked.includes(place.key) ? `. ${words.locked}` : '') + (open.includes(place.key) ? `. ${words.open}` : '') + note
   }
 
-  return (
+  const below = controls === 'below'
+  const buttons = (
+    <Stack direction={below ? 'row' : 'column'} sx={{ ...(below ? { justifyContent: 'flex-end', py: 1, [wide]: { gridColumn: 2, py: 0 } } : { position: 'absolute', right: 8, bottom: 8 }), gap: below ? 1 : 0.5, '& button': { bgcolor: 'background.paper', border: 1, borderColor: 'divider', width: 40, height: 40, fontSize: 20 } }}>
+      <IconButton aria-label={copy.map.zoomIn} onClick={() => zoom(1.3)}>{copy.symbols.plus}</IconButton>
+      <IconButton aria-label={copy.map.zoomOut} onClick={() => zoom(1 / 1.3)}>{copy.symbols.minus}</IconButton>
+      <IconButton aria-label={copy.map.fit} onClick={fit}>{copy.symbols.fit}</IconButton>
+    </Stack>
+  )
+  const board = (
     <Box sx={{ position: 'relative', height, minHeight: 200, overflow: 'hidden', borderRadius: 1, bgcolor: '#070910', ...flow }}>
       <Box
         ref={frame}
-        {...handlers}
-        sx={{ position: 'absolute', inset: 0, touchAction: 'pan-y', cursor: 'grab', userSelect: 'none' }}
+        {...(controls === 'none' ? {} : handlers)}
+        sx={{ position: 'absolute', inset: 0, userSelect: 'none', ...(controls === 'none' ? {} : { touchAction: 'pan-y', cursor: 'grab' }) }}
       >
         <Box aria-hidden sx={{ position: 'absolute', transformOrigin: '0 0' }} style={{ transform }}>
           {places.map(({ key, at: [x, y], space, tile }) => (
             <Box key={key} sx={{ position: 'absolute', width: 206, pointerEvents: 'none' }} style={{ left: x - 103, top: y - 89.6, transform: space?.kind === 'lane' ? `rotate(${space.turn * 60}deg)` : undefined }}>
-              {tile && <SystemTile id={tile.id} size={far ? 'map' : 'full'} />}
+              {tile && <SystemTile id={tile.id} size={far ? 'map' : 'full'} named={named} turn={space?.kind === 'lane' ? space.turn : 0} />}
             </Box>
           ))}
         </Box>
@@ -120,16 +143,12 @@ export function BoardView({ map, expansions, bare = false, shaping = false, posi
               const [x, y] = place.at
               if (place.space?.kind === 'lane') return null
               if (outside.has(place.key)) return <polygon key={place.key} points={hexPoints} transform={`translate(${x} ${y}) scale(.9)`} fill="none" stroke="#3d4868" strokeWidth={4} strokeDasharray="3 9" strokeLinecap="round" />
-              const home = place.space?.kind === 'home' ? place.space : null
+              const { seat } = place
+              const home = seat !== null
               return (
                 <g key={place.key} transform={`translate(${x} ${y})`}>
-                  {home && <polygon points={hexPoints} fill="none" stroke={seatEdge(seatColours[home.seat % 9]!)} strokeWidth={12} transform="scale(.97)" />}
-                  {(home || !place.tile) && <polygon points={hexPoints} fill={place.tile ? 'none' : '#0e1220'} stroke={home ? seatColours[home.seat % 9] : '#2c3550'} strokeWidth={home ? 6 : 3} strokeDasharray={home ? undefined : '8 8'} transform="scale(.97)" />}
-                  {home && (
-                    <text y={place.tile ? (far ? -52 : -58) : far ? -12 : -6} textAnchor="middle" fontSize={place.tile ? (far ? 36 : 24) : far ? 44 : 34} fontWeight={700} fill="#fff" stroke="#070910" strokeWidth={5} paintOrder="stroke">
-                      {copy.map.seat(home.seat + 1)}
-                    </text>
-                  )}
+                  {home && <polygon points={hexPoints} fill="none" stroke={seatEdge(colourOf(seats, seat))} strokeWidth={12} transform="scale(.97)" />}
+                  {(home || !place.tile) && <polygon points={hexPoints} fill={place.tile ? 'none' : '#0e1220'} stroke={home ? colourOf(seats, seat) : '#2c3550'} strokeWidth={home ? 6 : 3} strokeDasharray={home ? undefined : '8 8'} transform="scale(.97)" />}
                 </g>
               )
             })}
@@ -144,17 +163,29 @@ export function BoardView({ map, expansions, bare = false, shaping = false, posi
               </g>
             ))}
             {marks.map((mark) => {
+              if (!('moves' in mark)) return null
               const [x, y] = at.get(mark.key)!
-              const text = countOf(mark)
               const place = places.find((p) => p.key === mark.key)
               const drawn = !!place?.tile
-              const home = place?.space?.kind === 'home'
-              const room = drawn ? (home ? 120 : 90) : 130
-              const size = Math.min(far ? (home && drawn ? 44 : 56) : 26, room / (0.62 * text.replace(/ /g, '').length + 0.3 * (text.split(' ').length - 1)))
-              const [nx, ny, anchor] = home ? (drawn ? [x + 58, y - 14, 'end' as const] : [x, y + 48, 'middle' as const]) : drawn ? [x + 41, y - 38, 'end' as const] : [x, y + size * 0.35, 'middle' as const]
+              const seat = place?.seat ?? null
+              const home = seat !== null
+              const named = home && !!seats?.[seat]?.name
+              const size = far ? (home && drawn ? 44 : 56) : 26
+              const [nx, ny, anchor] = home ? (drawn ? (named ? [x + 52, y + 66, 'end' as const] : [x + 58, y - 14, 'end' as const]) : [x, y + 48, 'middle' as const]) : drawn ? [x + 41, y - 38, 'end' as const] : [x, y + size * 0.35, 'middle' as const]
               return (
-                <text key={mark.key} x={nx} y={ny} textAnchor={anchor} fontSize={size} fontWeight={700} fill="#fff" stroke="#000" strokeWidth={size * 0.2} paintOrder="stroke">{text}</text>
+                <text key={mark.key} x={nx} y={ny} textAnchor={anchor} fontSize={size} fontWeight={700} fill="#fff" stroke="#000" strokeWidth={size * 0.2} paintOrder="stroke">{mark.moves}</text>
               )
+            })}
+            {places.map(({ key, at: [x, y], seat, tile }) => {
+              if (seat === null) return null
+              const name = seats?.[seat]?.name
+              const size = tile ? (far ? 36 : 24) : far ? 44 : 34
+              const top = tile ? (far ? -52 : -58) : far ? -12 : -6
+              const least = far ? Math.min(34, Math.max(27, SMALLEST / view.k)) : 18
+              const label = name
+                ? fitInHexagon(name, { size, least, top, lowest: tile ? (far ? 6 : -9) : 20, edge: marks.some((mark) => mark.key === key) ? 18 : 6 })
+                : { text: copy.map.seat(seat + 1), size, y: top }
+              return <text key={key} x={x} y={y + label.y} fontSize={label.size} textAnchor="middle" fontWeight={700} fill="#fff" stroke="#070910" strokeWidth={5} paintOrder="stroke">{label.text}</text>
             })}
             {outlined?.systems.map(({ name: key, shared }) => at.has(key) && (
               <g key={key} data-outline={key} transform={`translate(${at.get(key)}) scale(.96)`} fill="none" strokeDasharray={shared ? '30 20' : undefined} strokeDashoffset={shared ? -10 : undefined}>
@@ -162,6 +193,7 @@ export function BoardView({ map, expansions, bare = false, shaping = false, posi
                 <polygon points={hexPoints} stroke={outlined.colour} strokeWidth={8} />
               </g>
             ))}
+            {open.map((key) => at.has(key) && <polygon key={key} data-open={key} points={hexPoints} transform={`translate(${at.get(key)}) scale(.94)`} fill={gold} fillOpacity={0.14} stroke={gold} strokeWidth={9} />)}
             {worms.map((line) => (
               <g key={line.partner + line.worm} data-worm={line.partner}>
                 <polygon points={hexPoints} transform={`translate(${at.get(line.partner)}) scale(.97)`} fill={wormColours[line.worm]} fillOpacity={0.16} stroke={wormColours[line.worm]} strokeWidth={6} />
@@ -189,11 +221,17 @@ export function BoardView({ map, expansions, bare = false, shaping = false, posi
           </g>
         </Box>
       </Box>
-      <Stack sx={{ position: 'absolute', right: 8, bottom: 8, gap: 0.5, '& button': { bgcolor: 'background.paper', border: 1, borderColor: 'divider', width: 40, height: 40, fontSize: 20 } }}>
-        <IconButton aria-label={copy.map.zoomIn} onClick={() => zoom(1.3)}>{copy.symbols.plus}</IconButton>
-        <IconButton aria-label={copy.map.zoomOut} onClick={() => zoom(1 / 1.3)}>{copy.symbols.minus}</IconButton>
-        <IconButton aria-label={copy.map.fit} onClick={fit}>{copy.symbols.fit}</IconButton>
-      </Stack>
+      {controls === 'over' && buttons}
+    </Box>
+  )
+  if (!below) return board
+  return (
+    <Box sx={{ display: 'contents', [wide]: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 1 } }}>
+      <Box sx={{ ...boardSx, [wide]: { display: 'contents' } }}>
+        <Box sx={{ gridColumn: '1 / -1' }}>{board}</Box>
+        {buttons}
+      </Box>
+      {actions && <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, [wide]: { gridRow: 2, gridColumn: 1 } }}>{actions}</Stack>}
     </Box>
   )
 }

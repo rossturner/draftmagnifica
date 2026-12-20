@@ -14,7 +14,7 @@ export function Steps({ game, render }: { game: Game; render: (key: StepKey, sta
         const later = state === 'later'
         return (
           <Accordion
-            key={`${game.stage}-${step.key}`}
+            key={`${game.stage}-${at}-${step.key}`}
             variant="outlined"
             disableGutters
             defaultExpanded={state === 'now'}

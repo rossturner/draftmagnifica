@@ -12,15 +12,17 @@ import { Assign } from './Assign.tsx'
 import { BanEditor, Banning, BansList, Leftover, RankEditor, Ranking } from './BanRank.tsx'
 import { GameDay } from './GameDay.tsx'
 import { HandEditor, OtherHands, Picking } from './Hand.tsx'
+import { MapCard } from './GameMap.tsx'
 import { Header } from './Header.tsx'
 import { Manage } from './Manage.tsx'
-import { type Game, myPlayer, numberWord, type StepKey } from './model.ts'
+import { buildingMap, type Game, myPlayer, numberWord, type StepKey } from './model.ts'
+import { PlaceSystems } from './PlaceSystems.tsx'
 import { PlayersCard } from './PlayersCard.tsx'
 import { Progress } from './Progress.tsx'
 import { AssignedList } from './Results.tsx'
-import { TableCard } from './SeatingRing.tsx'
 import { Steps } from './Steps.tsx'
 import { type Change, useChange } from './useChange.ts'
+import { type Placing, usePlacing } from './usePlacing.ts'
 
 const g = copy.game
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -65,7 +67,7 @@ function useEntry(gameId: string): Entry & { retry: () => void } {
   return { ...entry, retry: () => setAttempt((count) => count + 1) }
 }
 
-function stepContent(game: Game, change: Change, key: StepKey, state: 'now' | 'done'): ReactNode {
+function stepContent(game: Game, change: Change, placing: Placing, key: StepKey, state: 'now' | 'done'): ReactNode {
   const playing = !!game.me
   if (key === 'bans') {
     if (state === 'done') return <BansList game={game} />
@@ -133,6 +135,7 @@ function stepContent(game: Game, change: Change, key: StepKey, state: 'now' | 'd
       </>
     )
   }
+  if (key === 'map') return <PlaceSystems game={game} placing={placing} />
   if (key === 'gameDay') return <GameDay game={game} />
   return null
 }
@@ -153,11 +156,12 @@ function Loaded({
   const change = useChange(game.id)
   const playersChange = useChange(game.id)
   const manageChange = useChange(game.id)
+  const placing = usePlacing(game)
   const intro =
-    game.method === 'dealt_sets' ? g.introSelection(numberWord(game.setSize ?? 0)) : game.method === 'assigned' ? g.introAssigned : g.introBanRank
+    game.method === 'dealt_sets' ? g.introSelection(numberWord(game.setSize ?? 0)) : game.method === 'assigned' ? g.introAssigned(game.systemMode === 'players') : g.introBanRank
   const side = (
     <Stack spacing={3}>
-      <TableCard game={game} />
+      <MapCard game={game} />
       {game.isOrganiser && <PlayersCard game={game} change={playersChange} />}
       <About game={game} />
     </Stack>
@@ -188,11 +192,12 @@ function Loaded({
           </Button>
         </Stack>
         <Typography sx={{ mb: 2.5 }}>{intro}</Typography>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' }, gap: 3, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: buildingMap(game) ? 'minmax(0, 1fr)' : { xs: '1fr', md: '7fr 5fr' }, gap: 3, alignItems: 'start' }}>
           <Stack spacing={3}>
             {game.stage === 'setting_up' && !game.isOrganiser && <Typography>{g.setup.player}</Typography>}
             {game.isOrganiser && <Manage game={game} change={manageChange} />}
-            <Steps game={game} render={(key, state) => stepContent(game, change, key, state)} />
+            {placing.refusal && !game.build?.turn && <Alert severity="error" onClose={() => placing.change.reset()}>{placing.refusal.message}</Alert>}
+            <Steps game={game} render={(key, state) => stepContent(game, change, placing, key, state)} />
           </Stack>
           {side}
         </Box>

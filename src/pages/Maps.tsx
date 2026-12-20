@@ -1,8 +1,7 @@
-import { Alert, Box, Button, Card, CardActionArea, CardActions, CardContent, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, Card, CardActionArea, CardActions, Stack, Typography } from '@mui/material'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link as RouterLink, Navigate } from 'react-router'
-import { boardOf } from '../../worker/map/boards.ts'
 import { readLink } from '../../worker/map/link.ts'
 import { answer, api } from '../api.ts'
 import { Layout } from '../components/Layout.tsx'
@@ -10,7 +9,7 @@ import { Failed, LoadingCards } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
 import { formatDay } from '../dates.ts'
 import { Confirm } from '../game/dialogs.tsx'
-import { BoardThumb } from '../map/BoardThumb.tsx'
+import { MapSummary } from '../map/MapSummary.tsx'
 import { keys, type SavedMap, useMaps, useMe } from '../queries.ts'
 
 const words = copy.maps
@@ -57,16 +56,12 @@ function MapCard({ saved, onDelete }: { saved: SavedMap; onDelete: () => void })
   const shared = readLink(saved.link)
   if (!shared) return null
   const { map, name = '' } = shared
-  const board = boardOf(map.spaces)
   return (
     <Card sx={{ display: 'flex', flexDirection: 'column' }}>
       <CardActionArea component={RouterLink} to={`/map${saved.link}&saved=${saved.id}`} sx={{ flexGrow: 1 }}>
-        <BoardThumb spaces={map.spaces} tiles={map.tiles} />
-        <CardContent>
-          <Typography component="h2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{name}</Typography>
-          <Typography variant="body2" color="text.secondary">{board ? copy.boards.name(board) : copy.boards.custom(map.spaces.filter((s) => s.kind === 'home').length)}</Typography>
+        <MapSummary map={map} name={name}>
           <Typography variant="body2" color="text.secondary">{words.saved(formatDay(saved.savedAt))}</Typography>
-        </CardContent>
+        </MapSummary>
       </CardActionArea>
       <CardActions>
         <Button size="small" color="error" aria-label={words.deleteNamed(name)} onClick={() => setDeleting(true)}>{words.delete}</Button>

@@ -66,7 +66,22 @@ const worm = (kind: string, x: number, y: number, r: number) => {
 }
 export const laneLine = (a: number, b: number) => { const pt = (i: number) => { const t = ((-90 + 60 * i) * Math.PI) / 180; return `${(100 + 86.6 * Math.cos(t)).toFixed(1)} ${(CY + 86.6 * Math.sin(t)).toFixed(1)}` }; const pa = pt(a), pb = pt(b), ctl = (p: string) => p.split(' ').map((v, i) => (+v + ((i ? CY : 100) - +v) * 0.62).toFixed(1)).join(' '); return `M${pa} C${ctl(pa)} ${ctl(pb)} ${pb}` }
 const lanePath = (a: number, b: number) => { const d = laneLine(a, b); return `<path d="${d}" fill="none" stroke="#6CC7E6" stroke-width="16" opacity=".18"/><path d="${d}" fill="none" stroke="#6CC7E6" stroke-width="5" stroke-linecap="round"/>` }
-export function tileSVG(t: Tile, plan: Plan, far: boolean) {
+const WIDEST_BORDER = 21.5
+const CORNERS = [180, 0, 60, 120, 240]
+function number(t: Tile, { all, planets, worms, rift }: Plan, names: readonly number[][], turn: number) {
+  const half = t.id.length * 3.2, reach = 100 - WIDEST_BORDER - half
+  const around = (x: number, y: number, r: number) => [x - r, y - r, x + r, y + r]
+  const content = [...names, ...all.map((p) => p.box), ...all.flatMap((p) => p.tech.map((_, i) => around(p.x + p.r * 1.05, p.y + i * 26, 13))), ...worms.map(([, x, y, r]) => around(x, y, r * 1.2)), ...(rift ? [around(rift[0], rift[1], rift[2])] : []), ...(t.faction ? [[42, 137, 70, 165]] : [])]
+  const discs = planets.map((p) => around(p.x, p.y, p.r * 0.85))
+  const spots = (t.faction || t.lanes ? CORNERS.slice(0, 2) : CORNERS).map((angle, i) => {
+    const x = 100 + reach * Math.cos((angle * Math.PI) / 180), y = CY + reach * Math.sin((angle * Math.PI) / 180), box = [x - half - 1, y - 5, x + half + 1, y + 5]
+    const covered = (boxes: readonly number[][]) => boxes.reduce((sum, b) => sum + overlap(box, b), 0)
+    return { x, y, cost: covered(content) + covered(discs) * 0.1 + i * 2 }
+  })
+  const { x, y } = spots.reduce((best, spot) => (spot.cost < best.cost ? spot : best))
+  return `<text x="${x.toFixed(1)}" y="${(y + 3.6).toFixed(1)}" font-size="10" font-weight="600" text-anchor="middle" transform="rotate(${-60 * turn} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#c3cde6" stroke="#060a14" stroke-width="2.5" paint-order="stroke">${t.id}</text>`
+}
+export function tileSVG(t: Tile, plan: Plan, far: boolean, turn = 0) {
   const { all, planets, worms, rift } = plan, border = t.type === 'green' ? '#3f7f5a' : '#2d4686'
   let o = `<svg viewBox="-3 -3 206 179.2"><image href="/tiles/${t.id}.webp" x="0" y="0" width="200" height="173.2" preserveAspectRatio="none"/>`
   if (t.lanes) t.lanes.forEach(([a, b]) => { o += lanePath(a, b) })
@@ -75,15 +90,18 @@ export function tileSVG(t: Tile, plan: Plan, far: boolean) {
   o += planets.length && holes ? `<defs><mask id="${mask}"><rect x="-3" y="-3" width="206" height="179.2" fill="#fff"/>${planets.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="${p.r}"/>`).join('')}</mask></defs><g mask="url(#${mask})">${holes}</g>` : holes
   if (t.faction) o += `<image href="${factionIcon(t.faction)}" x="44" y="139" width="24" height="24"/>`
   all.forEach((p) => { o += info(p, far) })
+  const names: number[][] = []
   if (!far) {
     const boxes = [...all.map((p) => p.box), ...all.map((p) => [p.x - p.r * 0.85, p.y - p.r * 0.85, p.x + p.r * 0.85, p.y + p.r * 0.85]), ...worms.map(([, x, y, r]) => [x - r * 0.7, y - r * 0.7, x + r * 0.7, y + r * 0.7])]
     all.forEach((p) => p.tech.forEach((_, i) => boxes.push([p.x + p.r - 11, p.y + i * 26 - 12, p.x + p.r + 13, p.y + i * 26 + 12])))
     if (rift) boxes.push([rift[0] - rift[2], rift[1] - rift[2], rift[0] + rift[2], rift[1] + rift[2]])
     if (t.faction) boxes.push([42, 137, 70, 165])
+    const before = boxes.length
     all.forEach((p) => { o += label(p, boxes) })
+    names.push(...boxes.slice(before))
   }
   o += `<polygon points="${HEX}" fill="none" stroke="${border}" stroke-width="2"/>`
   if (t.anom.length) { const V = [[50, 0], [150, 0], [200, CY], [150, 173.2], [50, 173.2], [0, CY]], inset = (p: number[]) => [p[0] + (100 - p[0]) * 0.035, p[1] + (CY - p[1]) * 0.035]; o += V.map((v, i) => { const a = V[(i + 5) % 6], b = V[(i + 1) % 6], f = 0.24, p = [[v[0] + (a[0] - v[0]) * f, v[1] + (a[1] - v[1]) * f], v, [v[0] + (b[0] - v[0]) * f, v[1] + (b[1] - v[1]) * f]].map(inset); return `<path d="M${p.map((q) => q.map((n) => n.toFixed(1)).join(' ')).join(' L')}" fill="none" stroke="#e0343c" stroke-width="${far ? 7 : 5}" stroke-linejoin="miter"/>` }).join('') }
-  if (!far) o += `<text x="10" y="${CY + 3}" font-size="8" fill="#7f8bb0">${t.id}</text>`
+  if (!far) o += number(t, plan, names, turn)
   return o + '</svg>'
 }

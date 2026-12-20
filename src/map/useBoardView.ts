@@ -7,6 +7,7 @@ export type Size = { width: number; height: number }
 type Options = {
   bounds: Bounds
   selectedAt: Point | null
+  still?: boolean
   onSelect?: (key: string | null) => void
   canGrab?: (key: string, pointerType: string) => boolean
   onRelease?: (from: string, onto: string | null) => void
@@ -37,7 +38,7 @@ const brought = (v: View, at: Point, size: Size): View =>
 export const afterResize = (v: View, at: Point, before: Size, after: Size): View => (showing(v, at, before) ? shifted(v, at, after) : v)
 const spaceUnder = (target: Element | null) => target?.closest('[data-space]')?.getAttribute('data-space') ?? null
 
-export function useBoardView({ bounds: { left, right, top, bottom }, selectedAt, onSelect, canGrab, onRelease }: Options) {
+export function useBoardView({ bounds: { left, right, top, bottom }, selectedAt, still = false, onSelect, canGrab, onRelease }: Options) {
   const frame = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 0.5 })
   const fingers = useRef(new Map<number, Point>())
@@ -61,7 +62,7 @@ export function useBoardView({ bounds: { left, right, top, bottom }, selectedAt,
 
   useEffect(() => {
     const element = frame.current
-    if (!element) return
+    if (!element || still) return
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey || event.deltaY === 0) return
       event.preventDefault()
@@ -79,7 +80,7 @@ export function useBoardView({ bounds: { left, right, top, bottom }, selectedAt,
       element.removeEventListener('touchstart', touch)
       element.removeEventListener('touchmove', touch)
     }
-  }, [zoom])
+  }, [zoom, still])
 
   const bring = useCallback((at: Point) => {
     const element = frame.current

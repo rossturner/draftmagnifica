@@ -1,4 +1,4 @@
-import { EDGES, type Space, spaceKey, turned } from './spaces.ts'
+import { EDGES, type GameMap, type Space, spaceKey, turned } from './spaces.ts'
 import { tileById } from './tiles.ts'
 
 export type Neighbours = ReadonlyMap<string, readonly string[]>
@@ -49,6 +49,9 @@ export function movesFrom(near: Neighbours, start: string, closed: ReadonlySet<s
 
 export const homesInOrder = (spaces: readonly Space[]) =>
   spaces.filter((s) => s.kind === 'home').sort((a, b) => a.seat - b.seat)
+
+export const homeTilesOf = ({ spaces, homes }: Pick<GameMap, 'spaces' | 'homes'>): Record<string, string> =>
+  Object.fromEntries(homesInOrder(spaces).flatMap((home) => (homes[home.seat] ? [[spaceKey(home), homes[home.seat]!]] : [])))
 
 export function nearestSeats(spaces: readonly Space[], near: Neighbours = neighbours(spaces)): Map<string, number[]> {
   const homes = homesInOrder(spaces).map((home) => ({ seat: home.seat, moves: movesFrom(near, spaceKey(home)) }))

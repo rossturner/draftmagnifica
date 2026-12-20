@@ -70,7 +70,7 @@ export function Manage({ game, change }: { game: Game; change: Change }) {
       {asking === 'restart' && (
         <Confirm
           title={s.restartTitle}
-          body={[s.restartBody]}
+          body={[s.restartBody, ...(game.build ? [s.restartMap] : [])]}
           confirm={s.restart}
           phrase={s.restartPhrase}
           danger

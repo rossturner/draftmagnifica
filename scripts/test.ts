@@ -7,7 +7,7 @@ const runs = [
 
 const run = (args: string[]) =>
   new Promise<number>((done) => {
-    const child = spawn('npx', ['vitest', 'run', ...args], { env: { ...process.env, FORCE_COLOR: process.stdout.isTTY ? '1' : '0' } })
+    const child = spawn(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', ...args], { env: { ...process.env, FORCE_COLOR: process.stdout.isTTY ? '1' : '0' } })
     let output = ''
     child.stdout.on('data', (data) => (output += data))
     child.stderr.on('data', (data) => (output += data))

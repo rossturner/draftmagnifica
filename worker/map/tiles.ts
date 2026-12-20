@@ -213,3 +213,4 @@ export const offBoardFor = (homes: readonly string[]) => Object.entries(offBoard
 export const placedByRule = ['18', '112', '81', '82']
 
 export const drawable = (t: Tile) => (t.type === 'blue' || t.type === 'red') && !placedByRule.includes(t.id)
+export const drawableFrom = (expansions: readonly Expansion[]) => tiles.filter((t) => drawable(t) && (t.expansion === 'base' || expansions.includes(t.expansion)))

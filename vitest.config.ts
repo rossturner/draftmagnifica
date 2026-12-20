@@ -36,6 +36,7 @@ export default defineConfig(async () => ({
           setupFiles: ['src/test/setup.ts'],
           pool: 'threads',
           isolate: false,
+          deps: { optimizer: { client: { enabled: true, include: ['@mui/material', '@mui/material/styles', '@mui/x-date-pickers/DatePicker', '@mui/x-date-pickers/AdapterDayjs', '@mui/x-date-pickers/LocalizationProvider', '@tanstack/react-query', 'react-router', 'react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', '@testing-library/react', '@testing-library/user-event', 'dayjs', 'dayjs/locale/en-gb'] } } },
           testTimeout: 20000,
         },
       },

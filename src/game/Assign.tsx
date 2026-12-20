@@ -80,7 +80,7 @@ export function Assign({ game, change }: { game: Game; change: Change }) {
       {asking && (
         <Confirm
           title={a.confirmTitle}
-          body={[a.confirmBody]}
+          body={[a.confirmBody(game.systemMode === 'players')]}
           confirm={a.confirm}
           onClose={() => setAsking(false)}
           onConfirm={confirm}

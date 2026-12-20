@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { player, view } from '../test/fixtures.ts'
-import { renderAt } from '../test/render.tsx'
+import { reading, renderAt } from '../test/render.tsx'
 
 type View = ReturnType<typeof view>
 const got: [faction: string, rank: number | null, draw: number, priority: number, colour: string][] = [
@@ -42,7 +42,7 @@ describe('game day', () => {
   it('tells a player their faction, colour and seat, and who is speaker', async () => {
     renderAt('/game/g1', { 'GET /api/games/g1': ready() })
     const step = await day()
-    expect(step.getByText('You are playing the Federation of Sol with the blue pieces, in seat 1. Priya is the speaker.')).toBeTruthy()
+    expect(step.getByText(reading('You are playing the Federation of Sol with the blue pieces, in seat 1. Priya is the speaker.'))).toBeTruthy()
     expect(step.getByText('This was your 2nd choice.')).toBeTruthy()
     expect(screen.getByText('Ready to play')).toBeTruthy()
   })

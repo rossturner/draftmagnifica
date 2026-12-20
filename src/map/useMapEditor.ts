@@ -85,11 +85,11 @@ export function beforeNew(kept: Session | null, now: Working): Session {
 
 const isSystem = (map: GameMap, key: string) => map.spaces.some((s) => spaceKey(s) === key && s.kind === 'system')
 
-export function useMapEditor(start: () => Session, editing: boolean) {
+export function useMapEditor(start: () => Session, editing: boolean, keep = true) {
   const [session, setSession] = useState(() => ({ ...start(), rev: 0 }))
   useEffect(() => {
-    if (editing) remember(session)
-  }, [session, editing])
+    if (editing && keep) remember(session)
+  }, [session, editing, keep])
   const change = useCallback((update: (now: Working) => Working) => {
     setSession((session) => {
       const next = update(session.now)

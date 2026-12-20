@@ -1,3 +1,4 @@
+import { homeTilesOf } from './moves.ts'
 import { type At, fitPrintedLanes, type GameMap, ringOf, ringOrder, sameLanes, seatHomes, type Space, spaceKey } from './spaces.ts'
 import { tiles } from './tiles.ts'
 
@@ -19,8 +20,7 @@ function rebuilt(map: GameMap, spaces: Space[], factions: Map<string, string>): 
   return { spaces: seated, tiles: Object.fromEntries(Object.entries(map.tiles).filter(([key]) => systems.has(key))), homes }
 }
 
-const factionsOf = (map: GameMap) =>
-  new Map(map.spaces.flatMap((s): [string, string][] => (s.kind === 'home' && map.homes[s.seat] ? [[spaceKey(s), map.homes[s.seat]!]] : [])))
+const factionsOf = (map: GameMap) => new Map(Object.entries(homeTilesOf(map)))
 
 const same = (space: Space | undefined, content: Content) => {
   if (!space || !content) return !space && !content

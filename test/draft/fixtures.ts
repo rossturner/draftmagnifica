@@ -46,4 +46,7 @@ export const settings: Settings = {
   seatMode: 'manual',
   colourMode: 'faction',
   speakerMode: 'table',
+  systemMode: 'table',
+  mapVisibility: 'start',
+  handMode: 'kept',
 }

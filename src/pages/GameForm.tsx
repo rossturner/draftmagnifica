@@ -12,20 +12,23 @@ import {
   Typography,
 } from '@mui/material'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { Navigate, Link as RouterLink, useNavigate, useParams } from 'react-router'
 import type { ColourMode, SpeakerMode } from '../../worker/draft/model.ts'
+import { expansionsIn } from '../../worker/draft/map.ts'
 import type { GameView } from '../../worker/draft/view.ts'
 import { ApiError, answer, api } from '../api.ts'
 import { type Choice, ChoiceCards } from '../components/ChoiceCards.tsx'
 import { Layout } from '../components/Layout.tsx'
 import { PlannedDate } from '../components/PlannedDate.tsx'
 import { Failed, LoadingCards } from '../components/Loading.tsx'
+import { SmallChoice } from '../components/SmallChoice.tsx'
 import { copy } from '../copy.ts'
 import { useChange } from '../game/useChange.ts'
 import { keys, useCatalogue, useGame, useMe } from '../queries.ts'
 import { MAX_PLAYERS, maxPlayers } from '../../worker/draft/limits.ts'
-import { blank, check, type FormErrors, type FormValues, fromGame, maxDealt, newRow, playerName, setSizeFor, speakerFor, colourFor, toBody } from './gameForm.ts'
+import { LayoutSection } from './LayoutSection.tsx'
+import { blank, check, type FormErrors, type FormValues, type SettledLayout, fromGame, layoutError, maxDealt, movedLayout, newRow, playerName, setSizeFor, settleExpansions, speakerFor, colourFor, toBody, withPlayers } from './gameForm.ts'
 
 const f = copy.form
 const c = f.cards
@@ -57,6 +60,9 @@ function Section({ title, help, children, cards = false }: { title: string; help
   )
 }
 
+type Destination = 'game' | 'map'
+const addressOf = (gameId: string, then: Destination) => `/game/${gameId}${then === 'map' ? '/map' : ''}`
+
 function Form({
   heading,
   initial,
@@ -71,7 +77,7 @@ function Form({
   initial: FormValues
   submitLabel: string
   cancelTo: string
-  save: (values: FormValues) => Promise<string>
+  save: (values: FormValues, then: Destination) => Promise<string>
   notice?: string | null
   onConflict?: (message: string) => void
   isNew?: boolean
@@ -79,12 +85,20 @@ function Form({
   const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState<FormErrors>({})
   const [refused, setRefused] = useState<string | null>(notice)
+  const [settled, setSettled] = useState<SettledLayout | null>(isNew ? null : { slug: initial.layout.slug, players: initial.players.length })
   const { data: catalogue } = useCatalogue()
   const navigate = useNavigate()
   const max = catalogue ? maxDealt(values, catalogue) : 0
   const set = (changes: Partial<FormValues>) => setValues((now) => ({ ...now, ...changes }))
+  const setPlayers = (players: FormValues['players']) => {
+    set(withPlayers(values, players))
+    setErrors((now) => ({ ...now, players: undefined }))
+  }
+  const full = values.systemMode === 'organiser'
+  const { expansionIds } = values
+  const expansions = useMemo(() => expansionsIn({ expansionIds }), [expansionIds])
   const submit = useMutation({
-    mutationFn: save,
+    mutationFn: (then: Destination) => save(values, then),
     onSuccess: (path) => navigate(path),
     onError: (error) => {
       if (onConflict && error instanceof ApiError && error.status === 409) return onConflict(error.message)
@@ -100,6 +114,7 @@ function Form({
     const on = values.expansionIds.includes(id)
     const needing = (e: string) => catalogue?.expansions.find((x) => x.id === e)?.requiresId === id
     const next = on ? values.expansionIds.filter((e) => e !== id && !needing(e)) : [...values.expansionIds, id]
+    setSettled(settleExpansions(settled, values))
     set({ expansionIds: catalogue ? catalogue.expansions.map((e) => e.id).filter((e) => next.includes(e)) : next })
   }
   const setName = (key: string, name: string) => {
@@ -110,18 +125,14 @@ function Form({
       return { ...now, names }
     })
   }
-  const removePlayer = (index: number) => {
-    set({ players: values.players.filter((_, i) => i !== index) })
-    setErrors((now) => ({ ...now, players: undefined }))
-  }
-  const onSubmit = () => {
+  const onSubmit = (then: Destination) => {
     const found = check(values, catalogue)
     setErrors(found)
     setRefused(null)
-    if (Object.keys(found).length === 0) submit.mutate(values)
+    if (Object.keys(found).length === 0) submit.mutate(then)
   }
   return (
-    <Box component="form" noValidate onSubmit={(event) => (event.preventDefault(), onSubmit())}>
+    <Box component="form" noValidate onSubmit={(event) => (event.preventDefault(), onSubmit('game'))}>
       <Typography variant="h4" component="h1">
         {heading}
       </Typography>
@@ -189,7 +200,7 @@ function Form({
               />
               <IconButton
                 aria-label={f.removePlayer(index + 1)}
-                onClick={() => removePlayer(index)}
+                onClick={() => setPlayers(values.players.filter((_, i) => i !== index))}
                 sx={{ width: 40, height: 40, color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
@@ -208,10 +219,7 @@ function Form({
         <Button
           sx={{ mt: 1.5 }}
           disabled={values.players.length >= MAX_PLAYERS}
-          onClick={() => {
-            set({ players: [...values.players, newRow()] })
-            setErrors((now) => ({ ...now, players: undefined }))
-          }}
+          onClick={() => setPlayers([...values.players, newRow()])}
         >
           {f.addPlayer}
         </Button>
@@ -225,6 +233,42 @@ function Form({
             { value: 'steps', ...c.setup.steps, art: 'steps' },
             { value: 'twilightsFall', ...c.setup.twilightsFall, art: 'twilightsFall', labels: c.setup.twilightsFallLabels, comingLater: true },
             { value: 'milty', ...c.setup.milty, art: 'milty', labels: c.setup.miltyLabels, comingLater: true },
+          ]}
+        />
+      </Section>
+      <Section title={f.layout.label} cards>
+        <LayoutSection
+          players={values.players.length}
+          expansions={expansions}
+          layout={values.layout}
+          onChange={(layout) => {
+            setSettled({ slug: layout.slug, players: values.players.length })
+            set({ layout, layoutChanged: true })
+          }}
+          full={full}
+          moved={movedLayout(settled, values.layout, values.players.length, values.expansionIds)}
+          error={errors.layout && layoutError(values)}
+        />
+      </Section>
+      <Section title={f.systems} cards>
+        <ChoiceCards
+          label={f.systems}
+          value={values.systemMode}
+          onChange={(systemMode) => set({ systemMode })}
+          choices={[
+            { value: 'table', ...c.map.table, art: 'mapTable' },
+            {
+              value: 'organiser',
+              ...c.map.organiser,
+              art: 'mapOrganiser',
+              settings: <SmallChoice label={f.visibility.label} value={values.mapVisibility} onChange={(mapVisibility) => set({ mapVisibility })} choices={[{ value: 'start', ...f.visibility.start }, { value: 'factions', ...f.visibility.factions }]} />,
+            },
+            {
+              value: 'players',
+              ...c.map.players,
+              art: 'mapPlayers',
+              settings: <SmallChoice label={f.hands.label} value={values.handMode} onChange={(handMode) => set({ handMode })} choices={[{ value: 'kept', ...f.hands.kept }, { value: 'passed', ...f.hands.passed }]} />,
+            },
           ]}
         />
       </Section>
@@ -263,20 +307,6 @@ function Form({
           ]}
         />
       </Section>
-      <Section title={f.map} cards>
-        <ChoiceCards
-          label={f.map}
-          value="table"
-          onChange={() => {}}
-          choices={[
-            { value: 'table', ...c.map.table, art: 'mapTable' },
-            { value: 'players', ...c.map.players, art: 'mapPlayers', comingLater: true },
-            { value: 'random', ...c.map.random, art: 'mapRandom', comingLater: true },
-            { value: 'organiser', ...c.map.organiser, art: 'mapOrganiser', comingLater: true },
-            { value: 'imported', ...c.map.imported, art: 'mapImported', comingLater: true },
-          ]}
-        />
-      </Section>
       <Section title={f.seats} help={f.seatsHelp}>
         <ChoiceCards
           label={f.seats}
@@ -297,7 +327,7 @@ function Form({
             ...(values.method === 'ban_rank' ? [{ value: 'draft', ...c.speaker.draft, art: 'speakerDraft' } satisfies Choice<SpeakerMode>] : []),
             { value: 'random', ...c.speaker.random, art: 'speakerRandom' },
             { value: 'organiser', ...c.speaker.organiser, art: 'speakerOrganiser' },
-            { value: 'table', ...c.speaker.table, art: 'speakerTable' },
+            ...(values.systemMode === 'players' ? [] : [{ value: 'table', ...c.speaker.table, art: 'speakerTable' } satisfies Choice<SpeakerMode>]),
           ]}
         />
       </Section>
@@ -318,9 +348,12 @@ function Form({
           {refused}
         </Alert>
       )}
-      <Stack direction="row" spacing={1.5} sx={{ pt: 2.5, borderTop: 1, borderColor: 'divider' }}>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1.5, pt: 2.5, borderTop: 1, borderColor: 'divider' }}>
         <Button type="submit" variant="contained" size="large" disabled={submit.isPending}>
           {submitLabel}
+        </Button>
+        <Button variant="outlined" size="large" disabled={submit.isPending} onClick={() => onSubmit('map')}>
+          {f.editMap(isNew, full)}
         </Button>
         <Button size="large" component={RouterLink} to={cancelTo}>
           {f.cancel}
@@ -335,14 +368,14 @@ export function NewGame() {
   const client = useQueryClient()
   const { data: catalogue } = useCatalogue()
   if (known && !signedIn) return <Navigate to="/" replace />
-  const save = async (values: FormValues) => {
+  const save = async (values: FormValues, then: Destination) => {
     const json = {
       ...toBody(values, catalogue),
       playerNames: values.players.map((p, index) => playerName(p.name, index)),
     }
     const { id } = await answer<{ id: string }>(api.games.$post({ json }))
     await client.invalidateQueries({ queryKey: keys.games })
-    return `/game/${id}`
+    return addressOf(id, then)
   }
   return (
     <Layout width="md">
@@ -368,13 +401,13 @@ export function EditGame() {
   const [conflict, setConflict] = useState<{ message: string; count: number } | null>(null)
   const back = `/game/${gameId}`
   if (known && !signedIn) return <Navigate to="/" replace />
-  const save = async (values: FormValues) => {
+  const save = async (values: FormValues, then: Destination) => {
     const json = {
       ...toBody(values, catalogue),
       players: values.players.map((p, index) => ({ id: p.id, name: playerName(p.name, index) })),
     }
     await change.mutateAsync(() => answer<GameView>(api.games[':gameId'].$put({ param: { gameId }, json })))
-    return back
+    return addressOf(gameId, then)
   }
   const onConflict = async (message: string) => {
     await game.refetch({ cancelRefetch: false })

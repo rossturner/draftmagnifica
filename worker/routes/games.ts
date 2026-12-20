@@ -25,8 +25,9 @@ import {
   updateGame,
   updateSettings,
 } from '../draft/game.ts'
+import { placeSystem, restartBuild, setMap, undoPlacement } from '../draft/map.ts'
 import { type Catalogue, type Game, GameError } from '../draft/model.ts'
-import { viewGame } from '../draft/view.ts'
+import { handForTurn, viewGame } from '../draft/view.ts'
 import { access, chance, changeGame, findGame, rememberedPlayer, requireManager, setPlayer } from '../game-access.ts'
 import { body, schemas } from './validation.ts'
 
@@ -100,6 +101,20 @@ export const gameRoutes = new Hono<AppEnv>()
     const settings = c.req.valid('json')
     return manage(c, (game, catalogue) => updateSettings(game, settings, catalogue))
   })
+  .put('/games/:gameId/map', manager, body(schemas.layout), (c) => {
+    const choice = c.req.valid('json')
+    return manage(c, (game) => setMap(game, choice))
+  })
+  .get('/games/:gameId/map/hand', manager, (c) => c.json(handForTurn(c.get('game')!), 200))
+  .post('/games/:gameId/map/placements', anyone, body(schemas.placement), (c) => {
+    const move = c.req.valid('json')
+    return change(c, (game, _catalogue, actor) => placeSystem(game, actor, move))
+  })
+  .delete('/games/:gameId/map/placements/last', anyone, body(schemas.undo), (c) => {
+    const { position } = c.req.valid('json')
+    return change(c, (game, _catalogue, actor) => undoPlacement(game, actor, position))
+  })
+  .post('/games/:gameId/map/restart', manager, (c) => manage(c, restartBuild))
   .put('/games/:gameId/seats', manager, body(schemas.seats), (c) => {
     const { playerIds } = c.req.valid('json')
     return manage(c, (game) => setSeats(game, playerIds))

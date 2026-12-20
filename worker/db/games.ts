@@ -1,6 +1,9 @@
 import { type Compilable, type Insertable, sql } from 'kysely'
 import { type Game, GameError, type Player } from '../draft/model.ts'
+import { chosenExpansions } from '../map/link.ts'
+import type { Expansion } from '../map/tiles.ts'
 import { chunked, type Db, runBatch } from './client.ts'
+import { lockedFrom, mapFrom, optionRow, optionsFrom, spaceRows, weightRows, weightsFrom } from './map-rows.ts'
 import type { DB } from './types.ts'
 
 export const MAX_GAMES = 50
@@ -14,7 +17,7 @@ const flag = (value: boolean) => (value ? 1 : 0)
 
 export async function loadGame(db: Db, id: string): Promise<Game | null> {
   const players = () => db.selectFrom('player').select('id').where('game_id', '=', id)
-  const [game, expansions, draft, playerRows, bans, rankings, preferences, colours, dealt, assignments] =
+  const [game, expansions, draft, playerRows, bans, rankings, preferences, colours, dealt, assignments, ownMap, spaces, weights, handRows, placementRows] =
     await Promise.all([
       db.selectFrom('game').selectAll().where('id', '=', id).executeTakeFirst(),
       db.selectFrom('game_expansion').select('expansion_id').where('game_id', '=', id).execute(),
@@ -26,6 +29,11 @@ export async function loadGame(db: Db, id: string): Promise<Game | null> {
       db.selectFrom('colour_preference').selectAll().where('player_id', 'in', players()).orderBy('rank').execute(),
       db.selectFrom('dealt_faction').selectAll().where('player_id', 'in', players()).orderBy('faction_id').execute(),
       db.selectFrom('assignment').selectAll().where('game_id', '=', id).execute(),
+      db.selectFrom('game_map').selectAll().where('game_id', '=', id).executeTakeFirst(),
+      db.selectFrom('game_map_space').selectAll().where('game_id', '=', id).execute(),
+      db.selectFrom('game_map_weight').selectAll().where('game_id', '=', id).execute(),
+      db.selectFrom('hand_tile').selectAll().where('game_id', '=', id).orderBy('position').execute(),
+      db.selectFrom('placement').selectAll().where('game_id', '=', id).orderBy('position').execute(),
     ])
   if (!game || !draft) return null
 
@@ -42,6 +50,22 @@ export async function loadGame(db: Db, id: string): Promise<Game | null> {
     seatMode: game.seat_mode,
     colourMode: game.colour_mode,
     speakerMode: game.speaker_mode,
+    systemMode: game.system_mode,
+    mapVisibility: game.map_visibility,
+    handMode: game.hand_mode,
+    layoutSlug: game.layout_slug,
+    mapRevealed: game.map_revealed === 1,
+    map: ownMap
+      ? { map: mapFrom(spaces), expansions: chosenExpansions(expansions.map((e) => e.expansion_id as Expansion)), weights: weightsFrom(weights), locked: lockedFrom(spaces).sort(), options: optionsFrom(ownMap), name: ownMap.name ?? undefined }
+      : null,
+    build: handRows.length > 0
+      ? {
+          hands: Array.from({ length: playerRows.length }, (_, hand) => handRows.filter((t) => t.hand === hand).map((t) => t.tile)),
+          extras: handRows.filter((t) => t.hand === null).map((t) => t.tile),
+          placements: placementRows.map((p) => ({ key: `${p.q},${p.r}`, tile: p.tile, playerId: p.player_id, automatic: p.automatic === 1, byOrganiser: p.by_organiser === 1, placedByName: p.placed_by_name })),
+          closed: game.build_closed === 1,
+        }
+      : null,
     speakerPlayerId: game.speaker_player_id,
     stage: game.stage,
     version: game.version,
@@ -90,7 +114,7 @@ export async function listGames(db: Db, organiserId: string) {
   const rows = await db
     .selectFrom('game')
     .innerJoin('draft', 'draft.game_id', 'game.id')
-    .select(['game.id', 'draft.method', 'game.title', 'game.planned_date as plannedDate', 'game.stage', 'game.created_at as createdAt'])
+    .select(['game.id', 'draft.method', 'game.title', 'game.planned_date as plannedDate', 'game.stage', 'game.created_at as createdAt', 'game.system_mode as systemMode'])
     .select((eb) => [
       eb.fn
         .coalesce(
@@ -149,15 +173,28 @@ export async function listGames(db: Db, organiserId: string) {
           sql.lit(0),
         )
         .as('holding'),
+      eb.fn
+        .coalesce(
+          eb.selectFrom('placement').select(eb.fn.countAll<number>().as('n')).whereRef('placement.game_id', '=', 'game.id'),
+          sql.lit(0),
+        )
+        .as('placed'),
+      eb.fn
+        .coalesce(
+          eb.selectFrom('hand_tile').select(eb.fn.countAll<number>().as('n')).whereRef('hand_tile.game_id', '=', 'game.id'),
+          sql.lit(0),
+        )
+        .as('dealt'),
     ])
     .where('game.organiser_id', '=', organiserId)
     .orderBy('game.created_at', 'desc')
     .execute()
-  return rows.map(({ banned, ranked, picked, holding, ...game }) => {
+  return rows.map(({ banned, ranked, picked, holding, systemMode, placed, dealt, ...game }) => {
     const { playerCount } = game
     const picking = game.method === 'assigned' ? holding : picked
     const done = { setting_up: playerCount, banning: banned, ranking: ranked, picking, leftover: holding, ready: playerCount }
-    return { ...game, playerCount, doneCount: done[game.stage] }
+    const building = systemMode === 'players' && game.stage === 'ready' && (dealt === 0 || placed < dealt)
+    return { ...game, playerCount, doneCount: done[game.stage], building }
   })
 }
 
@@ -168,6 +205,7 @@ export async function insertGame(db: Db, d1: D1Database, game: Game): Promise<vo
       db.insertInto('game').values({ ...gameColumns(game), id: game.id, version: underLimit, created_at: game.createdAt }),
       ...settingsRows(db, game),
       db.insertInto('player').values(game.players.map((p) => playerRow(game, p))),
+      ...mapRows(db, game),
     ])
   } catch (error) {
     if (String(error).includes('NOT NULL constraint failed: game.version')) {
@@ -228,6 +266,12 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
     queries.push(...insertPlayerRows(db, table, rows[table]))
   }
 
+  if (before.map !== after.map) {
+    if (before.map) queries.push(db.deleteFrom('game_map').where('game_id', '=', after.id))
+    queries.push(...mapRows(db, after))
+  }
+  queries.push(...buildQueries(db, before, after))
+
   const kept = new Set(after.removedPlayersBans.map((b) => b.id))
   const dropped = before.removedPlayersBans.filter((b) => !kept.has(b.id)).map((b) => b.id)
   if (dropped.length > 0) {
@@ -263,6 +307,28 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
   if (updated === 0) throw new GameError('not_found', 'This game does not exist.')
 }
 
+function buildQueries(db: Db, before: Game, after: Game): Compilable[] {
+  if (before.build === after.build) return []
+  const queries: Compilable[] = []
+  const [old, next] = [before.build, after.build]
+  const redealt = old?.hands !== next?.hands
+  if (redealt && old) queries.push(db.deleteFrom('hand_tile').where('game_id', '=', after.id))
+  if (redealt && next) {
+    const rows = [...next.hands.flatMap((hand, i) => hand.map((tile, position) => ({ hand: i, position, tile }))), ...next.extras.map((tile, position) => ({ hand: null, position, tile }))]
+    queries.push(...chunked(rows.map((row) => ({ game_id: after.id, ...row }))).map((chunk) => db.insertInto('hand_tile').values(chunk)))
+  }
+  const [had, has] = [old?.placements ?? [], next?.placements ?? []]
+  const differs = has.findIndex((p, i) => p !== had[i])
+  const kept = differs < 0 ? has.length : differs
+  if (had.length > kept) queries.push(db.deleteFrom('placement').where('game_id', '=', after.id).where('position', '>=', kept))
+  const rows = has.slice(kept).map((p, i) => {
+    const [q, r] = p.key.split(',').map(Number) as [number, number]
+    return { game_id: after.id, position: kept + i, q, r, tile: p.tile, player_id: p.playerId, automatic: flag(p.automatic), by_organiser: flag(p.byOrganiser), placed_by_name: p.placedByName }
+  })
+  queries.push(...chunked(rows).map((chunk) => db.insertInto('placement').values(chunk)))
+  return queries
+}
+
 function settingsChanged(before: Game, after: Game): boolean {
   const sorted = (game: Game) => [...game.expansionIds].sort().join()
   return (
@@ -282,9 +348,25 @@ function gameColumns(game: Game) {
     seat_mode: game.seatMode,
     colour_mode: game.colourMode,
     speaker_mode: game.speakerMode,
+    system_mode: game.systemMode,
+    map_visibility: game.mapVisibility,
+    hand_mode: game.handMode,
+    layout_slug: game.layoutSlug,
+    map_revealed: flag(game.mapRevealed),
+    build_closed: flag(game.build?.closed ?? false),
     speaker_player_id: game.speakerPlayerId,
     stage: game.stage,
   }
+}
+
+function mapRows(db: Db, game: Game): Compilable[] {
+  if (!game.map) return []
+  const key = { game_id: game.id }
+  return [
+    db.insertInto('game_map').values({ ...key, name: game.map.name ?? null, ...optionRow(game.map.options) }),
+    ...chunked(spaceRows(game.map).map((row) => ({ ...key, ...row }))).map((rows) => db.insertInto('game_map_space').values(rows)),
+    ...chunked(weightRows(game.map.weights).map((row) => ({ ...key, ...row }))).map((rows) => db.insertInto('game_map_weight').values(rows)),
+  ]
 }
 
 function settingsRows(db: Db, game: Game): Compilable[] {

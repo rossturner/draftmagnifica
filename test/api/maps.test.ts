@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { boardBySlug } from '../../worker/map/boards.ts'
 import { starting, usualOptions, writeSaved } from '../../worker/map/link.ts'
+import { env } from '../support.ts'
 import { type Browser, signedIn } from './browser.ts'
 
 type Listed = { id: string; link: string; savedAt: string }
@@ -47,11 +48,15 @@ it('refuses a map with no name or a link it cannot read', async () => {
 
 it('stops at 100 maps, but still saves changes to one of them', async () => {
   const browser = await signedIn()
-  const ids = Array.from({ length: 100 }, () => crypto.randomUUID())
+  const id = crypto.randomUUID()
   const small = `?spaces=${'_,'.repeat(5)}_&sets=&name=Small`
-  await Promise.all(ids.map((id) => save(browser, id, small)))
+  await save(browser, id, small)
+  await env.DB.prepare(
+    `WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 99)
+     INSERT INTO saved_map (id, organiser_id, name, saved_at) SELECT ?1 || i, organiser_id, name, saved_at FROM saved_map, n WHERE id = ?1`,
+  ).bind(id).run()
   const refused = await save(browser, crypto.randomUUID(), small)
   expect(refused.status).toBe(409)
-  expect((await save(browser, ids[0]!, full)).status).toBe(200)
+  expect((await save(browser, id, full)).status).toBe(200)
   expect(await list(browser)).toHaveLength(100)
 })

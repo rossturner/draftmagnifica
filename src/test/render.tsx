@@ -75,3 +75,6 @@ export function renderAt(path: string, routes: Served = {}) {
   )
   return { calls, user: userEvent.setup(), client, unmount, navigate: (to: string) => act(() => navigateTo(to)), go: (delta: number) => act(() => navigateTo(delta as never)) }
 }
+
+export const reading = (text: string) => (_: string, element: Element | null) =>
+  element?.textContent === text && [...element.children].every((child) => child.textContent !== text)

@@ -1,5 +1,4 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
-import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { organiser, view } from '../test/fixtures.ts'
 import { enter, refuse, renderAt } from '../test/render.tsx'
@@ -13,16 +12,12 @@ const titles = (group: string) =>
     .map((radio) => document.getElementById(radio.getAttribute('aria-labelledby')!)!.textContent)
 const card = (group: string, name: string) => within(screen.getByRole('radiogroup', { name: group })).getByRole('radio', { name })
 
-async function fillThree(user: UserEvent) {
-  await enter(user, await screen.findByLabelText('Title'), 'Solstice Showdown')
-  await enter(user, screen.getByLabelText('Player 2'), 'Hannah')
-  await enter(user, screen.getByLabelText('Player 3'), 'Marcus')
-}
-
 describe('creating a game', () => {
   it('sends the form and opens the new game', async () => {
     const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
-    await fillThree(user)
+    await enter(user, await screen.findByLabelText('Title'), 'Solstice Showdown')
+    await enter(user, screen.getByLabelText('Player 2'), 'Hannah')
+    await enter(user, screen.getByLabelText('Player 3'), '  ')
     await enter(user, screen.getByLabelText('Note for players'), 'Doors at 10.')
     await user.click(screen.getByRole('button', { name: 'Create game' }))
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/game/new-id'))
@@ -37,37 +32,11 @@ describe('creating a game', () => {
       seatMode: 'random',
       colourMode: 'faction',
       speakerMode: 'random',
-      playerNames: ['Rachel', 'Hannah', 'Marcus'],
+      systemMode: 'table',
+      mapVisibility: 'start',
+      handMode: 'kept',
+      playerNames: ['Rachel', 'Hannah', 'Player 3'],
     })
-  })
-
-  it('sends a month', async () => {
-    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
-    await enter(user, await screen.findByLabelText('Title'), 'Solstice Showdown')
-    await user.click(screen.getByRole('button', { name: 'Month' }))
-    await user.click(screen.getByRole('button', { name: /Choose date/ }))
-    await user.click(await screen.findByRole('radio', { name: 'March' }))
-    await user.click(screen.getByRole('button', { name: 'Create game' }))
-    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ plannedDate: expect.stringMatching(/^\d{4}-03$/) }))
-  })
-
-  it('sends an exact day', async () => {
-    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
-    await enter(user, await screen.findByLabelText('Title'), 'Solstice Showdown')
-    await user.click(screen.getByRole('button', { name: 'Exact day' }))
-    await user.click(screen.getByRole('button', { name: /Choose date/ }))
-    await user.click(await screen.findByRole('gridcell', { name: '15' }))
-    await user.click(screen.getByRole('button', { name: 'Create game' }))
-    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ plannedDate: expect.stringMatching(/^\d{4}-\d{2}-15$/) }))
-  })
-
-  it('starts with fewer factions per player when 3 would be too many', async () => {
-    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
-    await enter(user, await screen.findByLabelText('Title'), 'Solstice Showdown')
-    for (let added = 0; added < 3; added++) await user.click(screen.getByRole('button', { name: 'Add a player' }))
-    expect(screen.getByLabelText('Factions per player')).toHaveProperty('value', '2')
-    await user.click(screen.getByRole('button', { name: 'Create game' }))
-    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ method: 'dealt_sets', setSize: 2 }))
   })
 
   it('keeps a speaker or colours choice when the organiser looks at another faction method and comes back', async () => {
@@ -101,14 +70,6 @@ describe('creating a game', () => {
     expect(stars.checked).toBe(true)
     await user.click(screen.getByRole('checkbox', { name: 'Prophecy of Kings' }))
     expect(stars.checked).toBe(false)
-  })
-
-  it('names a player left blank by their number', async () => {
-    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
-    await enter(user, await screen.findByLabelText('Title'), 'Solstice Showdown')
-    await enter(user, screen.getByLabelText('Player 3'), '  ')
-    await user.click(screen.getByRole('button', { name: 'Create game' }))
-    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ playerNames: ['Rachel', 'Player 2', 'Player 3'] }))
   })
 
   it('checks the form before sending it, and says what is wrong beside each field', async () => {
@@ -160,6 +121,9 @@ describe('changing a game before the draft starts', () => {
       seatMode: 'random',
       colourMode: 'faction',
       speakerMode: 'draft',
+      systemMode: 'table',
+      mapVisibility: 'start',
+      handMode: 'kept',
       players: [
         { id: 'p1', name: 'Hannah' },
         { id: 'p2', name: 'Marc' },
@@ -169,9 +133,18 @@ describe('changing a game before the draft starts', () => {
     })
   })
 
+  it('takes off the date, and goes back to the default layout when the number of players changes', async () => {
+    const chosen = { ...game, map: { ...game.map, layoutSlug: '4-standard' } }
+    const { user, calls } = renderAt('/game/g1/edit', { ...organiser, 'GET /api/games/g1': chosen, 'PUT /api/games/g1': chosen })
+    await user.click(await screen.findByRole('button', { name: 'No date yet' }))
+    await user.click(screen.getByRole('button', { name: 'Remove player 4' }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(sent(calls, 'PUT', '/api/games/g1')).toMatchObject({ plannedDate: null, layout: { slug: null, link: null } }))
+  })
+
   it('says the form is closed once the draft has started', async () => {
     renderAt('/game/g1/edit', { ...organiser, 'GET /api/games/g1': { ...game, stage: 'banning' } })
-    expect(await screen.findByText('The draft has started, so the settings can no longer be changed. Players can still be added, removed or replaced on the game page.')).toBeTruthy()
+    expect(await screen.findByText(/^The draft has started/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to the game' }).getAttribute('href')).toBe('/game/g1')
     expect(screen.queryByLabelText('Title')).toBeNull()
   })

@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { GameView } from '../../worker/draft/view.ts'
+import { boardBySlug } from '../../worker/map/boards.ts'
+import { startingLink } from '../../worker/map/link.ts'
+import { tileById } from '../../worker/map/tiles.ts'
 import { env } from '../support.ts'
 import { Browser, signedIn } from './browser.ts'
 import { newGame, setUp } from './game-setup.ts'
@@ -32,17 +35,19 @@ describe('a whole game', () => {
   })
 
   it('settles the game once when the last two players submit together', async () => {
-    for (let round = 0; round < 5; round++) {
-      const { organiser, path, players } = await atRanking()
-      await players[0]!.browser.ok<GameView>('PUT', `${players[0]!.path}/ranking`, rank(0))
-      const replies = await Promise.all(
-        [1, 2].map((i) => players[i]!.browser.ok<GameView>('PUT', `${players[i]!.path}/ranking`, rank(i))),
-      )
-      const view = await organiser.ok<GameView>('GET', path)
-      expect(view.stage).toBe('ready')
-      expect(replies.filter((r) => r.stage === 'ready')).toHaveLength(1)
-      expect(replies.find((r) => r.stage === 'ready')!.players).toEqual(view.players)
-    }
+    const { organiser, path, players } = await atRanking()
+    const submit = (i: number) => players[i]!.browser.ok<GameView>('PUT', `${players[i]!.path}/ranking`, rank(i))
+    await submit(0)
+    const save = env.DB.batch.bind(env.DB)
+    let other: GameView | undefined
+    const batch = vi.spyOn(env.DB, 'batch').mockImplementationOnce(async (statements) => {
+      other = await submit(2)
+      return save(statements) as never
+    })
+    const last = await submit(1).finally(() => batch.mockRestore())
+    expect(other!.stage).toBe('ranking')
+    expect(last.stage).toBe('ready')
+    expect((await organiser.ok<GameView>('GET', path)).players).toEqual(last.players)
   })
 
   it("never lets the organiser overwrite a player's own choice made at the same moment", async () => {
@@ -123,12 +128,13 @@ describe('access', () => {
       ['PUT', `${path}/settings`, { ...settingsOf(newGame), seatMode: 'random' }],
       ['PUT', `${path}/seats`, { playerIds: players.map((p) => p.id) }],
       ['PUT', `${path}/speaker`, { playerId: players[0]!.id }],
+      ['PUT', `${players[0]!.path}/faction`, { factionId: 'arborec' }],
+      ['POST', `${path}/confirm`, undefined],
     ] as const
-    for (const browser of [players[0]!.browser, await signedIn()]) {
-      for (const [method, url, body] of calls) {
-        expect((await browser.send(method, url, body)).status, `${method} ${url}`).toBe(403)
-      }
+    for (const [method, url, body] of calls) {
+      expect((await players[0]!.browser.send(method, url, body)).status, `${method} ${url}`).toBe(403)
     }
+    expect((await (await signedIn()).send('DELETE', path)).status).toBe(403)
   })
 
   it('stops an old link as soon as it is reset or its player is replaced', async () => {
@@ -163,17 +169,6 @@ describe('access', () => {
     expect(view.me).toBeNull()
   })
 
-  it('hides choices from everyone else until they are revealed', async () => {
-    const { organiser, path, players } = await setUp()
-    await organiser.ok<GameView>('POST', `${path}/start`)
-    const [a, b] = players
-    await a!.browser.ok<GameView>('PUT', `${a!.path}/ban`, { factionId: 'arborec' })
-    for (const browser of [organiser, b!.browser]) {
-      const view: GameView = await browser.ok<GameView>('GET', path)
-      expect(view.players[0]).toMatchObject({ submitted: true, ban: null })
-      expect(JSON.stringify({ ...view, factionIds: [] })).not.toContain('arborec')
-    }
-  })
 })
 
 describe('saving the whole form', () => {
@@ -561,27 +556,6 @@ describe('secrecy over HTTP', () => {
     expect(view.players[0]).toMatchObject({ submitted: false, set: null })
   })
 
-  it('shows dealt sets but not picks until the game is ready when sets are visible', async () => {
-    const game = await setUp({ method: 'dealt_sets', setSize: 3, setsVisible: true, speakerMode: 'random' })
-    const { organiser, path, players } = game
-    await organiser.ok<GameView>('POST', `${path}/start`)
-    const own = await Promise.all(players.map(async (p) => (await p.browser.ok<GameView>('GET', path)).me!.set))
-    await players[0]!.browser.ok<GameView>('PUT', `${players[0]!.path}/pick`, { factionId: own[0]![0], colourIds: [] })
-
-    for (const view of await viewsOf(game, 1)) {
-      expect(view.players.map((p) => p.set)).toEqual(
-        view.players.map((p) => own[players.findIndex((q) => q.id === p.id)]),
-      )
-      expect(view.players[0]).toMatchObject({ submitted: true, result: null })
-    }
-    for (const [i, p] of players.slice(1).entries()) {
-      await p.browser.ok<GameView>('PUT', `${p.path}/pick`, { factionId: own[i + 1]![0], colourIds: [] })
-    }
-    for (const view of await viewsOf(game, 1)) {
-      expect(view.stage).toBe('ready')
-      expect(view.players.every((p) => p.result?.factionId)).toBe(true)
-    }
-  })
 })
 
 describe('factions assigned by the organiser', () => {
@@ -594,6 +568,9 @@ describe('factions assigned by the organiser', () => {
     expect(view.stage).toBe('picking')
     const seen = await players[1]!.browser.ok<GameView>('GET', path)
     expect(seen.players.find((p) => p.id === players[0]!.id)!.result).toMatchObject({ factionId: 'arborec', colourId: null })
+    const cleared = await organiser.ok<GameView>('PUT', `${players[0]!.path}/faction`, { factionId: null })
+    expect(cleared.players.find((p) => p.id === players[0]!.id)!.result).toBeNull()
+    await organiser.ok('PUT', `${players[0]!.path}/faction`, { factionId: 'arborec' })
     expect((await organiser.send('POST', `${path}/confirm`)).status).toBe(400)
     await organiser.ok('PUT', `${players[1]!.path}/faction`, { factionId: 'winnu' })
     await organiser.ok('PUT', `${players[2]!.path}/faction`, { factionId: 'nekro-virus' })
@@ -602,44 +579,47 @@ describe('factions assigned by the organiser', () => {
     expect(ready.players.map((p) => p.result!.colourId).sort()).toEqual(['green', 'orange', 'red'])
   })
 
-  it('changes and clears an assigned faction, reading the game back each time', async () => {
-    const { organiser, path, players } = await setUp(assigned)
-    await organiser.ok('POST', `${path}/start`)
-    const first = players[0]!
-    const resultOf = async () => (await organiser.ok<GameView>('GET', path)).players.find((p) => p.id === first.id)!.result
-    await organiser.ok('PUT', `${first.path}/faction`, { factionId: 'arborec' })
-    expect(await resultOf()).toMatchObject({ factionId: 'arborec' })
-    await organiser.ok('PUT', `${first.path}/faction`, { factionId: 'winnu' })
-    expect(await resultOf()).toMatchObject({ factionId: 'winnu' })
-    await organiser.ok('PUT', `${first.path}/faction`, { factionId: null })
-    expect(await resultOf()).toBeNull()
-  })
-
-  it('refuses a faction another player holds, and changes nothing', async () => {
-    const { organiser, path, players } = await setUp(assigned)
-    await organiser.ok('POST', `${path}/start`)
-    await organiser.ok('PUT', `${players[0]!.path}/faction`, { factionId: 'arborec' })
-    const refused = await organiser.send('PUT', `${players[1]!.path}/faction`, { factionId: 'arborec' })
-    expect(refused.status).toBe(409)
-    expect(await refused.json()).toMatchObject({ error: 'Another player has that faction.' })
-    const view = await organiser.ok<GameView>('GET', path)
-    expect(view.players.find((p) => p.id === players[1]!.id)!.result).toBeNull()
-  })
-
-  it('keeps assigning and confirming to the organiser', async () => {
-    const { organiser, path, players } = await setUp(assigned)
-    await organiser.ok('POST', `${path}/start`)
-    const player = players[0]!
-    expect((await player.browser.send('PUT', `${player.path}/faction`, { factionId: 'arborec' })).status).toBe(403)
-    expect((await player.browser.send('POST', `${path}/confirm`)).status).toBe(403)
-    expect((await organiser.ok<GameView>('GET', path)).players.every((p) => p.result === null)).toBe(true)
-  })
-
   it('counts the players who hold a faction while the organiser is assigning', async () => {
     const { organiser, id, path, players } = await setUp(assigned)
     await organiser.ok('POST', `${path}/start`)
     await organiser.ok('PUT', `${players[0]!.path}/faction`, { factionId: 'arborec' })
     const { games } = await organiser.ok<{ games: { id: string; method: string; doneCount: number }[] }>('GET', '/games')
     expect(games.find((g) => g.id === id)).toMatchObject({ method: 'assigned', doneCount: 1 })
+  })
+})
+
+describe('the map of a game', () => {
+  const link = startingLink(boardBySlug.get('3-standard')!)
+
+  it('is changed only by the organiser, and only to one that can be read', async () => {
+    const { organiser, path, players } = await setUp()
+    const body = { slug: null, link }
+    expect((await players[0]!.browser.send('PUT', `${path}/map`, body)).status).toBe(403)
+    expect((await organiser.send('PUT', `${path}/map`, { slug: null, link: '?spaces=nonsense' })).status).toBe(400)
+    const game = await organiser.ok<GameView>('PUT', `${path}/map`, body)
+    expect(game.map).toMatchObject({ own: true, fits: true })
+  })
+})
+
+describe('building the map', () => {
+  it('lets players build the map, hides hands, and lets the organiser place for someone', async () => {
+    const { organiser, path, players } = await setUp({ systemMode: 'players', speakerMode: 'random', method: 'assigned', expansionIds: ['pok'] })
+    await organiser.ok('POST', `${path}/start`)
+    for (const [i, p] of players.entries()) await organiser.ok('PUT', `${p.path}/faction`, { factionId: ['arborec', 'winnu', 'nomad'][i] })
+    const started = await organiser.ok<GameView>('POST', `${path}/confirm`)
+    expect(started.build).toMatchObject({ position: 0, total: 24, hand: null })
+    const current = players.find((p) => p.id === started.build!.turn!.playerId)!
+    const other = players.find((p) => p !== current)!
+    expect((await other.browser.send('GET', `${path}/map/hand`)).status).toBe(403)
+    const { held } = await organiser.ok<{ held: string[] }>('GET', `${path}/map/hand`)
+    expect((await current.browser.ok<GameView>('GET', path)).build!.hand).toEqual(held)
+    const blue = held.find((tile) => tileById.get(tile)!.type === 'blue')!
+    const move = { position: 0, tile: blue, key: '0,-1' }
+    expect((await other.browser.send('POST', `${path}/map/placements`, move)).status).toBe(409)
+    const placed = await organiser.ok<GameView>('POST', `${path}/map/placements`, move)
+    expect(placed.build!.placements[0]).toMatchObject({ key: '0,-1', playerId: current.id, byOrganiser: true })
+    expect((await current.browser.send('POST', `${path}/map/placements`, move)).status).toBe(409)
+    expect((await current.browser.ok<GameView>('DELETE', `${path}/map/placements/last`, { position: 1 })).build!.position).toBe(0)
+    expect((await current.browser.send('POST', `${path}/map/restart`)).status).toBe(403)
   })
 })

@@ -1,6 +1,42 @@
+import { usualOptions, writeSaved } from '../map/link.ts'
+import { usualWeights } from '../map/value.ts'
 import { leftoverFactions, leftoverTurn, rankableFactions, type Actor } from './game.ts'
 import { availableColours, factionPool, minimumRanking } from './limits.ts'
-import type { Catalogue, Game } from './model.ts'
+import { fits, heldBy, lastChoice, savedOf, turnIn, turnOf, waitingFor, withoutBuild } from './map.ts'
+import { type Catalogue, type Game, GameError } from './model.ts'
+
+export function handForTurn(game: Game) {
+  const turn = turnOf(game)
+  if (!turn) throw new GameError('conflict', 'Players are not placing systems at the moment.')
+  return { playerId: turn.player.id, position: turn.position, held: turn.held }
+}
+
+function viewBuild(game: Game, actor: Actor) {
+  const { build } = game
+  if (!build) return null
+  const [count, total] = [game.players.length, build.hands.flat().length + build.extras.length]
+  const turn = turnOf(game)
+  const me = game.players.find((p) => p.id === actor.playerId) ?? null
+  const mine = me && turn?.player.id === me.id
+  const turns = turn ? Array.from({ length: Math.min(count + 1, total - turn.position) }, (_, i) => turnIn(game, turn.position + i)) : []
+  const idAt = (seat: number) => game.players.find((p) => p.seat === seat + 1)!.id
+  const next = turns.slice(1).map((t, i) => ({ playerId: idAt(t.seat), afterHandover: game.handMode === 'passed' && t.loop > turns[i]!.loop }))
+  const last = lastChoice(game)
+  return {
+    position: build.placements.length,
+    total,
+    turn: turn && { playerId: turn.player.id, extra: turn.extra, twice: !turn.extra && next[0]?.playerId === turn.player.id },
+    next,
+    placements: build.placements.map((p, i) => ({
+      key: p.key, tile: p.tile, playerId: p.playerId, automatic: p.automatic, byOrganiser: p.byOrganiser,
+      name: p.placedByName ?? game.players.find((q) => q.id === p.playerId)!.name,
+      extra: i < build.extras.length,
+    })),
+    hand: mine ? turn!.held : me ? heldBy(game, me) : null,
+    passing: turn && !turn.extra && game.handMode === 'passed' && turn.held.length > 1 ? { toPlayerId: idAt(turn.player.seat % count) } : null,
+    canUndo: last >= 0 && (actor.organiser || build.placements[last]!.playerId === actor.playerId),
+  }
+}
 
 export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
   const { stage, method } = game
@@ -14,6 +50,11 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
   const seated = started || game.seatMode === 'manual'
   const bySeat = seated ? [...game.players].sort((a, b) => a.seat - b.seat) : game.players
 
+  const saved = savedOf(game)
+  const hidden = game.systemMode === 'organiser' && game.mapVisibility === 'factions' && !game.mapRevealed && !actor.organiser
+  const unseen = { ...saved.map, tiles: {} }
+  const sent = hidden ? { ...saved, name: undefined, weights: usualWeights, locked: [], options: usualOptions(unseen), map: unseen } : saved
+
   return {
     id: game.id,
     title: game.title,
@@ -26,7 +67,13 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
     seatMode: game.seatMode,
     colourMode: game.colourMode,
     speakerMode: game.speakerMode,
+    systemMode: game.systemMode,
+    mapVisibility: game.mapVisibility,
+    handMode: game.handMode,
+    map: { link: writeSaved(sent), layoutSlug: game.layoutSlug, own: withoutBuild(game).map !== null, hidden, fits: fits(game) },
     speakerPlayerId: game.speakerPlayerId,
+    build: viewBuild(game, actor),
+    waitingFor: waitingFor(game),
     stage,
     minimumRanking: minimumRanking(game.players.length),
     factionIds: started ? listedFactions(game, catalogue) : [],

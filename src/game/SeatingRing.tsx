@@ -1,25 +1,48 @@
-import { Avatar, Box, Card, CardContent, Typography, useMediaQuery, useTheme } from '@mui/material'
+import { Avatar, Box, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { copy } from '../copy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
-import { shortName, useColourName, useFactionName } from '../factions/names.ts'
-import { colourRing, gold, navy, outline } from '../theme.ts'
+import { shortName, useFactionName } from '../factions/names.ts'
+import { gold, navy, outline, ringed } from '../theme.ts'
 import { capPercent, RADIUS, SEAT_MAX, spacingPercent } from './seats.ts'
-import { assigning, drafting, type Game, type GamePlayer, seatLabel } from './model.ts'
+import { drafting, type Game, type GamePlayer } from './model.ts'
+import { useSeatLabel } from './useSeatLabel.ts'
 
 const t = copy.game.table
 
+export function SeatMark({ game, player, size, unfinished = null }: { game: Game; player: GamePlayer; size: number; unfinished?: number | null }) {
+  const factionId = player.result?.factionId
+  if (factionId) {
+    return (
+      <Box sx={ringed(player.result?.colourId)}>
+        <FactionIcon factionId={factionId} size={size - 8} />
+      </Box>
+    )
+  }
+  const done = drafting(game) && player.submitted
+  return (
+    <Avatar
+      aria-hidden
+      sx={{
+        width: size,
+        height: size,
+        fontWeight: 700,
+        fontSize: '1rem',
+        bgcolor: done ? gold : 'transparent',
+        color: done ? navy : 'text.primary',
+        border: '1px solid rgba(255,255,255,0.35)',
+      }}
+    >
+      {done ? copy.symbols.tick : unfinished}
+    </Avatar>
+  )
+}
+
 function Seat({ game, player, angle, width, crowded, radiusY }: { game: Game; player: GamePlayer; angle: number; width: string; crowded: boolean; radiusY: number }) {
   const factionName = useFactionName()
-  const colourName = useColourName()
+  const label = useSeatLabel(game, player)
   const factionId = player.result?.factionId
-  const colourId = player.result?.colourId
   const you = player.id === game.me?.playerId
   const speaker = game.speakerPlayerId === player.id
-  const done = player.submitted || !!factionId
-  const label = seatLabel(game, player, {
-    faction: factionId ? factionName(factionId) : null,
-    colour: colourId ? colourName(colourId) : null,
-  })
   return (
     <Box
       component="li"
@@ -37,27 +60,9 @@ function Seat({ game, player, angle, width, crowded, radiusY }: { game: Game; pl
         listStyle: 'none',
       }}
     >
-      {factionId ? (
-        <Box sx={{ display: 'inline-flex', p: '3px', borderRadius: '50%', bgcolor: navy, ...colourRing(colourId) }}>
-          <FactionIcon factionId={factionId} size={36} />
-        </Box>
-      ) : (
-        <Avatar
-          aria-hidden
-          sx={{
-            mx: 'auto',
-            width: 44,
-            height: 44,
-            fontWeight: 700,
-            fontSize: '1rem',
-            bgcolor: drafting(game) && done ? gold : 'transparent',
-            color: drafting(game) && done ? navy : 'text.primary',
-            border: '1px solid rgba(255,255,255,0.35)',
-          }}
-        >
-          {drafting(game) && done ? copy.symbols.tick : player.seat}
-        </Avatar>
-      )}
+      <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+        <SeatMark game={game} player={player} size={44} unfinished={player.seat} />
+      </Box>
       <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.2, mt: 0.5, fontSize: '0.8rem' }}>
         {player.name}
         {you ? t.you : ''}
@@ -100,36 +105,5 @@ export function SeatingRing({ game }: { game: Game }) {
         ))}
       </Box>
     </Box>
-  )
-}
-
-export function TableCard({ game }: { game: Game }) {
-  const seated = game.players.some((p) => p.seat !== null)
-  const done = game.players.filter((p) => p.submitted).length
-  const assigned = assigning(game)
-  return (
-    <Card>
-      <CardContent>
-        <Typography variant="h5" component="h2" gutterBottom>
-          {t.title}
-        </Typography>
-        {seated ? (
-          <>
-            <Typography color="text.secondary" sx={{ mb: 1.5 }}>
-              {t.clockwise}
-            </Typography>
-            <SeatingRing game={game} />
-            {drafting(game) && (
-              <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
-                {!assigned && <span>{t.tick} </span>}
-                <span>{(assigned ? t.progressAssigned : t.progress)(done, game.players.length)}</span>
-              </Typography>
-            )}
-          </>
-        ) : (
-          <Typography color="text.secondary">{t.randomLater}</Typography>
-        )}
-      </CardContent>
-    </Card>
   )
 }

@@ -4,7 +4,7 @@ import type { GameMap } from '../../worker/map/spaces.ts'
 import { type Tile, tileById } from '../../worker/map/tiles.ts'
 import { layout } from './layout.ts'
 import { tileSVG } from './overlay.ts'
-import { asides, borderPaths, middle, type Point, wormColours, wormLines } from './scene.ts'
+import { asides, borderPaths, middle, type Point, tilesOn, wormColours, wormLines } from './scene.ts'
 
 const boardMap = (slug: string): GameMap => ({ spaces: boardBySlug.get(slug)!.spaces, tiles: {}, homes: {} })
 const tilesWith = (worm: string) => [...tileById.values()].filter((t) => t.worm.includes(worm))
@@ -84,4 +84,13 @@ describe('asides', () => {
     expect(found.every(clear)).toBe(true)
     expect(new Set(found.map((a) => a.key)).size).toBe(2)
   })
+})
+
+it('lists every tile on a map in the order of their numbers, and leaves hyperlanes unselectable', () => {
+  const lane = (q: number, tile: string) => ({ q, r: 5, kind: 'lane' as const, tile, turn: 0 })
+  const spaces = [{ q: 0, r: 0, kind: 'rex' as const }, lane(0, '83B'), lane(1, '119A'), lane(2, '83A'), { q: 0, r: -1, kind: 'system' as const }, { q: 1, r: 0, kind: 'system' as const }, { q: 0, r: 1, kind: 'system' as const }, { q: 0, r: -2, kind: 'home' as const, seat: 0 }, { q: 0, r: 2, kind: 'home' as const, seat: 1 }, { q: 2, r: 0, kind: 'home' as const, seat: 2 }]
+  const listed = tilesOn({ spaces, tiles: { '0,-1': '4253', '1,0': '25' }, homes: { 0: '17', 1: '9' } }, ['pok', 'te', 'us'])
+  expect(listed.map(({ tile, key, seat }) => [tile.id, key, seat])).toEqual([
+    ['9', '0,2', 1], ['17', '0,-2', 0], ['25', '1,0', undefined], ['51', '#51', 0], ['83A', null, undefined], ['83B', null, undefined], ['112', '0,0', undefined], ['119A', null, undefined], ['4253', '0,-1', undefined],
+  ])
 })

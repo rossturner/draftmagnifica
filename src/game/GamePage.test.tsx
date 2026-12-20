@@ -1,8 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { boardBySlug } from '../../worker/map/boards.ts'
+import { starting, startingLink, usualOptions, writeSaved } from '../../worker/map/link.ts'
 import { keys } from '../queries.ts'
-import { organiser, player, view } from '../test/fixtures.ts'
-import { enter, refuse, renderAt, type Served } from '../test/render.tsx'
+import { names, organiser, player, view } from '../test/fixtures.ts'
+import { enter, refuse, reading, renderAt, type Served } from '../test/render.tsx'
 
 const me = (playerId: string) => ({ playerId, ban: null, ranking: null, colourRanking: [], set: [], pick: null })
 const asPlayer = view({ me: me('p1') })
@@ -16,6 +18,8 @@ const organising = (game = asOrganiser, more: Served = {}): Served => ({
 })
 const did = (calls: { method: string; path: string; body: unknown }[], method: string, path: string) =>
   calls.filter((call) => call.method === method && call.path === path)
+
+const result = (factionId: string, colourId: string | null) => ({ factionId, colourId, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true })
 
 afterEach(() => vi.useRealTimers())
 
@@ -287,8 +291,8 @@ describe('players and links', () => {
     expect(await screen.findByRole('button', { name: 'Start the draft' })).toBeTruthy()
   })
 
-  it('sets the seats when the organiser decides them', async () => {
-    const manual = view({ isOrganiser: true, seatMode: 'manual', players: asOrganiser.players.slice(0, 3).map((p, i) => player(p.id, p.name, { seat: i + 1 })) })
+  it.each([['before the draft starts', {}], ['before the first system is placed', { stage: 'ready', systemMode: 'players' }]] as const)('sets the seats %s when the organiser decides them', async (_, changes) => {
+    const manual = view({ ...changes, isOrganiser: true, seatMode: 'manual', players: asOrganiser.players.slice(0, 3).map((p, i) => player(p.id, p.name, { seat: i + 1 })) })
     const { user, calls } = renderAt('/game/g1', organising(manual, { 'PUT /api/games/g1/seats': manual }))
     await user.click(await screen.findByRole('button', { name: 'Move Priya to an earlier seat' }))
     await user.click(screen.getByRole('button', { name: 'Save the seats' }))
@@ -307,7 +311,6 @@ describe('players and links', () => {
 })
 
 describe('a game where the organiser assigns factions', () => {
-  const result = (factionId: string, colourId: string | null) => ({ factionId, colourId, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true })
   const three = (results: ReturnType<typeof result>[], changes: Partial<ReturnType<typeof view>> = {}) =>
     view({
       method: 'assigned',
@@ -330,4 +333,46 @@ describe('a game where the organiser assigns factions', () => {
       expect((await removePriya([result('arborec', 'green'), result('winnu', 'orange')])).getByText(line)).toBeTruthy()
     })
   })
+})
+
+describe('the map', () => {
+  const start = starting(boardBySlug.get('6-standard')!)
+  const link = writeSaved({ ...start, locked: [], options: usualOptions(start.map), map: { ...start.map, tiles: { '0,-1': '25' } } })
+  const finished = (map: Partial<ReturnType<typeof view>['map']> = {}) =>
+    view({
+      stage: 'ready',
+      systemMode: 'players',
+      players: names.map((name, i) => player(`p${i + 1}`, name, { seat: i + 1, result: result(['arborec', 'winnu', 'nomad', 'empyrean', 'nekro-virus', 'argent-flight'][i]!, ['green', 'yellow', 'blue', 'purple', 'red', 'orange'][i]!) })),
+      map: { link, layoutSlug: null, own: false, hidden: false, fits: true, ...map },
+      build: {
+        position: 1, total: 30, turn: { playerId: 'p3', extra: false, twice: false }, next: [], hand: null, passing: null, canUndo: false,
+        placements: [{ key: '0,-1', tile: '25', playerId: 'p2', name: 'Marcus', automatic: false, byOrganiser: false, extra: false }],
+      },
+    })
+
+  it('opens the map and shows who placed a system', async () => {
+    const { user } = renderAt('/game/g1', { 'GET /api/games/g1': finished() })
+    await user.click(await screen.findByRole('button', { name: 'Enlarge map' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(dialog.querySelector('[data-space="0,-1"]')!)
+    expect(await within(dialog).findByText(reading('Placed by Marcus'))).toBeTruthy()
+    expect(within(dialog).queryByText(/System 25/)).toBeNull()
+  })
+
+  it.each([['does not fit', { fits: false }], ['cannot be read', { link: '?spaces=nothing' }]])('shows the seating ring when the map %s', async (_, map) => {
+    renderAt('/game/g1', { 'GET /api/games/g1': finished(map) })
+    expect(within(await screen.findByRole('list', { name: 'Seats' })).getAllByRole('listitem')).toHaveLength(6)
+    expect(screen.queryByRole('button', { name: 'Enlarge map' })).toBeNull()
+  })
+})
+
+it('replaces a map that does not fit the players with a board layout', async () => {
+  const game = view({ isOrganiser: true, players: view().players.slice(0, 5), map: { ...view().map, own: true, fits: false } })
+  const fitting = { ...game, map: { ...view().map, link: startingLink(boardBySlug.get('5-standard')!), layoutSlug: '5-standard' } }
+  const { user, calls } = renderAt('/game/g1', organising(game, { 'PUT /api/games/g1/map': fitting }))
+  await user.click(await screen.findByRole('button', { name: 'Choose a board layout' }))
+  await user.click(within(screen.getByRole('radiogroup', { name: 'Board layout' })).getByRole('radio', { name: 'Standard' }))
+  await user.click(screen.getByRole('button', { name: 'Save board layout' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(did(calls, 'PUT', '/api/games/g1/map')[0]!.body).toEqual({ slug: '5-standard', link: null })
 })

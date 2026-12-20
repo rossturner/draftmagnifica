@@ -34,7 +34,7 @@ it('lists the boards by player count with what each needs', async () => {
   renderAt('/boards')
   const nine = await screen.findByRole('region', { name: '9 players' })
   expect(within(nine).getAllByRole('link').length).toBe(2)
-  expect(within(nine).getByText('54 systems, 6 for each player')).toBeTruthy()
+  expect(within(nine).getByText('54 systems')).toBeTruthy()
   expect((await within(nine).findAllByText('Hyperlanes from Prophecy of Kings and Thunder’s Edge')).length).toBe(2)
 })
 

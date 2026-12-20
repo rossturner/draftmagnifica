@@ -74,9 +74,14 @@ export interface FactionColour {
 }
 
 export interface Game {
+  build_closed: Generated<number>;
   colour_mode: 'faction' | 'players' | 'random';
   created_at: string;
+  hand_mode: Generated<'kept' | 'passed'>;
   id: string;
+  layout_slug: string | null;
+  map_revealed: Generated<number>;
+  map_visibility: Generated<'start' | 'factions'>;
   note: Generated<string>;
   organiser_id: string;
   planned_date: string | null;
@@ -84,6 +89,7 @@ export interface Game {
   speaker_mode: 'organiser' | 'random' | 'draft' | 'table';
   speaker_player_id: string | null;
   stage: 'setting_up' | 'banning' | 'ranking' | 'leftover' | 'picking' | 'ready';
+  system_mode: Generated<'table' | 'organiser' | 'players'>;
   title: string;
   version: number;
 }
@@ -91,6 +97,41 @@ export interface Game {
 export interface GameExpansion {
   expansion_id: string;
   game_id: string;
+}
+
+export interface GameMap {
+  game_id: string;
+  max_legendary: number | null;
+  min_alpha: number;
+  min_beta: number;
+  min_legendary: number;
+  name: string | null;
+  pairs: number;
+  red_share: number;
+}
+
+export interface GameMapSpace {
+  game_id: string;
+  kind: 'system' | 'home' | 'lane';
+  locked: number;
+  q: number;
+  r: number;
+  seat: number | null;
+  tile: string | null;
+  turn: number | null;
+}
+
+export interface GameMapWeight {
+  game_id: string;
+  value: number;
+  weight: string;
+}
+
+export interface HandTile {
+  game_id: string;
+  hand: number | null;
+  position: number;
+  tile: string;
 }
 
 export interface Organiser {
@@ -110,6 +151,18 @@ export interface OrganiserSession {
   expires_at: string;
   organiser_id: string;
   token_hash: string;
+}
+
+export interface Placement {
+  automatic: number;
+  by_organiser: number;
+  game_id: string;
+  placed_by_name: string | null;
+  player_id: string;
+  position: number;
+  q: number;
+  r: number;
+  tile: string;
 }
 
 export interface Player {
@@ -180,9 +233,14 @@ export interface DB {
   faction_colour: FactionColour;
   game: Game;
   game_expansion: GameExpansion;
+  game_map: GameMap;
+  game_map_space: GameMapSpace;
+  game_map_weight: GameMapWeight;
+  hand_tile: HandTile;
   organiser: Organiser;
   organiser_identity: OrganiserIdentity;
   organiser_session: OrganiserSession;
+  placement: Placement;
   player: Player;
   preference: Preference;
   ranking: Ranking;

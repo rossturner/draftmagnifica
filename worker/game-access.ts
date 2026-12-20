@@ -5,6 +5,7 @@ import { type AppEnv, cookieOptions, type Ctx } from './context.ts'
 import { cachedCatalogue } from './db/catalogue.ts'
 import { loadGame, saveGame, StaleGame } from './db/games.ts'
 import type { Actor } from './draft/game.ts'
+import { settleMap } from './draft/map.ts'
 import { type Catalogue, type Chance, type Game, GameError, type Player } from './draft/model.ts'
 
 const PLAYER_COOKIE_SECONDS = 400 * 24 * 60 * 60
@@ -81,7 +82,7 @@ export async function changeGame(
   const catalogue = await cachedCatalogue(db)
   for (let attempt = 1; ; attempt++) {
     const before = (attempt === 1 && c.get('game')) || (await findGame(c))
-    const after = change(before, await actorIn(c, before), catalogue)
+    const after = settleMap(change(before, await actorIn(c, before), catalogue), chance)
     try {
       await saveGame(db, c.env.DB, before, after)
       return { game: after, actor: await actorIn(c, after), catalogue }

@@ -1,6 +1,6 @@
 import { type Chance, shuffle } from '../draft/model.ts'
 import { type GameMap, spaceKey } from './spaces.ts'
-import { drawable, type Expansion, type Tile, tileById, tiles as allTiles } from './tiles.ts'
+import { drawableFrom, type Expansion, type Tile, tileById } from './tiles.ts'
 import { gapOf, isOpen, type Layout, measure, missingStarts, type Problem, problemsIn, type Weights } from './value.ts'
 
 export type DealOptions = { expansions: readonly Expansion[]; pairs: boolean; redShare: number; minAlpha: number; minBeta: number; minLegendary: number; maxLegendary: number | null }
@@ -62,7 +62,7 @@ function atLeast(wanted: number, counts: (tile: Tile) => boolean, replaceable: (
 function choose(count: number, held: readonly Tile[], options: DealOptions, chance: Chance): Tile[] {
   let room = options.maxLegendary === null ? Infinity : Math.max(0, options.maxLegendary - held.filter(legendary).length)
   const pool: Tile[] = []
-  for (const tile of shuffle(allTiles.filter((t) => drawable(t) && !held.includes(t) && (t.expansion === 'base' || options.expansions.includes(t.expansion))), chance)) {
+  for (const tile of shuffle(drawableFrom(options.expansions).filter((t) => !held.includes(t)), chance)) {
     if (legendary(tile) && room === 0) continue
     if (legendary(tile)) room--
     pool.push(tile)

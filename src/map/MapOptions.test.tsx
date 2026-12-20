@@ -25,7 +25,7 @@ it('holds a number while it is typed and saves it as one step', async () => {
   const steps = () => JSON.parse(localStorage.getItem('map-in-progress')!).past.length as number
   await waitFor(() => expect(steps()).toBe(0))
   await more(user, 'Options')
-  const field = await screen.findByLabelText('Share of red tiles (%)')
+  const field = await screen.findByLabelText('Share of red systems (%)')
   await user.clear(field)
   expect(field).toHaveProperty('value', '')
   await user.type(field, '35')

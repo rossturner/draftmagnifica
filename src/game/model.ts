@@ -4,7 +4,7 @@ import { inSentence } from '../factions/names.ts'
 
 export type Game = GameView
 export type GamePlayer = GameView['players'][number]
-export type StepKey = 'bans' | 'factions' | 'choose' | 'assign' | 'gameDay'
+export type StepKey = 'bans' | 'factions' | 'choose' | 'assign' | 'map' | 'gameDay'
 
 export const drafting = (game: Game) => game.stage === 'banning' || game.stage === 'ranking' || game.stage === 'picking'
 
@@ -14,9 +14,19 @@ export const isDraftStage = (stage: Game['stage']): stage is DraftStage => (draf
 
 export const assigning = (game: Pick<Game, 'method' | 'stage'>) => game.method === 'assigned' && game.stage === 'picking'
 
+export const mapFinished = ({ build }: Game) => !!build && build.position === build.total
+
+const placingSystems = (game: Game) => game.systemMode === 'players' && game.stage === 'ready' && !mapFinished(game)
+
+export const buildingMap = (game: Game) => placingSystems(game) && !!game.build
+
+export const hasPlacementChoice = ({ build }: Game) => !!build?.placements.some((p) => !p.automatic)
+
 export const hasFinished = (player: GamePlayer) => player.submitted || !!player.result
 
 export const myPlayer = (game: Game) => game.players.find((p) => p.id === game.me?.playerId) ?? null
+
+export const playerIn = (game: Game, seat: number | undefined) => (seat === undefined ? undefined : game.players.find((p) => p.seat === seat + 1))
 
 export const playerName = (game: Game, playerId: string | null) => game.players.find((p) => p.id === playerId)?.name ?? ''
 
@@ -24,6 +34,11 @@ export function statusOf(game: Game): { label: string; mine: boolean } {
   const s = copy.game.status
   const me = myPlayer(game)
   if (assigning(game)) return { label: s.assigning, mine: false }
+  if (placingSystems(game)) {
+    if (!game.build) return { label: s.mapNotStarted, mine: false }
+    const mine = !!me && game.build.turn?.playerId === me.id
+    return { label: mine ? s.yourTurn : s.waitingForOne, mine }
+  }
   if (!me) {
     return { label: game.stage === 'setting_up' ? s.notStarted : game.stage === 'ready' ? s.ready : s.underWay, mine: false }
   }
@@ -36,27 +51,32 @@ export function statusOf(game: Game): { label: string; mine: boolean } {
   return me.submitted || me.result ? { label: s.waitingForOthers, mine: false } : { label: s.yourTurn, mine: true }
 }
 
-export function stepsOf(game: Game): { steps: { key: StepKey; title: string; summary: string }[]; at: number } {
+type Step = { key: StepKey; title: string; summary: string }
+
+export function stepsOf(game: Game): { steps: Step[]; at: number } {
   const t = copy.game.step
+  const withMap = game.systemMode === 'players'
+  const last: Step[] = [...(withMap ? [{ key: 'map' as const, title: t.map, summary: t.mapComplete }] : []), { key: 'gameDay', title: t.gameDay, summary: '' }]
+  const mapDone = withMap && mapFinished(game) ? 1 : 0
   if (game.method !== 'ban_rank') {
-    const at = { setting_up: -1, picking: 0, ready: 1 }[game.stage as 'setting_up' | 'picking' | 'ready'] ?? 0
+    const at = { setting_up: -1, picking: 0, ready: 1 + mapDone }[game.stage as 'setting_up' | 'picking' | 'ready'] ?? 0
     const first = game.method === 'assigned' ? { key: 'assign' as const, title: t.assign } : { key: 'choose' as const, title: t.choose }
     return {
       at,
       steps: [
         { ...first, summary: t.assigned },
-        { key: 'gameDay', title: t.gameDay, summary: '' },
+        ...last,
       ],
     }
   }
   const banned = new Set([...game.players.flatMap((p) => (p.ban?.factionId ? [p.ban.factionId] : [])), ...game.removedPlayersBans])
-  const at = { setting_up: -1, banning: 0, ranking: 1, leftover: 1, picking: 1, ready: 2 }[game.stage]
+  const at = { setting_up: -1, banning: 0, ranking: 1, leftover: 1, picking: 1, ready: 2 + mapDone }[game.stage]
   return {
     at,
     steps: [
       { key: 'bans', title: t.bans, summary: t.banned(banned.size) },
       { key: 'factions', title: t.factions, summary: t.assigned },
-      { key: 'gameDay', title: t.gameDay, summary: '' },
+      ...last,
     ],
   }
 }

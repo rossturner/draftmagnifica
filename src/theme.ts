@@ -10,6 +10,11 @@ export const paper = '#131A2B'
 export const chosenCard = 'rgba(226,180,90,0.06)'
 export const chosenArt = 'rgba(226,180,90,0.10)'
 
+export const blackEdge = '#6B7280'
+
+export const phone = '@media (max-width: 719.95px)'
+export const wide = '@media (min-width: 720px)'
+
 export const theme = createTheme({
   palette: {
     mode: 'dark',
@@ -55,8 +60,10 @@ export const playerColours: Record<string, string> = {
   grey: '#9AA0A6',
 }
 
-export function colourRing(colourId: string | null | undefined) {
+export function colourRing(colourId: string | null | undefined, width = 3) {
   const colour = colourId ? playerColours[colourId] : undefined
   if (!colour) return {}
-  return { border: `3px solid ${colour}`, boxShadow: colourId === 'black' ? '0 0 0 1.5px rgba(255,255,255,0.75)' : 'none' }
+  return { border: `${width}px solid ${colour}`, boxShadow: colourId === 'black' ? `0 0 0 1.5px ${blackEdge}` : 'none' }
 }
+
+export const ringed = (colourId: string | null | undefined, width?: number) => ({ display: 'inline-flex', p: '3px', borderRadius: '50%', bgcolor: navy, ...colourRing(colourId, width) })

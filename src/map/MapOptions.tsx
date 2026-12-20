@@ -8,20 +8,20 @@ const words = copy.map.option
 const toggled = <T,>(list: readonly T[], item: T) => (list.includes(item) ? list.filter((i) => i !== item) : [...list, item])
 const pair = { display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, alignItems: 'start' }
 
-export function MapOptions({ now, onChange, onClose }: { now: Working; onChange: (update: (now: Working) => Working) => void; onClose: () => void }) {
+export function MapOptions({ now, fixed = false, onChange, onClose }: { now: Working; fixed?: boolean; onChange: (update: (now: Working) => Working) => void; onClose: () => void }) {
   const option = (change: Partial<Working['options']>) => onChange((w) => (Object.entries(change).every(([key, value]) => w.options[key as keyof Working['options']] === value) ? w : { ...w, options: { ...w.options, ...change } }))
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="map-options">
       <DialogTitle id="map-options">{copy.map.options}</DialogTitle>
       <DialogContent>
         <Stack sx={{ gap: 2 }}>
-          <FormGroup>
+          {!fixed && <FormGroup>
             <FormLabel>{words.expansions}</FormLabel>
             {optional.map((id) => (
               <FormControlLabel key={id} label={copy.expansions[id]} control={<Checkbox checked={now.expansions.includes(id)} onChange={() => onChange((w) => ({ ...w, expansions: toggled(w.expansions, id) }))} />} />
             ))}
             <Typography variant="caption" color="text.secondary">{words.always}</Typography>
-          </FormGroup>
+          </FormGroup>}
           <Stack sx={{ gap: 2 }}>
             <FormLabel>{words.dealing}</FormLabel>
             <FormControlLabel label={words.pairs} control={<Checkbox checked={now.options.pairs} onChange={() => option({ pairs: !now.options.pairs })} />} />

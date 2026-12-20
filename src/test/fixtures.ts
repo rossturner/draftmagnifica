@@ -1,4 +1,6 @@
 import type { Catalogue } from '../../worker/draft/model.ts'
+import { boardBySlug } from '../../worker/map/boards.ts'
+import { startingLink } from '../../worker/map/link.ts'
 import type { GameView } from '../../worker/draft/view.ts'
 
 const faction = (id: string, name: string, expansionId: string, colourIds: string[] = []) => ({ id, name, expansionId, colourIds })
@@ -67,6 +69,12 @@ export const view = (changes: Partial<View> = {}): View => ({
   seatMode: 'random',
   colourMode: 'faction',
   speakerMode: 'draft',
+  systemMode: 'table',
+  mapVisibility: 'start',
+  handMode: 'kept',
+  map: { link: startingLink(boardBySlug.get('6-standard')!), layoutSlug: null, own: false, hidden: false, fits: true },
+  build: null,
+  waitingFor: null,
   speakerPlayerId: null,
   stage: 'setting_up',
   minimumRanking: 4,

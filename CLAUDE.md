@@ -34,11 +34,12 @@ One Cloudflare Worker serves the React app and a Hono API under `/api`, with one
 
 ## Rules
 
-- Write few tests, each for a mistake that would matter: a wrong draft, a leaked choice, lost data, someone locked out, or a page action that stops working. Test it once, at the lowest level that can catch it, with the failing test first. Never test wording, styling, layout or that something is shown. The whole run must stay under 20 seconds.
+- Write few tests, each for a mistake that would matter: a wrong draft, a leaked choice, lost data, someone locked out, or a page action that stops working. Test it once, at the lowest level that can catch it, with the failing test first. Never test wording, styling, layout or that something is shown. Keep the whole run fast.
 - Deploy only when the owner asks. Otherwise commit locally and say the change is ready to deploy. The same goes for production database migrations and Worker secrets. How to deploy is in the README.
 - Never persist JSON documents, either as a blob per entity or inside a column. Use relational tables with typed columns.
 - Don't poll for updates. The free plan has a daily request limit, so fetch when the page opens, when the user returns to the tab, after they submit, and when they press refresh.
 - Never send a player's ban or ranking to other players before its reveal. Send only who has submitted.
+- Never send a hand of system tiles to anyone but the player holding it. The one exception is the organiser's hand route, which sends only the hand of the player whose turn it is.
 - Every change to a game goes through `changeGame` in `worker/game-access.ts`. It retries if someone else changed the game first, so rule functions must not have side effects.
 - Build every response that describes a game with `viewGame`, which decides what each person may see.
 - Keep `worker/draft/` free of database, HTTP, clock and randomness. Pass randomness in as `Chance`.

@@ -3,7 +3,7 @@ import type { Chance } from '../../worker/draft/model.ts'
 import { boardBySlug, boards } from '../../worker/map/boards.ts'
 import { bestSwap, deal, type DealOptions, usualRedShare } from '../../worker/map/deal.ts'
 import { legendaryAbilities } from '../../worker/map/legendary.ts'
-import type { GameMap } from '../../worker/map/spaces.ts'
+import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import { tileById, tiles } from '../../worker/map/tiles.ts'
 import { gapOf, measure, problemsIn, seatReports, systemParts, usualWeights, type Weights } from '../../worker/map/value.ts'
 
@@ -17,6 +17,15 @@ const options = (seats: number, change: Partial<DealOptions> = {}): DealOptions 
 const noTech: Weights = { ...usualWeights, tech: 0 }
 const problems = (m: GameMap) => problemsIn(m.tiles, measure(m))
 const carrying = (m: GameMap, worm: string) => Object.values(m.tiles).filter((id) => tileById.get(id)!.worm.includes(worm)).length
+
+it('counts a home system when two anomalies are adjacent', () => {
+  const layout = map('6-standard')
+  const home = layout.spaces.find((s) => s.kind === 'home' && s.seat === 0)!
+  const beside = measure(layout).near.get(spaceKey(home))!.find((key) => key !== '0,0')!
+  const placed = { ...layout, tiles: { [beside]: '44' }, homes: { 0: '56' } }
+  expect(problems(placed).filter((p) => p.kind === 'anomalies')).toHaveLength(1)
+  expect(problems({ ...placed, homes: { 0: '1' } }).filter((p) => p.kind === 'anomalies')).toEqual([])
+})
 
 it('has ability text for every legendary planet and no others', () => {
   const legendary = tiles.flatMap((t) => t.planets.filter((p) => p.leg).map((p) => p.name))

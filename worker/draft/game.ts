@@ -7,11 +7,13 @@ import {
   maxSetSize,
   minimumRanking,
 } from './limits.ts'
+import { buildLocked, checkSystems, hasChoice, setMap, withoutBuild } from './map.ts'
 import {
   type Catalogue,
   type Chance,
   type Game,
   GameError,
+  type LayoutChoice,
   type Player,
   type Result,
   type Settings,
@@ -23,6 +25,7 @@ export interface NewGame extends Settings {
   plannedDate: string | null
   note: string
   playerNames: string[]
+  layout?: LayoutChoice | undefined
 }
 
 export interface GameForm extends Settings {
@@ -30,6 +33,7 @@ export interface GameForm extends Settings {
   plannedDate: string | null
   note: string
   players: { id: string | null; name: string }[]
+  layout?: LayoutChoice | undefined
 }
 
 export interface Actor {
@@ -72,9 +76,9 @@ export function createGame(
   catalogue: Catalogue,
   chance: Chance,
 ): Game {
-  const { playerNames, ...rest } = input
+  const { playerNames, layout, ...rest } = input
   checkSettings(rest, playerNames.length, catalogue)
-  return {
+  const made: Game = {
     ...rest,
     id: chance.id(),
     organiserId,
@@ -84,7 +88,12 @@ export function createGame(
     version: 1,
     removedPlayersBans: [],
     players: playerNames.map((name, i) => newPlayer(chance, name, i + 1)),
+    layoutSlug: null,
+    map: null,
+    mapRevealed: false,
+    build: null,
   }
+  return layout ? setMap(made, layout) : checkSystems(made)
 }
 
 export function updateDetails(
@@ -96,7 +105,7 @@ export function updateDetails(
 
 export function updateGame(game: Game, form: GameForm, catalogue: Catalogue, chance: Chance): Game {
   if (game.stage !== 'setting_up') throw new GameError('conflict', 'The draft has already started.')
-  const { players: entries, title, plannedDate, note, ...settings } = form
+  const { players: entries, title, plannedDate, note, layout, ...settings } = form
   const known = entries.flatMap((entry) => (entry.id === null ? [] : [entry.id]))
   if (new Set(known).size !== known.length || known.some((id) => !game.players.some((p) => p.id === id))) {
     throw new GameError('conflict', 'The players have changed.')
@@ -109,21 +118,23 @@ export function updateGame(game: Game, form: GameForm, catalogue: Catalogue, cha
     const same = existing.name === entry.name && existing.seat === seat
     return same ? existing : { ...existing, name: entry.name, seat }
   })
-  return {
+  const made = {
     ...game,
     ...settings,
     title,
     plannedDate,
     note,
     players,
+    layoutSlug: players.length === game.players.length ? game.layoutSlug : null,
     speakerPlayerId: keptSpeaker(game, settings.speakerMode, players),
   }
+  return layout ? setMap(made, layout) : checkSystems(made)
 }
 
 export function updateSettings(game: Game, settings: Settings, catalogue: Catalogue): Game {
   if (game.stage !== 'setting_up') throw new GameError('conflict', 'The draft has already started.')
   checkSettings(settings, game.players.length, catalogue)
-  return { ...game, ...settings, speakerPlayerId: keptSpeaker(game, settings.speakerMode, game.players) }
+  return checkSystems({ ...game, ...settings, speakerPlayerId: keptSpeaker(game, settings.speakerMode, game.players) })
 }
 
 function keptSpeaker(game: Game, speakerMode: Game['speakerMode'], players: readonly Player[]): string | null {
@@ -131,12 +142,13 @@ function keptSpeaker(game: Game, speakerMode: Game['speakerMode'], players: read
 }
 
 export function setSeats(game: Game, playerIds: readonly string[]): Game {
+  if (hasChoice(game)) throw buildLocked()
   const same = playerIds.length === game.players.length && new Set(playerIds).size === playerIds.length
   if (!same || game.players.some((p) => !playerIds.includes(p.id))) {
     throw new GameError('conflict', 'The players have changed.')
   }
   return {
-    ...game,
+    ...withoutBuild(game),
     players: game.players.map((p) => {
       const seat = playerIds.indexOf(p.id) + 1
       return seat === p.seat ? p : { ...p, seat }
@@ -146,8 +158,9 @@ export function setSeats(game: Game, playerIds: readonly string[]): Game {
 
 export function setSpeaker(game: Game, playerId: string): Game {
   if (game.speakerMode !== 'organiser') throw new GameError('conflict', 'The organiser does not choose the speaker in this game.')
+  if (hasChoice(game)) throw buildLocked()
   findPlayer(game, playerId)
-  return { ...game, speakerPlayerId: playerId }
+  return { ...withoutBuild(game), speakerPlayerId: playerId }
 }
 
 export function startDraft(game: Game, catalogue: Catalogue, chance: Chance): Game {
@@ -172,10 +185,11 @@ export function startDraft(game: Game, catalogue: Catalogue, chance: Chance): Ga
 
 export function restartDraft(game: Game): Game {
   return {
-    ...game,
+    ...withoutBuild(game),
     stage: 'setting_up',
     speakerPlayerId: game.speakerMode === 'organiser' ? game.speakerPlayerId : null,
     removedPlayersBans: [],
+    mapRevealed: false,
     players: game.players.map((p) => (hasDraftData(p) ? { ...p, ...noDraft } : p)),
   }
 }
@@ -311,7 +325,12 @@ export function resetLink(game: Game, playerId: string): Game {
 
 export function replacePlayer(game: Game, playerId: string, name: string): Game {
   const player = findPlayer(game, playerId)
-  return replace(game, { ...player, name, linkVersion: player.linkVersion + 1 })
+  const renamed = game.build?.placements.some((p) => p.playerId === playerId && p.placedByName === null)
+  const build = renamed && game.build ? {
+    ...game.build,
+    placements: game.build.placements.map((p) => (p.playerId === playerId && p.placedByName === null ? { ...p, placedByName: player.name } : p)),
+  } : game.build
+  return { ...replace(game, { ...player, name, linkVersion: player.linkVersion + 1 }), build }
 }
 
 export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance: Chance): Game {
@@ -327,9 +346,9 @@ export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance
         `With one more player, each player can be offered at most ${max} factions. Offer fewer factions first.`,
       )
     }
-    const added = { ...game, players: [...game.players, player] }
+    const added = { ...withoutBuild(game), players: [...game.players, player] }
     checkSettings(added, added.players.length, catalogue)
-    return added
+    return { ...added, layoutSlug: null }
   }
   if (game.method === 'assigned') {
     stage = 'picking'
@@ -348,7 +367,7 @@ export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance
     player = { ...player, joinedAfterBans: true, result: { ...noResult, priorityPosition: last + 1 } }
     stage = 'leftover'
   }
-  return { ...game, stage, players: [...game.players, player] }
+  return { ...withoutBuild(game), stage, layoutSlug: null, players: [...game.players, player] }
 }
 
 export function removePlayer(game: Game, playerId: string, catalogue: Catalogue, chance: Chance): Game {
@@ -367,7 +386,7 @@ export function removePlayer(game: Game, playerId: string, catalogue: Catalogue,
     else if (game.speakerMode === 'draft') speakerPlayerId = lowestChoice(players)
     else speakerPlayerId = null
   }
-  return advance({ ...game, players, removedPlayersBans, speakerPlayerId }, catalogue, chance)
+  return advance({ ...withoutBuild(game), players, removedPlayersBans, speakerPlayerId, layoutSlug: null }, catalogue, chance)
 }
 
 function advance(game: Game, catalogue: Catalogue, chance: Chance): Game {

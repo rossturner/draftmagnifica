@@ -32,7 +32,7 @@ it('places a tile found by its planet and does not offer one twice', async () =>
   const { user } = renderAt(shared)
   await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(place('1,-1'))
-  const picker = await screen.findByRole('dialog', { name: 'Choose a tile' })
+  const picker = await screen.findByRole('dialog', { name: 'Choose a system' })
   expect(within(picker).getByRole('button', { name: /27\. On the map/ })).toHaveProperty('disabled', true)
   await enter(user, within(picker).getByLabelText('Tile number or planet'), 'lodor')
   expect(within(picker).getAllByRole('img').map((tile) => tile.getAttribute('aria-label'))).toEqual(['System 26: Lodor, alpha wormhole'])
@@ -76,17 +76,24 @@ it('imports a map string and asks which tool it is from when that matters', asyn
   await waitFor(() => expect(address()).toContain('homes=4224,4225'))
 })
 
-it('puts a faction home on a seat and its off-map system beside the board', async () => {
+const seatKey = (seat: number) => document.querySelector(`[data-space][aria-label^="Seat ${seat} home"]`)!.getAttribute('data-space')!
+
+it('puts a faction home on one seat only, and its off-map system beside the board', async () => {
   const { user } = renderAt('/map?board=6-standard')
   await screen.findByRole('heading', { name: 'Map builder' })
   expect(place('#82')).toBeNull()
   expect(place('#51')).toBeNull()
-  await user.click(place('0,-3'))
+  await user.click(place(seatKey(1)))
   await user.click(await screen.findByRole('combobox', { name: 'Home system' }))
   await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(17))
   await user.click(document.querySelector('[data-value="17"]')!)
   await waitFor(() => expect(address()).toContain('homes=17,,,,,'))
   expect(place('#51')).toBeTruthy()
+  await user.click(place(seatKey(2)))
+  await user.click(await screen.findByRole('combobox', { name: 'Home system' }))
+  await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(17))
+  expect(document.querySelector('[data-value="17"]')).toBeNull()
+  expect(document.querySelector('[data-value="1"]')).toBeTruthy()
 })
 
 it('moves between systems with the arrow keys and selects with Enter', async () => {
@@ -109,8 +116,6 @@ it('undoes a whole balance with one press', async () => {
   await waitFor(() => expect(address()).toBe(before))
 })
 
-const seatKey = (seat: number) => document.querySelector(`[data-space][aria-label^="Seat ${seat} home"]`)!.getAttribute('data-space')!
-
 it('moves a lock with its tile when two systems swap, whether or not the other space is empty', async () => {
   const { user } = await edit()
   await user.click(place('0,-1'))
@@ -128,18 +133,4 @@ it('moves a lock with its tile when two systems swap, whether or not the other s
   await user.click(button('Swap'))
   await user.click(place('0,-1'))
   await waitFor(() => expect(localStorage.getItem('map-in-progress')).toContain('"locked":["0,-1"]'))
-})
-
-it('offers a faction to one seat only', async () => {
-  const { user } = renderAt('/map?board=6-standard')
-  await screen.findByRole('heading', { name: 'Map builder' })
-  await user.click(place(seatKey(1)))
-  await user.click(await screen.findByRole('combobox', { name: 'Home system' }))
-  await user.click(document.querySelector('[data-value="17"]')!)
-  await waitFor(() => expect(address()).toContain('homes=17,'))
-  await user.click(place(seatKey(2)))
-  await user.click(await screen.findByRole('combobox', { name: 'Home system' }))
-  await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(17))
-  expect(document.querySelector('[data-value="17"]')).toBeNull()
-  expect(document.querySelector('[data-value="1"]')).toBeTruthy()
 })

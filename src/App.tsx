@@ -3,6 +3,7 @@ import { Account } from './pages/Account.tsx'
 import { FactionInfo } from './factions/FactionInfo.tsx'
 import { GamePage } from './game/GamePage.tsx'
 import { EditGame, NewGame } from './pages/GameForm.tsx'
+import { GameMapPage } from './pages/GameMapPage.tsx'
 import { Games } from './pages/Games.tsx'
 import { Home } from './pages/Home.tsx'
 import { ScrollToTop } from './ScrollToTop.tsx'
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/games/new" element={<NewGame />} />
         <Route path="/game/:gameId" element={<GamePage />} />
         <Route path="/game/:gameId/edit" element={<EditGame />} />
+        <Route path="/game/:gameId/map" element={<GameMapPage />} />
         <Route path="/boards" element={<Boards />} />
         <Route path="/boards/:slug" element={<BoardPage />} />
         <Route path="/maps" element={<Maps />} />

@@ -61,11 +61,10 @@ describe('choosing from a selection', () => {
     }
   })
 
-  it('ranks colours and says how the order for colours is drawn', async () => {
+  it('ranks colours with the faction choice', async () => {
     const game = picking({ colourMode: 'players' })
     const { user, calls } = renderAt('/game/g1', serve(game, { 'PUT /api/games/g1/players/p1/pick': game }))
     const step = within(await screen.findByRole('region', { name: 'Choose your faction' }))
-    expect(step.getByText('This game has no priority order, so the order in which players get their colours is drawn at random.')).toBeTruthy()
     await user.click(step.getByRole('button', { name: 'Winnu' }))
     await user.click(step.getByRole('button', { name: 'Add Orange' }))
     await user.click(step.getByRole('button', { name: 'Choose the Winnu' }))

@@ -317,6 +317,36 @@ PoK 7- and 8-player layouts (from the PoK rulebook, as summarised by ti4rules.gi
 
 **Thunder's Edge and player count.** TE doesn't raise the maximum: FFG's product page says 3-6, the same as the base game, and PoK still provides colours 7 and 8. TE adds hyperlane layouts for 4 players (needs PoK) and 5 players. Its alliance variant "can be played with four, six, or eight players". Twilight's Fall has 8 Mahact Kings and 8 strategy cards, so it can't go above 8 either.
 
+### Placing systems
+
+From the board setup rules at https://ti4rules.github.io/board:
+
+1. Separate the system tiles into blue and red, shuffle each, and deal them to the players.
+2. With some layouts, the speaker first draws extra tiles and places them in any space adjacent to Mecatol Rex.
+3. Starting with the speaker and going clockwise, each player places one tile. The last player then places a second tile and the order reverses. This repeats, so the player at each end places twice in a row.
+4. Every space in a ring must be filled before a tile is placed in the next ring.
+5. Anomalies cannot be next to each other, and neither can systems with the same type of wormhole, unless there is no other option.
+
+| Players | Layout | Systems | Each player: blue, red | Extra, placed by the speaker |
+|---|---|---|---|---|
+| 3 | Standard | 24 | 6, 2 | none |
+| 4 | Standard | 32 | 5, 3 | none |
+| 5 | Without hyperlanes | 31 | 4, 2 | 1 red |
+| 5 | With hyperlanes | 25 | 3, 2 | none |
+| 6 | Standard | 30 | 3, 2 | none |
+| 6 | Large galaxy | 54 | 6, 3 | none |
+| 7 | Standard | 47 | 4, 2 | 2 red, 3 blue |
+| 7 | Alternate | 35 | 3, 2 | none |
+| 8 | Standard | 52 | 4, 2 | 2 red, 2 blue |
+| 8 | Alternate | 40 | 3, 2 | none |
+
+The site follows this table. These points are the site's own and not from the rules:
+
+- For any other number of systems, each player gets an equal share and the rest are extra systems. Two in five are red for up to 6 players, and one in three for more.
+- A ring is counted in moves from Mecatol Rex, including moves along hyperlanes.
+- Home systems count when checking what is adjacent. Any tile with a red border counts as an anomaly, home systems included.
+- Passing hands between turns is a variant and not part of the rules.
+
 ### Nine players
 
 **What published sources say:**

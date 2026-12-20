@@ -15,7 +15,8 @@ import { copy } from '../copy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { inSentence, shortName, useColourName, useFactionName } from '../factions/names.ts'
 import { gold, ownRow, playerColours } from '../theme.ts'
-import { type Game, type GamePlayer, myPlayer, ordinal, playerName, seatLabel } from './model.ts'
+import { type Game, type GamePlayer, myPlayer, ordinal, seatLabel } from './model.ts'
+import { PlayerSentence } from './PlayerName.tsx'
 
 const d = copy.game.day
 const t = copy.game.table
@@ -29,8 +30,8 @@ function useNames() {
   }
 }
 
-function speakerSentence(game: Game, me: GamePlayer | null): string {
-  if (game.speakerPlayerId) return game.speakerPlayerId === me?.id ? d.speakerYou : d.speakerIs(playerName(game, game.speakerPlayerId))
+function SpeakerSentence({ game, me }: { game: Game; me: GamePlayer }) {
+  if (game.speakerPlayerId) return game.speakerPlayerId === me.id ? d.speakerYou : <PlayerSentence say={d.speakerIs} game={game} playerId={game.speakerPlayerId} />
   return game.speakerMode === 'table' ? d.speakerTable : d.speakerUnset
 }
 
@@ -54,7 +55,7 @@ function Yours({ game, me }: { game: Game; me: GamePlayer }) {
           </Box>
         </Stack>
         <Typography sx={{ mb: 1.5 }}>
-          {d.playing(inSentence(faction), colour.toLowerCase(), me.seat!)} {speakerSentence(game, me)}
+          {d.playing(inSentence(faction), colour.toLowerCase(), me.seat!)} <SpeakerSentence game={game} me={me} />
         </Typography>
         {game.method === 'ban_rank' && (
           <Typography color="text.secondary">{result.rankReceived ? d.yourChoice(ordinal(result.rankReceived)) : d.fromLeft}</Typography>

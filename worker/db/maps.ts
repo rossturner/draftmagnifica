@@ -1,10 +1,9 @@
 import { sql } from 'kysely'
 import { GameError } from '../draft/model.ts'
-import { changedWeights, chosenExpansions, type Saved } from '../map/link.ts'
-import { type Space, spaceKey } from '../map/spaces.ts'
+import { chosenExpansions, type Saved } from '../map/link.ts'
 import type { Expansion } from '../map/tiles.ts'
-import { usualWeights, type Weight } from '../map/value.ts'
 import { chunked, type Db, runBatch } from './client.ts'
+import { lockedFrom, mapFrom, optionRow, optionsFrom, spaceRows, weightRows, weightsFrom } from './map-rows.ts'
 
 export const MAX_MAPS = 100
 
@@ -21,52 +20,24 @@ export async function listMaps(db: Db, organiserId: string): Promise<SavedMap[]>
   const [expansionsOf, spacesOf, weightsOf] = [byMap(expansions), byMap(spaces), byMap(weights)]
   return maps.map(({ id, name, saved_at, ...map }) => {
     const rows = spacesOf.get(id) ?? []
-    const placed = rows.filter((s) => s.tile !== null)
     return {
       id,
       savedAt: saved_at,
       content: {
         name,
-        locked: rows.filter((s) => s.locked === 1).map(spaceKey),
-        options: {
-          pairs: map.pairs === 1,
-          redShare: map.red_share,
-          minAlpha: map.min_alpha,
-          minBeta: map.min_beta,
-          minLegendary: map.min_legendary,
-          maxLegendary: map.max_legendary,
-        },
+        locked: lockedFrom(rows),
+        options: optionsFrom(map),
         expansions: chosenExpansions((expansionsOf.get(id) ?? []).map((e) => e.expansion_id as Expansion)),
-        weights: { ...usualWeights, ...Object.fromEntries((weightsOf.get(id) ?? []).map((w) => [w.weight as Weight, w.value])) },
-        map: {
-          spaces: [
-            { q: 0, r: 0, kind: 'rex' },
-            ...rows.map(({ q, r, kind, tile, turn, seat }): Space =>
-              kind === 'home' ? { q, r, kind, seat: seat! } : kind === 'lane' ? { q, r, kind, tile: tile!, turn: turn! } : { q, r, kind }),
-          ],
-          tiles: Object.fromEntries(placed.filter((s) => s.kind === 'system').map((s) => [spaceKey(s), s.tile!])),
-          homes: Object.fromEntries(placed.filter((s) => s.kind === 'home').map((s) => [s.seat!, s.tile!])),
-        },
+        weights: weightsFrom(weightsOf.get(id) ?? []),
+        map: mapFrom(rows),
       },
     }
   })
 }
 
 export async function saveMap(db: Db, d1: D1Database, organiserId: string, { id, savedAt, content }: SavedMap): Promise<void> {
-  const { map, expansions, weights, name, locked, options } = content
-  const spaces = map.spaces.flatMap((s) => {
-    if (s.kind === 'rex') return []
-    const tile = s.kind === 'lane' ? s.tile : s.kind === 'home' ? map.homes[s.seat] : map.tiles[spaceKey(s)]
-    return { map_id: id, q: s.q, r: s.r, kind: s.kind, tile: tile ?? null, turn: s.kind === 'lane' ? s.turn : null, seat: s.kind === 'home' ? s.seat : null, locked: locked.includes(spaceKey(s)) ? 1 : 0 }
-  })
-  const dealing = {
-    pairs: options.pairs ? 1 : 0,
-    red_share: options.redShare,
-    min_alpha: options.minAlpha,
-    min_beta: options.minBeta,
-    min_legendary: options.minLegendary,
-    max_legendary: options.maxLegendary,
-  }
+  const { expansions, weights, name, options } = content
+  const dealing = optionRow(options)
   const underLimit = sql<string>`CASE WHEN (SELECT count(*) FROM saved_map WHERE organiser_id = ${organiserId} AND id <> ${id}) < ${MAX_MAPS} THEN ${name} END`
   const ownedOnly = sql<string>`CASE WHEN saved_map.organiser_id = ${organiserId} THEN ${savedAt} END`
   try {
@@ -79,8 +50,8 @@ export async function saveMap(db: Db, d1: D1Database, organiserId: string, { id,
       db.deleteFrom('saved_map_space').where('map_id', '=', id),
       db.deleteFrom('saved_map_weight').where('map_id', '=', id),
       ...chunked(expansions.map((e) => ({ map_id: id, expansion_id: e }))).map((rows) => db.insertInto('saved_map_expansion').values(rows)),
-      ...chunked(spaces).map((rows) => db.insertInto('saved_map_space').values(rows)),
-      ...chunked(changedWeights(weights).map((weight) => ({ map_id: id, weight, value: weights[weight] }))).map((rows) => db.insertInto('saved_map_weight').values(rows)),
+      ...chunked(spaceRows(content).map((row) => ({ map_id: id, ...row }))).map((rows) => db.insertInto('saved_map_space').values(rows)),
+      ...chunked(weightRows(weights).map((row) => ({ map_id: id, ...row }))).map((rows) => db.insertInto('saved_map_weight').values(rows)),
     ])
   } catch (error) {
     if (String(error).includes('NOT NULL constraint failed: saved_map.name')) {

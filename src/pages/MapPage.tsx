@@ -1,24 +1,26 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Menu, MenuItem, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { type MouseEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router'
+import { sameShape } from '../../worker/draft/map.ts'
 import { type Board, boardBySlug, boardOf } from '../../worker/map/boards.ts'
 import { emptyPositions, laneKinds, moveHome, setSpace } from '../../worker/map/reshape.ts'
-import { fitPrintedLanes, spaceKey } from '../../worker/map/spaces.ts'
-import { tileById } from '../../worker/map/tiles.ts'
+import { fitPrintedLanes, type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import { gapOf, measure, problemsIn, seatReports } from '../../worker/map/value.ts'
 import { answer, api, ApiError } from '../api.ts'
 import { Layout } from '../components/Layout.tsx'
 import { SignInButtons } from '../components/SignInButtons.tsx'
 import { copy } from '../copy.ts'
+import { Confirm } from '../game/dialogs.tsx'
+import type { MapEditing } from '../game/gameMap.ts'
 import { BoardTable } from '../map/BoardTable.tsx'
 import { BoardView } from '../map/BoardView.tsx'
 import { ColouringSelect } from '../map/ColouringSelect.tsx'
-import { readLink, readSaved, starting, tidyName, writeLink, writeSaved } from '../../worker/map/link.ts'
+import { readLink, readSaved, type Shared, starting, tidyName, writeLink, writeSaved } from '../../worker/map/link.ts'
 import { MapName, NameDialog } from '../map/MapName.tsx'
 import { MapOptions } from '../map/MapOptions.tsx'
 import { MapStrings } from '../map/MapStrings.tsx'
-import { asides, type Colouring, seatColours, tileFinder } from '../map/scene.ts'
+import { colourOf, type Colouring, isOutside, type MapSeat, systemsOn } from '../map/scene.ts'
 import { SeatScoring } from '../map/SeatScoring.tsx'
 import { SeatsTable } from '../map/SeatsTable.tsx'
 import { ShapePanel, type Tool } from '../map/ShapePanel.tsx'
@@ -83,18 +85,25 @@ export function MapPage() {
   return <Builder key={visit.id} session={session} editing={editing} onEdit={() => setVisit({ ...visit, opened: { session, editing: true } })} address={search} write={write} />
 }
 
-function Builder({ session, editing, onEdit, address, write }: { session: Session; editing: boolean; onEdit: () => void; address: string; write: (search: string) => void }) {
-  const editor = useMapEditor(() => session, editing)
+export type BuilderGame = { title: string; back: string; mode: MapEditing; withHomes: (map: GameMap) => GameMap; seatsOn: (map: GameMap) => MapSeat[]; save: (link: string) => Promise<unknown> }
+
+export function Builder({ session, editing = true, onEdit, address, write, game }: { session: Session; editing?: boolean; onEdit?: () => void; address?: string; write?: (search: string) => void; game?: BuilderGame }) {
+  const editor = useMapEditor(() => session, editing, !game)
+  const layoutOnly = game?.mode === 'layout'
+  const navigate = useNavigate()
   const { now } = editor
   const { map, expansions, weights, locked } = now
   const [seat, setSeat] = useState<number | null>(null)
   const [colouring, setColouring] = useState<Colouring>('none')
-  const [dialog, setDialog] = useState<'picker' | 'options' | 'scoring' | 'strings' | 'name' | 'copy' | 'signIn' | null>(null)
+  const [dialog, setDialog] = useState<'picker' | 'options' | 'scoring' | 'strings' | 'name' | 'copy' | 'signIn' | 'leave' | null>(null)
+  const [copies, setCopies] = useState<Record<string, Pick<Working, 'id' | 'name'>>>({})
+  const mine = { ...now, ...copies[now.id] }
+  const keepCopy = (copy: Pick<Working, 'id' | 'name'>) => setCopies((kept) => ({ ...kept, [now.id]: copy }))
   const [note, setNote] = useState<{ text: string; rev: number | null } | null>(null)
   const message = note && (note.rev === null || note.rev === editor.rev) ? note.text : null
   const setMessage = useCallback((text: string | null) => setNote(text === null ? null : { text, rev: null }), [])
   const [tool, setTool] = useState<Tool>({ kind: 'system', lane: laneKinds[0]!.tile })
-  const [shaping, setShaping] = useState(false)
+  const [shaping, setShaping] = useState(layoutOnly)
   const [copied, setCopied] = useState<string | null>(null)
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const wide = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true })
@@ -102,7 +111,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   const link = writeLink(now)
 
   useEffect(() => {
-    if (editing && address !== link) write(link)
+    if (editing && address !== link) write?.(link)
   }, [link, address, editing, write])
 
   if (note && note.rev === null) setNote({ ...note, rev: editor.rev })
@@ -110,8 +119,8 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
 
   const { data: me } = useMe()
   const client = useQueryClient()
-  const savedAs = useMaps(!!me?.organiser).data?.maps.find((m) => m.id === now.id)?.link
-  const upToDate = savedAs === writeSaved(now)
+  const savedAs = useMaps(!!me?.organiser).data?.maps.find((m) => m.id === mine.id)?.link
+  const upToDate = savedAs === writeSaved(mine)
   const saving = useMutation({
     mutationFn: async (map: Working) => {
       const put = (mapId: string) => answer<SavedMap>(api.maps[':mapId'].$put({ param: { mapId }, json: { link: writeSaved(map) } }))
@@ -121,7 +130,8 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
         if (!(error instanceof ApiError) || error.status !== 404) throw error
         const id = crypto.randomUUID()
         const saved = await put(id)
-        editor.amend((now) => (now.id === map.id ? { ...now, id } : now))
+        if (game) keepCopy({ id, name: map.name })
+        else editor.amend((now) => (now.id === map.id ? { ...now, id } : now))
         return saved
       }
     },
@@ -129,50 +139,61 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
       client.setQueryData<{ maps: SavedMap[] }>(keys.maps, (old) => ({ maps: [saved, ...(old?.maps ?? []).filter((m) => m.id !== saved.id)] }))
       void client.invalidateQueries({ queryKey: keys.maps })
       if (!editing) keep()
+      if (game) setMessage(words.game.savedToMaps)
     },
     onError: (error) => {
-      if (!(error instanceof ApiError) || error.status !== 403) return
+      if (game || !(error instanceof ApiError) || error.status !== 403) return
       void client.invalidateQueries({ queryKey: keys.me })
       setDialog('signIn')
     },
   })
+  const sending = useMutation({ mutationFn: (send: () => Promise<unknown>) => send() })
+  const unsaved = !!game && writeSaved(now) !== writeSaved(session.now)
+  const saveToGame = ({ save, back }: BuilderGame) => {
+    if (!unsaved) return void navigate(back)
+    if (balance.running) balance.toggle()
+    sending.mutate(() => save(writeSaved(now)), { onSuccess: () => void navigate(back) })
+  }
   const keep = () => {
     editor.begin()
-    onEdit()
+    onEdit?.()
   }
 
   const balance = useBalance(now, editor.rev, editor.change, editor.amend)
 
   const { spaces } = map
   const board = useMemo(() => boardOf(spaces), [spaces])
-  const measured = useMemo(() => measure({ spaces, tiles: {}, homes: {} }), [spaces])
+  const measured = useMemo(() => measure({ spaces, tiles: {}, homes: map.homes }), [spaces, map.homes])
+  const seatsOn = game?.seatsOn
+  const seats = useMemo(() => seatsOn?.(map), [seatsOn, map])
   const reports = useMemo(() => seatReports(map, weights), [map, weights])
   const problems = useMemo(() => problemsIn(map.tiles, measured), [map.tiles, measured])
-  const outside = Object.entries(map.tiles).filter(([, id]) => ![...expansions, 'base'].includes(tileById.get(id)!.expansion))
+  const outside = Object.entries(map.tiles).filter(([, id]) => isOutside(expansions)(id))
   const buildable = useMemo(() => fitPrintedLanes(spaces).buildable, [spaces])
   const positions = useMemo(() => (shaping ? emptyPositions(spaces) : []), [shaping, spaces])
-  const find = tileFinder(map, expansions)
-  const beside = asides(map)
-  const everything = [...map.spaces.map(spaceKey), ...beside.map((a) => a.key)]
+  const { find, keys: everything, partners, homeSeat } = systemsOn(map, expansions)
   const selection = useSelection(editor.rev, (key) => everything.includes(key))
   const { selected } = selection
   const space = map.spaces.find((s) => spaceKey(s) === selected)
   const tile = selected ? find(selected) : undefined
-  const partners = (worm: string) => everything.filter((key) => key !== selected && find(key)?.worm.includes(worm)).map((key) => find(key)!)
 
+  const reshape = (update: (map: GameMap) => GameMap) => editor.reshape((m) => {
+    const next = update(m)
+    return game && next !== m ? game.withHomes(next) : next
+  })
   const moving = shaping && tool.kind === 'home' && space?.kind === 'home'
   const shape = (key: string | null) => {
     if (!key || key === '0,0') return selection.select(null)
     const [q, r] = key.split(',').map(Number) as [number, number]
     const there = map.spaces.find((s) => spaceKey(s) === key)
     if (tool.kind === 'home') {
-      if (moving) editor.reshape((m) => moveHome(m, selected!, key))
+      if (moving) reshape((m) => moveHome(m, selected!, key))
       else if (there?.kind === 'home') return selection.select(key)
-      else editor.reshape((m) => setSpace(m, { q, r }, { kind: 'home' }))
+      else reshape((m) => setSpace(m, { q, r }, { kind: 'home' }))
     } else if (tool.kind === 'lane') {
       const turns = there?.kind === 'lane' && laneKinds.find((k) => k.tile === tool.lane)!.same.includes(there.tile)
-      editor.reshape((m) => setSpace(m, { q, r }, turns ? { kind: 'lane', tile: there.tile, turn: (there.turn + 1) % 6 } : { kind: 'lane', tile: tool.lane, turn: 0 }))
-    } else editor.reshape((m) => setSpace(m, { q, r }, tool.kind === 'remove' ? null : { kind: 'system' }))
+      reshape((m) => setSpace(m, { q, r }, turns ? { kind: 'lane', tile: there.tile, turn: (there.turn + 1) % 6 } : { kind: 'lane', tile: tool.lane, turn: 0 }))
+    } else reshape((m) => setSpace(m, { q, r }, tool.kind === 'remove' ? null : { kind: 'system' }))
     selection.select(null)
   }
   const shapeLayout = (on: boolean) => {
@@ -203,14 +224,25 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   }
   const startSaving = () => {
     saving.reset()
-    if (me && !me.organiser) setDialog('signIn')
-    else if (now.name) saving.mutate(now)
+    if (game && !savedAs) setDialog('copy')
+    else if (!game && me && !me.organiser) setDialog('signIn')
+    else if (mine.name) saving.mutate(mine)
     else setDialog('name')
   }
   const saveNamed = (name: string, id: string) => {
     const next = { ...now, name: tidyName(name), id }
-    editor.change(() => next)
+    if (game) keepCopy({ id, name: next.name })
+    else editor.change(() => next)
     saving.mutate(next)
+  }
+  const openImported = (opened: Shared, unread: string[]) => {
+    selection.select(null)
+    setSeat(null)
+    setDialog(null)
+    if (game?.mode === 'systems' && !sameShape(opened.map.spaces, spaces)) return setMessage(words.game.otherLayout)
+    const taken = game ? { ...opened, expansions, map: game.withHomes({ ...opened.map, tiles: layoutOnly ? {} : opened.map.tiles }) } : opened
+    editor.change(() => working(taken))
+    setMessage(unread.length ? words.string.unread(unread) : null)
   }
   const copyLink = async () => {
     try {
@@ -228,96 +260,109 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
 
   return (
     <Layout>
-      <MapName name={now.name} fallback={editing ? words.title : words.sharedTitle} onChange={editing ? editor.rename : null} />
-      <Typography sx={{ mt: 1 }}>{words.layout}{board ? <Link component={RouterLink} to={`/boards/${board.slug}`}>{copy.boards.name(board)}</Link> : copy.boards.custom(measured.homes.length)}</Typography>
-      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, my: 2, alignItems: 'start' }}>
-        {shaping ? (
-          <>
-            <Button variant="contained" onClick={() => shapeLayout(false)}>{words.shape.done}</Button>
-            <Button variant="outlined" onClick={editor.undo} disabled={!editor.canUndo}>{words.undo}</Button>
-          </>
-        ) : editing ? (
-          <>
-            <Button variant="contained" onClick={() => dealt('locked')}>{words.randomise}</Button>
-            <Button variant="outlined" onClick={() => dealt('placed')}>{words.fill}</Button>
-            <Button variant="outlined" onClick={balance.toggle}>{balance.running ? words.balancing : words.balance}</Button>
-            <Button variant="outlined" onClick={editor.undo} disabled={!editor.canUndo}>{words.undo}</Button>
-          </>
-        ) : (
-          <Button variant="contained" onClick={keep}>{words.edit}</Button>
-        )}
-        {!shaping && <Button variant={savedAs && !upToDate ? 'contained' : 'outlined'} disabled={saving.isPending} onClick={startSaving}>{saving.isPending ? words.saving : upToDate ? words.saved : words.save}</Button>}
-        {!shaping && <Button variant="outlined" onClick={() => void copyLink()}>{copied === link ? words.copied : words.copyLink}</Button>}
-        {!shaping && <Button variant="outlined" aria-haspopup="menu" onClick={(event) => setMenu(event.currentTarget)}>{words.more}</Button>}
-        <Menu open={menu !== null} anchorEl={menu} onClose={() => setMenu(null)}>
-          {savedAs && <MenuItem onClick={() => pick(() => setDialog('copy'))}>{words.saveAsNew}</MenuItem>}
-          {editing && <MenuItem onClick={() => pick(() => shapeLayout(true))}>{words.changeLayout}</MenuItem>}
-          {editing && <MenuItem component={RouterLink} to="/boards">{words.anotherLayout}</MenuItem>}
-          {editing && <MenuItem onClick={() => pick(() => setDialog('options'))}>{words.options}</MenuItem>}
-          {editing && <MenuItem onClick={() => pick(() => setDialog('scoring'))}>{words.scoring.title}</MenuItem>}
-          <MenuItem onClick={() => pick(() => setDialog('strings'))}>{words.strings}</MenuItem>
-          {editing && <MenuItem onClick={() => pick(editor.clear)}>{words.clear}</MenuItem>}
-        </Menu>
-        <ColouringSelect value={colouring} onChange={setColouring} />
-      </Stack>
-      {!buildable && <Alert severity="warning" sx={{ mb: 2 }}>{copy.map.string.unbuildable}</Alert>}
-      {saving.error && dialog !== 'signIn' && <Alert severity="error" onClose={() => saving.reset()} sx={{ mb: 2 }}>{saving.error.message}</Alert>}
-      {message && <Alert severity="info" onClose={() => setMessage(null)} sx={{ mb: 2 }}>{message}</Alert>}
-      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, height: { xs: '78vh', md: 'min(92vh, 920px)' }, minHeight: 420, gap: 1 }}>
-        <Box sx={{ flex: 1, minHeight: 0, minWidth: 0 }}>
-          <BoardView
-            map={map}
-            expansions={expansions}
-            colouring={colouring}
-            selected={selected}
-            locked={locked}
-            shaping={shaping}
-            positions={positions}
-            outlined={shown ? { systems: shown.systems, colour: seatColours[shown.seat % 9]! } : null}
-            onSelect={shaping ? shape : select}
-            reveal={selection.reveal}
-            onDrop={editing && !shaping ? (from, to) => { editor.swap(from, to); selection.select(to) } : undefined}
-          />
-        </Box>
-        {(wide || selected || shaping) && (
-          <Box component="aside" aria-label={shaping ? words.shape.title : words.info.panel} sx={{ width: { md: 320 }, maxHeight: { xs: '45%', md: 'none' }, overflowY: 'auto', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1, flexShrink: 0 }}>
-            {shaping ? <ShapePanel map={map} tool={tool} moving={moving} onTool={(next) => { setTool(next); selection.select(null) }} onChange={(update) => { editor.reshape(update); selection.select(null) }} /> : selected ? (
-              <SystemInfo
-                tile={tile}
-                partners={partners}
-                expansions={expansions}
-                taken={Object.entries(map.homes).filter(([other]) => space?.kind !== 'home' || Number(other) !== space.seat).map(([, id]) => id)}
-                seat={space?.kind === 'home' ? space.seat : undefined}
-                onFaction={editing && space?.kind === 'home' ? (id) => editor.seatFaction(space.seat, id) : undefined}
-                actions={editing && space?.kind === 'system' ? {
-                  locked: locked.includes(selected),
-                  swapping: selection.swapFrom !== null,
-                  onReplace: () => setDialog('picker'),
-                  onSwap: selection.swapFrom ? selection.cancelSwap : selection.startSwap,
-                  onRemove: () => editor.remove(selected),
-                  onLock: () => editor.lock(selected),
-                } : null}
-              />
-            ) : <Typography color="text.secondary">{words.info.nothing}</Typography>}
+      <Box inert={sending.isPending}>
+        <MapName name={game?.title ?? now.name} fallback={editing ? words.title : words.sharedTitle} onChange={editing && !game ? editor.rename : null} />
+        <Typography sx={{ mt: 1 }}>{words.layout}{board ? (game ? copy.boards.name(board) : <Link component={RouterLink} to={`/boards/${board.slug}`}>{copy.boards.name(board)}</Link>) : copy.boards.custom(measured.homes.length)}</Typography>
+        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, my: 2, alignItems: 'start' }}>
+          {game && (layoutOnly || !shaping) && (
+            <>
+              <Button variant="contained" disabled={sending.isPending} onClick={() => saveToGame(game)}>{sending.isPending ? words.saving : words.game.save}</Button>
+              <Button component={RouterLink} to={game.back} onClick={(event: MouseEvent) => { if (unsaved) { event.preventDefault(); setDialog('leave') } }}>{copy.form.back}</Button>
+            </>
+          )}
+          {shaping ? (
+            <>
+              {!layoutOnly && <Button variant="contained" onClick={() => shapeLayout(false)}>{words.shape.done}</Button>}
+              <Button variant="outlined" onClick={editor.undo} disabled={!editor.canUndo}>{words.undo}</Button>
+            </>
+          ) : editing ? (
+            <>
+              <Button variant={game ? 'outlined' : 'contained'} onClick={() => dealt('locked')}>{words.randomise}</Button>
+              <Button variant="outlined" onClick={() => dealt('placed')}>{words.fill}</Button>
+              <Button variant="outlined" onClick={balance.toggle}>{balance.running ? words.balancing : words.balance}</Button>
+              <Button variant="outlined" onClick={editor.undo} disabled={!editor.canUndo}>{words.undo}</Button>
+            </>
+          ) : (
+            <Button variant="contained" onClick={keep}>{words.edit}</Button>
+          )}
+          {!game && !shaping && <Button variant={savedAs && !upToDate ? 'contained' : 'outlined'} disabled={saving.isPending} onClick={startSaving}>{saving.isPending ? words.saving : upToDate ? words.saved : words.save}</Button>}
+          {!game && !shaping && <Button variant="outlined" onClick={() => void copyLink()}>{copied === link ? words.copied : words.copyLink}</Button>}
+          {(layoutOnly || !shaping) && <Button variant="outlined" aria-haspopup="menu" onClick={(event) => setMenu(event.currentTarget)}>{words.more}</Button>}
+          <Menu open={menu !== null} anchorEl={menu} onClose={() => setMenu(null)}>
+            {game && <MenuItem disabled={saving.isPending} onClick={() => pick(startSaving)}>{words.game.saveToMaps}</MenuItem>}
+            {savedAs && <MenuItem onClick={() => pick(() => setDialog('copy'))}>{words.saveAsNew}</MenuItem>}
+            {editing && (!game || game.mode === 'everything') && <MenuItem onClick={() => pick(() => shapeLayout(true))}>{words.changeLayout}</MenuItem>}
+            {editing && !game && <MenuItem component={RouterLink} to="/boards">{words.anotherLayout}</MenuItem>}
+            {editing && !layoutOnly && <MenuItem onClick={() => pick(() => setDialog('options'))}>{words.options}</MenuItem>}
+            {editing && !layoutOnly && <MenuItem onClick={() => pick(() => setDialog('scoring'))}>{words.scoring.title}</MenuItem>}
+            <MenuItem onClick={() => pick(() => setDialog('strings'))}>{words.strings}</MenuItem>
+            {editing && !layoutOnly && <MenuItem onClick={() => pick(editor.clear)}>{words.clear}</MenuItem>}
+          </Menu>
+          <ColouringSelect value={colouring} onChange={setColouring} />
+        </Stack>
+        {!buildable && <Alert severity="warning" sx={{ mb: 2 }}>{copy.map.string.unbuildable}</Alert>}
+        {sending.error && <Alert severity="error" onClose={() => sending.reset()} sx={{ mb: 2 }}>{sending.error.message}</Alert>}
+        {saving.error && dialog !== 'signIn' && <Alert severity="error" onClose={() => saving.reset()} sx={{ mb: 2 }}>{saving.error.message}</Alert>}
+        {message && <Alert severity="info" onClose={() => setMessage(null)} sx={{ mb: 2 }}>{message}</Alert>}
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, height: { xs: '78vh', md: 'min(92vh, 920px)' }, minHeight: 420, gap: 1 }}>
+          <Box sx={{ flex: 1, minHeight: 0, minWidth: 0 }}>
+            <BoardView
+              map={map}
+              seats={seats}
+              expansions={expansions}
+              colouring={colouring}
+              selected={selected}
+              locked={locked}
+              shaping={shaping}
+              positions={positions}
+              outlined={shown ? { systems: shown.systems, colour: colourOf(seats, shown.seat) } : null}
+              onSelect={shaping ? shape : select}
+              reveal={selection.reveal}
+              onDrop={editing && !shaping ? (from, to) => { editor.swap(from, to); selection.select(to) } : undefined}
+            />
           </Box>
+          {(wide || selected || shaping) && (
+            <Box component="aside" aria-label={shaping ? words.shape.title : words.info.panel} sx={{ width: { md: 320 }, maxHeight: { xs: '45%', md: 'none' }, overflowY: 'auto', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1, flexShrink: 0 }}>
+              {shaping ? <ShapePanel map={map} tool={tool} moving={moving} onTool={(next) => { setTool(next); selection.select(null) }} onChange={(update) => { reshape(update); selection.select(null) }} /> : selected ? (
+                <SystemInfo
+                  tile={tile}
+                  partners={partners(selected)}
+                  expansions={expansions}
+                  taken={Object.entries(map.homes).filter(([other]) => space?.kind !== 'home' || Number(other) !== space.seat).map(([, id]) => id)}
+                  seat={homeSeat(selected)}
+                  player={seats?.[homeSeat(selected) ?? -1]?.name ?? undefined}
+                  onFaction={editing && !game && space?.kind === 'home' ? (id) => editor.seatFaction(space.seat, id) : undefined}
+                  actions={editing && space?.kind === 'system' ? {
+                    locked: locked.includes(selected),
+                    swapping: selection.swapFrom !== null,
+                    onReplace: () => setDialog('picker'),
+                    onSwap: selection.swapFrom ? selection.cancelSwap : selection.startSwap,
+                    onRemove: () => editor.remove(selected),
+                    onLock: () => editor.lock(selected),
+                  } : null}
+                />
+              ) : <Typography color="text.secondary">{words.info.nothing}</Typography>}
+            </Box>
+          )}
+        </Box>
+        {problems.length + outside.length > 0 && (
+          <Alert severity="warning" sx={{ mt: 2 }}>
+            <Typography sx={{ fontWeight: 600 }}>{words.problems.title(problems.length + outside.length)}</Typography>
+            {problems.map((p) => <Box key={p.kind + p.between.join()}><Button size="small" color="inherit" onClick={() => { setMessage(null); selection.show(p.between[0]) }}>{p.kind === 'start' ? words.problems.start(seats?.[p.seat]?.name ?? words.seat(p.seat + 1), p.open) : `${words.problems[p.kind]}: ${p.between.map((key) => find(key)?.id).join(', ')}`}</Button></Box>)}
+            {outside.map(([key, id]) => <Box key={key}><Button size="small" color="inherit" onClick={() => { setMessage(null); selection.show(key) }}>{words.problems.outside(id)}</Button></Box>)}
+          </Alert>
         )}
+        {shaping ? <Box sx={{ mt: 3 }}><BoardTable spaces={spaces} seats={seats} /></Box> : <Accordion expanded={seatsOpen} onChange={(_, open) => setSeatsOpen(open)} slotProps={{ heading: { component: 'h2' } }} sx={{ mt: 2 }}>
+          <AccordionSummary expandIcon={copy.symbols.expand}><Typography component="span" sx={{ fontWeight: 600 }}>{`${words.seats.title}. ${words.seats.gap(gapOf(reports.map((r) => r.value)))}`}</Typography></AccordionSummary>
+          <AccordionDetails><SeatsTable reports={reports} weights={weights} chosen={seat} seats={seats} onChoose={(s) => setSeat(s === seat ? null : s)} onEdit={editing ? () => setDialog('scoring') : null} /></AccordionDetails>
+        </Accordion>}
       </Box>
-      {problems.length + outside.length > 0 && (
-        <Alert severity="warning" sx={{ mt: 2 }}>
-          <Typography sx={{ fontWeight: 600 }}>{words.problems.title(problems.length + outside.length)}</Typography>
-          {problems.map((p) => <Box key={p.kind + p.between.join()}><Button size="small" color="inherit" onClick={() => { setMessage(null); selection.show(p.between[0]) }}>{p.kind === 'start' ? words.problems.start(p.seat + 1, p.open) : `${words.problems[p.kind]}: ${p.between.map((key) => map.tiles[key]).join(', ')}`}</Button></Box>)}
-          {outside.map(([key, id]) => <Box key={key}><Button size="small" color="inherit" onClick={() => { setMessage(null); selection.show(key) }}>{words.problems.outside(id)}</Button></Box>)}
-        </Alert>
-      )}
-      {shaping ? <Box sx={{ mt: 3 }}><BoardTable spaces={spaces} /></Box> : <Accordion expanded={seatsOpen} onChange={(_, open) => setSeatsOpen(open)} slotProps={{ heading: { component: 'h2' } }} sx={{ mt: 2 }}>
-        <AccordionSummary expandIcon={copy.symbols.expand}><Typography component="span" sx={{ fontWeight: 600 }}>{`${words.seats.title}. ${words.seats.gap(gapOf(reports.map((r) => r.value)))}`}</Typography></AccordionSummary>
-        <AccordionDetails><SeatsTable reports={reports} weights={weights} chosen={seat} onChoose={(s) => setSeat(s === seat ? null : s)} onEdit={editing ? () => setDialog('scoring') : null} /></AccordionDetails>
-      </Accordion>}
+      {dialog === 'leave' && game && <Confirm {...words.game.unsaved} danger onClose={() => setDialog(null)} onConfirm={() => void navigate(game.back)} />}
       {dialog === 'picker' && selected && (
         <TilePicker expansions={expansions} used={Object.values(map.tiles)} onPick={(id) => { editor.place(selected, id); setDialog(null) }} onClose={() => setDialog(null)} />
       )}
       {dialog === 'name' && <NameDialog initial="" required onSave={(name) => saveNamed(name, now.id)} onClose={() => setDialog(null)} />}
-      {dialog === 'copy' && <NameDialog initial={now.name ?? ''} required onSave={(name) => saveNamed(name, crypto.randomUUID())} onClose={() => setDialog(null)} />}
+      {dialog === 'copy' && <NameDialog initial={mine.name ?? tidyName(game?.title ?? '') ?? ''} required onSave={(name) => saveNamed(name, crypto.randomUUID())} onClose={() => setDialog(null)} />}
       {dialog === 'signIn' && (
         <Dialog open onClose={() => setDialog(null)} aria-labelledby="sign-in-to-save">
           <DialogTitle id="sign-in-to-save">{words.signIn.title}</DialogTitle>
@@ -328,13 +373,13 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
           <DialogActions><Button onClick={() => setDialog(null)}>{words.signIn.cancel}</Button></DialogActions>
         </Dialog>
       )}
-      {dialog === 'options' && <MapOptions now={now} onChange={editor.change} onClose={() => setDialog(null)} />}
+      {dialog === 'options' && <MapOptions now={now} fixed={!!game} onChange={editor.change} onClose={() => setDialog(null)} />}
       {dialog === 'scoring' && <SeatScoring now={now} onChange={editor.change} onClose={() => setDialog(null)} />}
       {dialog === 'strings' && (
         <MapStrings
           shared={now}
           onClose={() => setDialog(null)}
-          onOpen={editing ? ({ map, expansions, weights, name }, unread) => { editor.change(() => working({ map, expansions, weights, name })); selection.select(null); setSeat(null); setDialog(null); setMessage(unread.length ? words.string.unread(unread) : null) } : null}
+          onOpen={editing ? openImported : null}
         />
       )}
     </Layout>

@@ -69,6 +69,9 @@ export function checkSettings(settings: Settings, playerCount: number, catalogue
   } else if (settings.setSize !== null || settings.setsVisible !== null) {
     throw new GameError('invalid', 'The number of factions per player and whether players can see what the others are offered apply only to the "Choose from a selection" method.')
   }
+  if (settings.systemMode === 'players' && settings.speakerMode === 'table') {
+    throw new GameError('invalid', 'The speaker places the first system, so the speaker cannot be decided at the table.')
+  }
   if (settings.method === 'assigned') {
     if (settings.speakerMode === 'draft') {
       throw new GameError('invalid', 'The organiser assigns factions in this game, so there is no ranking and the speaker cannot be the player who got their lowest choice.')

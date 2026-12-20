@@ -2,6 +2,7 @@ import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, S
 import { type ReactNode, useState } from 'react'
 import { copy } from '../copy.ts'
 import { type Game, type GamePlayer, hasFinished, isDraftStage } from './model.ts'
+import { PlayerName } from './PlayerName.tsx'
 import type { Change } from './useChange.ts'
 
 const p = copy.game.progress
@@ -44,7 +45,7 @@ export function Progress({
           >
             <Chip
               size="small"
-              label={player.name}
+              label={<PlayerName game={game} playerId={player.id} />}
               icon={hasFinished(player) ? <span aria-hidden>{copy.symbols.tick}</span> : undefined}
               color={hasFinished(player) ? 'primary' : 'default'}
               variant={hasFinished(player) ? 'filled' : 'outlined'}

@@ -1,8 +1,16 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { keys } from '../queries.ts'
+import { keys, useGame } from '../queries.ts'
 import { organiser, player, view } from '../test/fixtures.ts'
-import { refuse, renderAt, type Served } from '../test/render.tsx'
+import { refuse, renderAt, renderUi, type Served } from '../test/render.tsx'
+import { Assign } from './Assign.tsx'
+import { useChange } from './useChange.ts'
+
+function Assigning() {
+  const { data } = useGame('g1')
+  const change = useChange('g1')
+  return data ? <Assign game={data} change={change} /> : null
+}
 
 const held = (factionId: string, colourId: string | null = null) => ({ factionId, colourId, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true })
 const assigning = (results: (ReturnType<typeof held> | null)[] = [null, held('nekro-virus'), null], changes = {}) =>
@@ -43,7 +51,7 @@ const confirmAll = async (user: ReturnType<typeof renderAt>['user']) => {
 describe('assigning factions', () => {
   it('lets the organiser give a player a faction nobody else holds', async () => {
     const after = assigning([held('arborec'), held('nekro-virus'), null])
-    const { user, calls } = renderAt('/game/g1', serving(assigning(), { 'PUT /api/games/g1/players/p1/faction': after }))
+    const { user, calls } = renderUi(<Assigning />, serving(assigning(), { 'PUT /api/games/g1/players/p1/faction': after }))
     await user.click(await screen.findByRole('combobox', { name: 'Faction for Hannah' }))
     const options = within(screen.getByRole('listbox')).getAllByRole('option').map((option) => option.textContent)
     expect(options).toEqual(['Not assigned yet', 'Arborec', 'Empyrean', 'Winnu'])
@@ -56,7 +64,7 @@ describe('assigning factions', () => {
     const after = assigning([held('arborec'), held('nekro-virus'), null])
     let release: () => void = () => {}
     const slow = () => new Promise((resolve) => (release = () => resolve(after)))
-    const { user, calls } = renderAt('/game/g1', serving(assigning(), { 'PUT /api/games/g1/players/p1/faction': slow }))
+    const { user, calls } = renderUi(<Assigning />, serving(assigning(), { 'PUT /api/games/g1/players/p1/faction': slow }))
     const select = await screen.findByRole('combobox', { name: 'Faction for Hannah' })
     select.focus()
     await user.keyboard('{Enter}')
@@ -70,9 +78,7 @@ describe('assigning factions', () => {
 
   it('keeps and sends in order the factions chosen while another is saving', async () => {
     const first = hold(assigning([held('arborec'), held('nekro-virus'), null]))
-    const { user, calls } = renderAt(
-      '/game/g1',
-      serving(assigning(), {
+    const { user, calls } = renderUi(<Assigning />, serving(assigning(), {
         'PUT /api/games/g1/players/p1/faction': first.answer,
         'PUT /api/games/g1/players/p3/faction': assigning([held('arborec'), held('nekro-virus'), held('winnu')]),
       }),
@@ -96,9 +102,7 @@ describe('assigning factions', () => {
 
   it('sends only the latest of the choices waiting for one player', async () => {
     const first = hold(assigning([held('arborec'), held('nekro-virus'), null]))
-    const { user, calls } = renderAt(
-      '/game/g1',
-      serving(assigning(), {
+    const { user, calls } = renderUi(<Assigning />, serving(assigning(), {
         'PUT /api/games/g1/players/p1/faction': first.answer,
         'PUT /api/games/g1/players/p3/faction': assigning([held('arborec'), held('nekro-virus'), held('empyrean')]),
       }),
@@ -115,7 +119,7 @@ describe('assigning factions', () => {
   it('sends a second choice for the player whose first choice is saving', async () => {
     const first = hold(assigning([held('arborec'), held('nekro-virus'), null]))
     const answers = [first.answer, () => assigning([held('winnu'), held('nekro-virus'), null])]
-    const { user, calls } = renderAt('/game/g1', serving(assigning(), { 'PUT /api/games/g1/players/p1/faction': () => answers.shift()!() }))
+    const { user, calls } = renderUi(<Assigning />, serving(assigning(), { 'PUT /api/games/g1/players/p1/faction': () => answers.shift()!() }))
     await choose(user, 'Hannah', 'Arborec')
     await choose(user, 'Hannah', 'Winnu')
     first.release()
@@ -126,7 +130,7 @@ describe('assigning factions', () => {
   it('keeps a refusal in view while the later choices are sent, until the next choice', async () => {
     let game = assigning()
     const refusal = hold(refuse(409, 'Another player has that faction.'))
-    const { user, calls } = renderAt('/game/g1', {
+    const { user, calls } = renderUi(<Assigning />, {
       ...serving(),
       'GET /api/games/g1': async () => {
         const read = game
@@ -153,7 +157,7 @@ describe('assigning factions', () => {
 
   it('never shows the old faction between saving a choice and showing the saved game', async () => {
     const first = hold(assigning([held('arborec'), held('nekro-virus'), null]))
-    const { user } = renderAt('/game/g1', serving(assigning(), { 'PUT /api/games/g1/players/p1/faction': first.answer }))
+    const { user } = renderUi(<Assigning />, serving(assigning(), { 'PUT /api/games/g1/players/p1/faction': first.answer }))
     await choose(user, 'Hannah', 'Arborec')
     const seen = new Set<string | null>()
     const watcher = new MutationObserver(() => seen.add(select('Hannah').textContent))
@@ -186,9 +190,7 @@ describe('assigning factions', () => {
   it('takes no choices while the factions are being confirmed, and takes them again after a refusal', async () => {
     const all = [held('arborec'), held('nekro-virus'), held('winnu')]
     const confirmation = hold(refuse(409, 'Someone else changed the game. Try again.'))
-    const { user, calls } = renderAt(
-      '/game/g1',
-      serving(assigning(all), {
+    const { user, calls } = renderUi(<Assigning />, serving(assigning(all), {
         'POST /api/games/g1/confirm': confirmation.answer,
         'PUT /api/games/g1/players/p3/faction': assigning([all[0]!, all[1]!, held('empyrean')]),
       }),
@@ -210,7 +212,7 @@ describe('assigning factions', () => {
     const all = [held('arborec'), held('nekro-virus'), held('winnu')]
     const reading = hold(assigning(all))
     const reads = [() => assigning(all), reading.answer]
-    const { user, calls } = renderAt('/game/g1', {
+    const { user, calls } = renderUi(<Assigning />, {
       ...serving(),
       'GET /api/games/g1': () => reads.shift()!(),
       'POST /api/games/g1/confirm': refuse(409, 'Someone else changed the game. Try again.'),

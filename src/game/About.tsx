@@ -1,4 +1,4 @@
-import { Accordion, AccordionDetails, AccordionSummary, List, ListItem, ListItemText, Typography } from '@mui/material'
+import { Accordion, AccordionDetails, AccordionSummary, Box, Typography } from '@mui/material'
 import { copy } from '../copy.ts'
 import { useCatalogue } from '../queries.ts'
 import type { Game } from './model.ts'
@@ -13,6 +13,7 @@ export function About({ game }: { game: Game }) {
     [a.players, [String(game.players.length)]],
     [a.expansions, expansions.length ? expansions : [a.baseOnly]],
     [a.factions, game.method === 'dealt_sets' ? [a.selection(game.setSize ?? 0), ...(game.setsVisible ? [] : [a.offersHidden])] : [game.method === 'assigned' ? f.assigned : f.cards.factions.ban_rank.title]],
+    [a.systems, [a.systemsBy[game.systemMode]]],
     [a.seats, [game.seatMode === 'random' ? f.seatsRandom : f.seatsManual]],
     [a.speaker, [{ draft: f.speakerDraft, random: f.speakerRandom, organiser: f.speakerOrganiser, table: f.speakerTable }[game.speakerMode]]],
     [a.colours, [{ faction: f.cards.colours.faction.title, players: f.cards.colours.players.title, random: f.coloursRandom }[game.colourMode]]],
@@ -25,20 +26,14 @@ export function About({ game }: { game: Game }) {
         </Typography>
       </AccordionSummary>
       <AccordionDetails id="about-game">
-        <List dense disablePadding>
+        <Box component="dl" sx={{ m: 0 }}>
           {rows.map(([label, values]) => (
-            <ListItem key={label} disableGutters divider>
-              <ListItemText
-                primary={values.map((value) => (
-                  <span key={value} style={{ display: 'block' }}>
-                    {value}
-                  </span>
-                ))}
-                secondary={label}
-              />
-            </ListItem>
+            <Box key={label} sx={{ py: 1, borderBottom: 1, borderColor: 'divider', '&:last-of-type': { borderBottom: 0 } }}>
+              <Typography component="dt" variant="body2" sx={{ color: 'text.secondary' }}>{label}</Typography>
+              {values.map((value) => <Typography key={value} component="dd" variant="body2" sx={{ m: 0 }}>{value}</Typography>)}
+            </Box>
           ))}
-        </List>
+        </Box>
       </AccordionDetails>
     </Accordion>
   )

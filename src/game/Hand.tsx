@@ -89,7 +89,7 @@ export function HandEditor({
           </Box>
         ))}
       </Box>
-      <ColourChoice game={game} own={own} colourIds={colourIds} onChange={setColourIds} note={h.colourOrder} />
+      <ColourChoice game={game} own={own} colourIds={colourIds} onChange={setColourIds} />
       <Button variant="contained" disabled={!selected || change.isPending} onClick={send}>
         {selected ? h.chooseFaction(inSentence(name(selected))) : h.choose}
       </Button>

@@ -1,4 +1,4 @@
-import { homesInOrder, movesFrom, nearestSeats, neighbours } from './moves.ts'
+import { homesInOrder, homeTilesOf, movesFrom, nearestSeats, neighbours } from './moves.ts'
 import { type GameMap, spaceKey } from './spaces.ts'
 import { type Tile, tileById, tiles as allTiles } from './tiles.ts'
 
@@ -118,7 +118,15 @@ export function measure(map: GameMap, weights: Weights = usualWeights) {
     }
     return homes.map((home) => seats.get(home.seat)!)
   }
-  return { near, nearest, homes, starts, path, values }
+  return { near, nearest, homes, starts, homeTiles: homeTilesOf(map), path, values }
+}
+
+const bothAnomalies = (a: Tile, b: Tile) => a.anom.length > 0 && b.anom.length > 0
+const shareWormhole = (a: Tile, b: Tile) => a.worm.some((worm) => b.worm.includes(worm))
+
+export function clash(a: string, b: string): boolean {
+  const [one, other] = [tileById.get(a)!, tileById.get(b)!]
+  return bothAnomalies(one, other) || shareWormhole(one, other)
 }
 
 export const gapOf = (values: readonly number[]) => (values.length ? Math.max(...values) - Math.min(...values) : 0)
@@ -162,7 +170,7 @@ export function seatReports(map: GameMap, weights: Weights = usualWeights): Seat
 }
 
 export type Start = { seat: number; home: string; systems: string[] }
-export type Layout = { near: ReadonlyMap<string, readonly string[]>; starts: readonly Start[] }
+export type Layout = { near: ReadonlyMap<string, readonly string[]>; starts: readonly Start[]; homeTiles: Readonly<Record<string, string>> }
 export type Problem =
   | { kind: 'anomalies' | 'wormholes'; between: [string, string] }
   | { kind: 'start'; seat: number; open: number; missing: number; between: [string] }
@@ -178,15 +186,16 @@ export function shortStarts(tiles: Record<string, string>, starts: readonly Star
 
 export const missingStarts = (tiles: Record<string, string>, starts: readonly Start[]) => shortStarts(tiles, starts).reduce((sum, { missing }) => sum + missing, 0)
 
-export function problemsIn(tiles: Record<string, string>, { near, starts }: Layout): Problem[] {
+export function problemsIn(tiles: Record<string, string>, { near, starts, homeTiles }: Layout): Problem[] {
   const problems: Problem[] = shortStarts(tiles, starts)
+  const all = { ...homeTiles, ...tiles }
   for (const [key, id] of Object.entries(tiles)) {
     const tile = tileById.get(id)!
     for (const other of near.get(key) ?? []) {
-      if (other <= key || !tiles[other]) continue
-      const beside = tileById.get(tiles[other])!
-      if (tile.anom.length && beside.anom.length) problems.push({ kind: 'anomalies', between: [key, other] })
-      if (tile.worm.some((w) => beside.worm.includes(w))) problems.push({ kind: 'wormholes', between: [key, other] })
+      if (!all[other] || (tiles[other] && other <= key) || !clash(id, all[other])) continue
+      const beside = tileById.get(all[other])!
+      if (bothAnomalies(tile, beside)) problems.push({ kind: 'anomalies', between: [key, other] })
+      if (shareWormhole(tile, beside)) problems.push({ kind: 'wormholes', between: [key, other] })
     }
   }
   return problems

@@ -4,7 +4,7 @@ import { gold, paper } from '../theme.ts'
 export type ArtName =
   | 'steps' | 'twilightsFall' | 'milty'
   | 'selection' | 'banRank' | 'assigned'
-  | 'mapTable' | 'mapPlayers' | 'mapRandom' | 'mapOrganiser' | 'mapImported'
+  | 'mapTable' | 'mapPlayers' | 'mapOrganiser'
   | 'seatsRandom' | 'seatsManual'
   | 'speakerDraft' | 'speakerRandom' | 'speakerOrganiser' | 'speakerTable'
   | 'coloursFaction' | 'coloursPlayers' | 'coloursRandom'
@@ -141,27 +141,6 @@ const art: Record<ArtName, () => ReactNode> = {
       <Person cx={34} cy={24} />
       <path d="M52 32 H68 M64 28 L68 32 L64 36" />
       <rect x="76" y="19" width="18" height="26" rx="2" fill={gold} />
-    </g>
-  ),
-  mapImported: () => (
-    <g>
-      <rect x="20" y="21" width="80" height="22" rx="4" fill={TINT} />
-      <text x="60" y="36" textAnchor="middle" fontSize="10" fontFamily="ui-monospace, monospace" fill={gold} stroke="none">
-        38 24 61 47 …
-      </text>
-    </g>
-  ),
-  mapRandom: () => (
-    <g>
-      <Hx cx={52} cy={19.9} {...FULL} />
-      <Hx cx={52} cy={44.1} {...FULL} />
-      <Hx cx={41.5} cy={25.9} {...FULL} />
-      <Hx cx={41.5} cy={38.1} {...FULL} />
-      <Hx cx={62.5} cy={25.9} {...FULL} />
-      <Hx cx={62.5} cy={38.1} {...FULL} />
-      <Hx cx={52} cy={32} {...HOME} />
-      <path d="M88 12 l2.5 7.5 l7.5 2.5 l-7.5 2.5 l-2.5 7.5 l-2.5 -7.5 l-7.5 -2.5 l7.5 -2.5 z" fill={gold} />
-      <path d="M96 38 l1.2 3.8 l3.8 1.2 l-3.8 1.2 l-1.2 3.8 l-1.2 -3.8 l-3.8 -1.2 l3.8 -1.2 z" fill={gold} />
     </g>
   ),
   mapPlayers: () => (

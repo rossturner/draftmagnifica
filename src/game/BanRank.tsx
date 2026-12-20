@@ -191,13 +191,11 @@ export function ColourChoice({
   own,
   colourIds,
   onChange,
-  note,
 }: {
   game: Game
   own: boolean
   colourIds: string[]
   onChange: (colourIds: string[]) => void
-  note?: string
 }) {
   const colourName = useColourName()
   if (game.colourMode !== 'players') return null
@@ -214,7 +212,6 @@ export function ColourChoice({
         {title}
       </Typography>
       <P>{own ? g.ranking.colours : g.ranking.coloursFor}</P>
-      {note && <P>{note}</P>}
       <Ranked label={title} items={colourIds} names={colourName} icon={swatch} onChange={onChange} />
       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, mt: 1 }}>
         {game.colourIds

@@ -40,7 +40,7 @@ If page logic needs many cases, move it into a plain function and test that.
 
 ## Speed
 
-`npm test` must finish in under 20 seconds on the owner's computer. If it goes over, remove or speed up tests before adding more.
+Keep `npm test` fast. Prefer removing a low-value test to adding a slow one.
 
 | When | Command |
 | --- | --- |
@@ -62,6 +62,7 @@ Page tests are the slow ones, because drawing a large page takes about 50 millis
 - Files in a project share their loaded modules and, in `worker`, the database. A test must not depend on what another left behind. `src/test/setup.ts` clears `localStorage`, mocks and the page after each test. A Worker test creates its own organiser and game.
 - `src/test/render.tsx` draws the app at an address, answers the API from a table of routes and records the calls made. `src/test/map.ts` has helpers for the map builder.
 - `support.ts` and `fixtures.ts` in `test/draft/` build games at any stage. Randomness comes from a seeded `Chance`, so a failure repeats.
-- In `test/api/`, `browser.ts` keeps cookies for each simulated browser, and `game-setup.ts` creates a game whose players have entered through their links.
+- In `test/api/`, `browser.ts` keeps cookies for each simulated browser, and `game-setup.ts` creates a game and gives each player's browser the cookie that their link would set.
+- `vitest.config.ts` bundles the large libraries once for `pages`. When the pages start using a new library that imports React, add it to that list, or the tests load React twice.
 - Only Google and Discord are faked.
 - Write the failing test first, and see it fail for the expected reason. Keep the output clean by silencing expected `console.error` calls.

@@ -1,6 +1,11 @@
-import type { Catalogue, ColourMode, Method, SeatMode, SpeakerMode } from '../../worker/draft/model.ts'
 import { MAX_PLAYERS, MIN_PLAYERS, maxPlayers, maxSetSize } from '../../worker/draft/limits.ts'
+import { defaultLayout, expansionsIn } from '../../worker/draft/map.ts'
+import type { Catalogue, ColourMode, HandMode, LayoutChoice, MapVisibility, Method, SeatMode, SpeakerMode, SystemMode } from '../../worker/draft/model.ts'
 import type { GameView } from '../../worker/draft/view.ts'
+import { boards } from '../../worker/map/boards.ts'
+import { enoughTiles } from '../../worker/map/build.ts'
+import { readSaved } from '../../worker/map/link.ts'
+import type { Space } from '../../worker/map/spaces.ts'
 import { copy } from '../copy.ts'
 
 export interface FormValues {
@@ -17,9 +22,14 @@ export interface FormValues {
   seatMode: SeatMode
   speakerMode: SpeakerMode
   colourMode: ColourMode
+  systemMode: SystemMode
+  mapVisibility: MapVisibility
+  handMode: HandMode
+  layout: LayoutChoice
+  layoutChanged: boolean
 }
 
-export type FormErrors = Partial<Record<'title' | 'plannedDate' | 'note' | 'players' | 'setSize', string>> & {
+export type FormErrors = Partial<Record<'title' | 'plannedDate' | 'note' | 'players' | 'setSize' | 'layout', string>> & {
   names?: Record<string, string>
 }
 
@@ -40,6 +50,11 @@ export const blank: FormValues = {
   seatMode: 'random',
   speakerMode: 'random',
   colourMode: 'faction',
+  systemMode: 'table',
+  mapVisibility: 'start',
+  handMode: 'kept',
+  layout: { slug: null, link: null },
+  layoutChanged: false,
 }
 
 export function fromGame(game: GameView): FormValues {
@@ -58,11 +73,16 @@ export function fromGame(game: GameView): FormValues {
     seatMode: game.seatMode,
     speakerMode: game.speakerMode,
     colourMode: game.colourMode,
+    systemMode: game.systemMode,
+    mapVisibility: game.mapVisibility,
+    handMode: game.handMode,
+    layout: { slug: game.map.own ? null : game.map.layoutSlug, link: game.map.own ? game.map.link : null },
+    layoutChanged: false,
   }
 }
 
 export const speakerFor = (values: FormValues): SpeakerMode =>
-  values.speakerMode === 'draft' && values.method !== 'ban_rank' ? 'random' : values.speakerMode
+  (values.speakerMode === 'draft' && values.method !== 'ban_rank') || (values.speakerMode === 'table' && values.systemMode === 'players') ? 'random' : values.speakerMode
 
 export const colourFor = (values: FormValues): ColourMode =>
   values.colourMode === 'players' && values.method === 'assigned' ? 'faction' : values.colourMode
@@ -74,6 +94,39 @@ export function maxDealt(values: FormValues, catalogue: Catalogue): number {
 export function setSizeFor(values: FormValues, catalogue: Catalogue | undefined): number {
   if (values.setSize !== null) return values.setSize
   return catalogue ? Math.max(2, Math.min(3, maxDealt(values, catalogue))) : 3
+}
+
+export function chosenLayout({ slug, link }: LayoutChoice, players: number, expansionIds: readonly string[]) {
+  const own = link === null ? null : readSaved(link)
+  const listed = boards.filter((board) => board.seats === players)
+  const board = own ? undefined : (listed.find((b) => b.slug === slug) ?? defaultLayout(players, expansionIds))
+  const spaces: Space[] = own?.map.spaces ?? board?.spaces ?? []
+  const homes = spaces.filter((s) => s.kind === 'home').length
+  return { own, listed, board, spaces, tiles: own?.map.tiles ?? {}, homes, fits: homes === players }
+}
+
+export type SettledLayout = { slug: string | null; players: number }
+
+export function movedLayout(settled: SettledLayout | null, layout: LayoutChoice, players: number, expansionIds: readonly string[]): boolean {
+  const { board } = chosenLayout(layout, players, expansionIds)
+  return settled !== null && board !== undefined && (players !== settled.players || (settled.slug !== null && board.slug !== settled.slug))
+}
+
+export const settleExpansions = (settled: SettledLayout | null, { layout, players, expansionIds }: FormValues): SettledLayout | null =>
+  settled && !movedLayout(settled, layout, players.length, expansionIds) ? { ...settled, slug: layout.slug } : settled
+
+export function withPlayers(values: FormValues, players: FormValues['players']): FormValues {
+  const { slug } = values.layout
+  if (slug === null || boards.some((board) => board.slug === slug && board.seats === players.length)) return { ...values, players }
+  return { ...values, players, layout: { slug: null, link: null }, layoutChanged: true }
+}
+
+export function layoutError(values: Pick<FormValues, 'layout' | 'systemMode' | 'expansionIds'> & { players: readonly unknown[] }): string | undefined {
+  const { spaces } = chosenLayout(values.layout, values.players.length, values.expansionIds)
+  if (values.systemMode !== 'players' || spaces.length === 0) return undefined
+  const systems = spaces.filter((s) => s.kind === 'system').length
+  if (systems < values.players.length) return copy.form.errors.fewSystems
+  return enoughTiles(systems, expansionsIn(values)) ? undefined : copy.form.errors.fewTiles
 }
 
 export function check(values: FormValues, catalogue: Catalogue | undefined): FormErrors {
@@ -100,6 +153,8 @@ export function check(values: FormValues, catalogue: Catalogue | undefined): For
     const size = setSizeFor(values, catalogue)
     if (max >= 2 && (!Number.isInteger(size) || size < 2 || size > max)) errors.setSize = e.perPlayer(max)
   }
+  const layout = layoutError(values)
+  if (layout) errors.layout = layout
   return errors
 }
 
@@ -122,5 +177,9 @@ export function toBody(values: FormValues, catalogue: Catalogue | undefined) {
     seatMode: values.seatMode,
     colourMode: colourFor(values),
     speakerMode: speakerFor(values),
+    systemMode: values.systemMode,
+    mapVisibility: values.mapVisibility,
+    handMode: values.handMode,
+    ...(values.layoutChanged ? { layout: values.layout } : {}),
   }
 }

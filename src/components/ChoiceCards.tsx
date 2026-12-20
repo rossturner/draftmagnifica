@@ -1,5 +1,5 @@
 import { Box, Chip, Radio, RadioGroup, Typography } from '@mui/material'
-import { type ReactNode, useId } from 'react'
+import { type ReactElement, type ReactNode, useId } from 'react'
 import { copy } from '../copy.ts'
 import { chosenArt, chosenCard } from '../theme.ts'
 import { type ArtName, ChoiceArt } from './ChoiceArt.tsx'
@@ -7,8 +7,8 @@ import { type ArtName, ChoiceArt } from './ChoiceArt.tsx'
 export interface Choice<T extends string> {
   value: T
   title: string
-  text: string
-  art: ArtName
+  text: ReactNode
+  art: ArtName | ReactElement
   labels?: readonly string[]
   comingLater?: boolean
   settings?: ReactNode
@@ -60,7 +60,7 @@ export function ChoiceCards<T extends string>({
               <Box
                 aria-hidden="true"
                 sx={{
-                  height: 96,
+                  height: typeof choice.art === 'string' ? 96 : 'auto',
                   display: { xs: later ? 'none' : 'grid', sm: 'grid' },
                   placeItems: 'center',
                   borderBottom: 1,
@@ -69,7 +69,7 @@ export function ChoiceCards<T extends string>({
                   opacity: later ? 0.35 : selected ? 1 : 0.7,
                 }}
               >
-                <ChoiceArt name={choice.art} />
+                {typeof choice.art === 'string' ? <ChoiceArt name={choice.art} /> : choice.art}
               </Box>
               <Box sx={{ p: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, opacity: later ? 0.5 : 1 }}>
@@ -78,7 +78,7 @@ export function ChoiceCards<T extends string>({
                     {choice.title}
                   </Typography>
                 </Box>
-                <Typography id={textId} variant="body2" color="text.secondary" sx={{ mt: 1, opacity: later ? 0.5 : 1, display: compact }}>
+                <Typography id={textId} component="div" variant="body2" color="text.secondary" sx={{ mt: 1, opacity: later ? 0.5 : 1, display: compact }}>
                   {choice.text}
                 </Typography>
                 {(later || choice.labels) && (

@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { addRing, laneKinds, lanesLeft, removeRing } from '../../worker/map/reshape.ts'
 import type { GameMap } from '../../worker/map/spaces.ts'
 import { copy } from '../copy.ts'
+import { LayoutFacts } from './LayoutFacts.tsx'
 import { SystemTile } from './SystemTile.tsx'
 
 const words = copy.map.shape
@@ -24,7 +25,10 @@ export function ShapePanel({ map, tool, moving, onTool, onChange }: { map: GameM
         <Button size="small" variant="outlined" disabled={addRing(map) === map} onClick={() => onChange(addRing)}>{words.addRing}</Button>
         <Button size="small" variant="outlined" disabled={removeRing(map) === map} onClick={() => onChange(removeRing)}>{words.removeRing}</Button>
       </Stack>
-      <Typography variant="body2">{words.total(seats, spaces.filter((s) => s.kind === 'system').length)}</Typography>
+      <Box>
+        <Typography variant="body2">{words.players(seats)}</Typography>
+        <LayoutFacts spaces={spaces} />
+      </Box>
       {tool.kind === 'home' && <Typography variant="body2" role="status">{moving ? words.moving : words.move}</Typography>}
       {tool.kind === 'lane' && (
         <>

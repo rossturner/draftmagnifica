@@ -29,22 +29,34 @@ const settings = {
   seatMode: z.enum(['manual', 'random']),
   colourMode: z.enum(['faction', 'players', 'random']),
   speakerMode: z.enum(['organiser', 'random', 'draft', 'table']),
+  systemMode: z.enum(['table', 'organiser', 'players']).default('table'),
+  mapVisibility: z.enum(['start', 'factions']).default('start'),
+  handMode: z.enum(['kept', 'passed']).default('kept'),
 }
 
+const layout = z.object({ slug: id.nullable(), link: z.string().max(5000).nullable(), openedFrom: z.string().max(5000).nullish() })
+
+const position = z.number().int().min(0)
+
 export const schemas = {
+  placement: z.object({ position, tile: id, key: z.string().regex(/^-?\d{1,2},-?\d{1,2}$/) }),
+  undo: z.object({ position }),
   newGame: z.object({
     ...details,
     note: details.note.default(''),
     ...settings,
     playerNames: z.array(name).max(9, 'A game can have at most 9 players.'),
+    layout: layout.optional(),
   }),
   gameForm: z.object({
     ...details,
     ...settings,
     players: z.array(z.object({ id: id.nullable(), name })).max(9, 'A game can have at most 9 players.'),
+    layout: layout.optional(),
   }),
   details: z.object(details),
   settings: z.object(settings),
+  layout,
   seats: z.object({ playerIds: ids }),
   speaker: z.object({ playerId: id }),
   name: z.object({ name }),

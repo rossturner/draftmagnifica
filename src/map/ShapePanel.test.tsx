@@ -31,7 +31,7 @@ it('adds a home system and moves one', async () => {
   const { user } = await shape()
   await user.click(button('Home system'))
   await user.click(place('0,-2'))
-  expect(await screen.findByText(/^7 players, 29 systems/)).toBeTruthy()
+  expect(await screen.findByText('7 players')).toBeTruthy()
   await user.click(place('0,-2'))
   expect(screen.getByText('Select where to move this home system.')).toBeTruthy()
   await user.click(place('0,-1'))

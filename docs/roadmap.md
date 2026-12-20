@@ -42,7 +42,7 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars, Uncharted Space. The first three decide which factions are available and how many players the game can have. Uncharted Space is fan-made, adds 24 system tiles (4253 to 4276) for maps and can be chosen on its own. Maps can be made from its tiles.
 - [x] Players: 3 to 6 with any expansions, 7 or 8 with Prophecy of Kings, 9 with Prophecy of Kings and Thunder's Edge under house rules. Player numbers on the form are not the order around the table.
 - [x] How factions are decided, and how seats, the speaker and colours are decided. Each is described below.
-- [ ] How the map is made. Described below.
+- [x] How the map is made. Described below.
 - [x] The settings on the game form are shown as rows of cards. Choices that are not built yet are shown disabled and marked "Coming later".
 - [ ] The number of victory points needed to win. 10 by default.
 - [ ] Whether the site is used to keep track of the game on game day.
@@ -94,12 +94,17 @@ New games start with Choose from a selection, seats at random, the speaker at ra
 
 ### Map
 
-One of:
-- [x] At the table: the map is built on game day, not on this site.
-- [ ] Built by the players: players place system tiles one at a time according to the rules after factions are assigned. The speaker also places the extra tiles the rules call for: with 5 players and no hyperlanes, one random red tile next to Mecatol Rex; with 7 players, 2 red and 3 blue; with 8 players, 2 red and 2 blue. The alternate 7 and 8-player layouts have no extra tiles.
-- [ ] Randomised: the site generates a random map for the number of players.
-- [ ] Built by the organiser.
-- [ ] Imported: the organiser enters the map string of a map made elsewhere.
+Every game has a board layout from the start, and the game page shows it. The organiser can choose one of the site's layouts, use one from a saved map, import one or change it. The form shows the site's layouts for the number of players as cards, with how many blue and red systems each player places and how many the speaker places first. Until the organiser chooses, a game for 4, 5, 7 or 8 players uses the layout with hyperlanes when its expansions include them, and otherwise the standard layout. System placement is one of:
+- [x] Placed at the table: players place the systems on game day, not on this site.
+- [x] Placed by the organiser: the organiser prepares the full map from a saved map, an import or the map builder, where it can also be randomised. Players see it from the start, or once factions are settled.
+- [x] Placed by the players online: players take turns placing systems according to the rules once factions are settled. The speaker also places the extra tiles the rules call for: with 5 players and no hyperlanes, one random red tile next to Mecatol Rex; with 7 players, 2 red and 3 blue; with 8 players, 2 red and 2 blue. The alternate 7 and 8-player layouts have no extra tiles.
+
+When players place the systems online:
+- [x] Each player keeps the hand they are dealt, or passes the rest of it to the player on their left after each turn. The page tells players before they choose that the hand will leave them.
+- [x] A player sees only the hand they hold.
+- [x] The organiser can place for the player whose turn it is, undo placements and restart the map. A player can take back their last placement until another player places a system.
+- [x] The map records who placed each system, and can be coloured by it.
+- [ ] Email reminders when it is a player's turn to place a system.
 
 - [x] Any map can be copied out as a map string.
 
@@ -107,12 +112,12 @@ Boards and maps are separate. A board decides which spaces exist: Mecatol Rex, s
 - [x] "Board layouts" and the map builder, behind one "Map builder" link: people choose a layout first, and the map builder links to information about it. They need no sign-in and no game: a library of boards for 3 to 9 players, and a map that can be viewed, edited, randomised, balanced, imported, exported and shared by its link. They work on phones and computers.
 - [x] A map shows what each seat has near it and a value for each seat as a guide. A system counts for the home it is nearest in moves, shared equally when tied.
 - [x] The seats table shows what each entry adds to a seat's value or takes from it.
-- [x] Options for dealing tiles at random: the fewest alpha wormholes, beta wormholes and legendary planets, the most legendary planets, and the share of red tiles. "Seat scoring" holds the points for each part of the seat value, saved with the map: what resources, influence, technology specialties, legendary planets, space stations, anomalies, wormholes and the way to Mecatol Rex are worth. Dealing and balancing give every seat at least two open systems next to home whenever the tiles allow it, and a seat with fewer is listed as a placement to check. The rest of TI4 Lab's draft options belong to Milty draft.
+- [x] Options for dealing tiles at random: the fewest alpha wormholes, beta wormholes and legendary planets, the most legendary planets, and the share of red systems. "Seat scoring" holds the points for each part of the seat value, saved with the map: what resources, influence, technology specialties, legendary planets, space stations, anomalies, wormholes and the way to Mecatol Rex are worth. Dealing and balancing give every seat at least two open systems next to home whenever the tiles allow it, and a seat with fewer is listed as a placement to check. The rest of TI4 Lab's draft options belong to Milty draft.
 - [x] Selecting a wormhole draws an animated line to each matching one.
 - [x] People can change the board layout in the map builder: add and remove spaces and whole rings, add, remove and move home systems, and place, turn and remove hyperlanes. The site's own layouts stay as they are. There is no separate board designer: a layout is designed by changing one and placing no tiles.
 - [x] On the pages a board is always called a "board layout".
 - [x] Signed-in organisers can save up to 100 named maps and open them again from "My maps". A board layout is saved as a map with no tiles. Anyone with a link can view a map and make their own copy. A link shows the map as it was when the link was copied.
-- [ ] A game can use no map, a board only with the tiles settled later, or a board with its tiles. The organiser decides whether players see it before or after they choose factions.
+- [x] A game can use a board layout only, with the systems settled later, or a full map. The organiser decides whether players see it before or after they choose factions.
 
 System tiles:
 - [x] The site has its own artwork for every system tile of the base game, Prophecy of Kings, Thunder's Edge, Discordant Stars and Uncharted Space, including both sides of the hyperlane tiles.
@@ -257,7 +262,6 @@ The site runs on Cloudflare's free plan, which allows 100,000 requests a day acr
 ## Open decisions
 
 - [ ] **Undo:** whether undoing a change leaves later changes in place, or whether only the most recent change can be undone.
-- [ ] **Maps in the first build of the pages:** whether maps are built with the first pages or follow them.
 - [ ] **Milty draft:** how slices are generated and what the organiser can set.
 - [ ] **Agenda phase:** whether the site records agendas and votes, or only the laws that result.
 - [ ] **Timing:** whether the site times turns or the whole game.

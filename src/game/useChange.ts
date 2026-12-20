@@ -3,7 +3,7 @@ import type { GameView } from '../../worker/draft/view.ts'
 import { ApiError } from '../api.ts'
 import { keys } from '../queries.ts'
 
-export function useChange(gameId: string) {
+export function useChange(gameId: string, { refusedAfterFetch = false } = {}) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (request: () => Promise<GameView>) => request(),
@@ -13,7 +13,9 @@ export function useChange(gameId: string) {
       void client.invalidateQueries({ queryKey: keys.games })
     },
     onError: (error) => {
-      if (error instanceof ApiError && error.status === 409) void client.invalidateQueries({ queryKey: keys.game(gameId) })
+      if (!(error instanceof ApiError) || error.status !== 409) return undefined
+      const fetched = client.invalidateQueries({ queryKey: keys.game(gameId) })
+      return refusedAfterFetch ? fetched : undefined
     },
   })
 }

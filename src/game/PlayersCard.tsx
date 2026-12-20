@@ -6,6 +6,7 @@ import {
   CardContent,
   Chip,
   FormControl,
+  FormHelperText,
   IconButton,
   InputLabel,
   List,
@@ -18,15 +19,29 @@ import {
   Typography,
 } from '@mui/material'
 import { type FocusEvent, useState } from 'react'
+import { boards } from '../../worker/map/boards.ts'
 import { answer, api } from '../api.ts'
 import { Failed } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
 import { useLinks } from '../queries.ts'
 import { AskName, Confirm } from './dialogs.tsx'
-import { assigning, drafting, type Game, type GamePlayer, hasFinished } from './model.ts'
+import { gameMap } from './gameMap.ts'
+import { assigning, drafting, type Game, type GamePlayer, hasFinished, hasPlacementChoice } from './model.ts'
+import { PlayerName } from './PlayerName.tsx'
 import type { Change } from './useChange.ts'
 
 const p = copy.game.players
+
+function mapEffects(game: Game, players: number, needsSpeaker = false): string[] {
+  const { own } = game.map
+  if (!boards.some((board) => board.seats === players)) return []
+  const willFit = !own || gameMap(game)?.seats.length === players
+  return [
+    ...(game.build ? [willFit && !needsSpeaker ? p.mapCleared : p.mapClearedOnly] : []),
+    ...(willFit ? [] : [p.mapUnfit]),
+    ...(own ? [] : [p.layoutChanges(players)]),
+  ]
+}
 
 function removalEffects(game: Game, player: GamePlayer): string[] {
   const r = p.removal
@@ -43,9 +58,10 @@ function removalEffects(game: Game, player: GamePlayer): string[] {
     ...(player.seat !== null ? [r.seats] : []),
     ...(player.ban?.factionId ? [r.ban] : []),
     ...(lastToFinish ? [r.last] : []),
-    ...(readyAtOnce ? [r.lastAssigned] : []),
+    ...(readyAtOnce ? [r.lastAssigned(game.systemMode === 'players')] : []),
     ...(player.result?.factionId ? [r.faction] : []),
     ...(game.speakerPlayerId === player.id && speaker ? [speaker] : []),
+    ...mapEffects(game, game.players.length - 1, game.speakerPlayerId === player.id && game.speakerMode === 'organiser'),
   ]
 }
 
@@ -77,7 +93,7 @@ function Seats({ game, change }: { game: Game; change: Change }) {
         {order.map((id, index) => (
           <ListItem key={id} disableGutters divider sx={{ gap: 1 }}>
             <Typography sx={{ width: 24, color: 'text.secondary' }}>{index + 1}</Typography>
-            <Typography sx={{ flexGrow: 1 }}>{name(id)}</Typography>
+            <Typography sx={{ flexGrow: 1 }}><PlayerName game={game} playerId={id} /></Typography>
             <IconButton size="small" aria-label={p.earlier(name(id))} disabled={index === 0} onClick={() => move(index, -1)}>
               {copy.symbols.up}
             </IconButton>
@@ -121,6 +137,7 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
   }
   const handUrl = data?.links.find((link) => link.playerId === byHand)?.url
   const player = asking?.player
+  const seatsOpen = game.seatMode === 'manual' && (game.stage === 'setting_up' || (game.stage === 'ready' && game.systemMode === 'players' && !hasPlacementChoice(game)))
   const param = player ? { gameId, playerId: player.id } : null
   const close = () => setAsking(null)
   return (
@@ -146,7 +163,7 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
           {game.players.map((each) => (
             <ListItem key={each.id} aria-label={each.name} disableGutters divider sx={{ gap: 1, flexWrap: 'wrap' }}>
               <Typography sx={{ flexGrow: 1, fontWeight: 600 }}>
-                {each.name}
+                <PlayerName game={game} playerId={each.id} />
                 {game.me?.playerId === each.id && (
                   <Chip label={p.you} size="small" color="primary" variant="outlined" sx={{ ml: 1 }} />
                 )}
@@ -186,11 +203,11 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
             {p.add}
           </Button>
         </Stack>
-        {game.seatMode === 'manual' && game.stage === 'setting_up' && (
+        {seatsOpen && (
           <Seats key={game.players.map((each) => each.id).join()} game={game} change={change} />
         )}
         {game.speakerMode === 'organiser' && (
-          <FormControl size="small" fullWidth sx={{ mt: 3 }}>
+          <FormControl size="small" fullWidth sx={{ mt: 3 }} disabled={hasPlacementChoice(game)}>
             <InputLabel id="choose-speaker" shrink>
               {p.speaker}
             </InputLabel>
@@ -213,6 +230,7 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
                 </MenuItem>
               ))}
             </Select>
+            {hasPlacementChoice(game) && <FormHelperText>{p.speakerFixed}</FormHelperText>}
           </FormControl>
         )}
       </CardContent>
@@ -225,7 +243,7 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
       {asking?.kind === 'add' && (
         <AskName
           title={p.add}
-          body={joiningEffect(game)}
+          body={[...joiningEffect(game), ...mapEffects(game, game.players.length + 1)]}
           label={p.name}
           fallback={copy.form.player(game.players.length + 1)}
           confirm={p.addConfirm}

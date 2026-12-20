@@ -2,6 +2,8 @@ import { Alert, Box, Button, Card, CardContent, Paper, Typography } from '@mui/m
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router'
 import type { GameView } from '../../worker/draft/view.ts'
+import { boardBySlug } from '../../worker/map/boards.ts'
+import { startingLink } from '../../worker/map/link.ts'
 import { Layout } from '../components/Layout.tsx'
 import { SignInButtons } from '../components/SignInButtons.tsx'
 import { copy } from '../copy.ts'
@@ -35,6 +37,12 @@ const example: GameView = {
   seatMode: 'random',
   colourMode: 'faction',
   speakerMode: 'draft',
+  systemMode: 'table',
+  mapVisibility: 'start',
+  handMode: 'kept',
+  map: { link: startingLink(boardBySlug.get('6-standard')!), layoutSlug: null, own: false, hidden: false, fits: true },
+  build: null,
+  waitingFor: null,
   speakerPlayerId: 'example-3',
   stage: 'ready',
   minimumRanking: 4,

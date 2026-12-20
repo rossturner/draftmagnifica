@@ -75,6 +75,11 @@ export function writeSaved({ locked, options, ...shared }: Saved): string {
   ].join('&')
 }
 
+export function startingLink(board: Board): string {
+  const start = starting(board)
+  return writeSaved({ ...start, locked: [], options: usualOptions(start.map) })
+}
+
 export function readSaved(search: string): Saved | null {
   const shared = readLink(search)
   if (!shared) return null
