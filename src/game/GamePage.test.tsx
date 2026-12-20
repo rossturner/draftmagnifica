@@ -274,13 +274,15 @@ describe('players and links', () => {
     await waitFor(() => expect(did(calls, 'POST', '/api/games/g1/players')[0]?.body).toEqual({ name: 'Olivia' }))
   })
 
-  it('restarts the draft after confirming, once it has started', async () => {
+  it('restarts the draft only after the organiser types the confirmation', async () => {
     const banning = { ...asOrganiser, stage: 'banning' as const }
     const { user, calls } = renderAt('/game/g1', organising(banning, { 'POST /api/games/g1/restart': asOrganiser }))
     await user.click(await screen.findByRole('button', { name: 'Restart the draft' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Restart the draft?' }))
-    expect(dialog.getByText('Every ban, ranking, choice and assigned faction is cleared, and the game goes back to before the draft started.')).toBeTruthy()
-    await user.click(dialog.getByRole('button', { name: 'Restart the draft' }))
+    const confirm = dialog.getByRole('button', { name: 'Restart the draft' }) as HTMLButtonElement
+    expect(confirm.disabled).toBe(true)
+    await enter(user, dialog.getByRole('textbox'), 'restart the draft')
+    await user.click(confirm)
     await waitFor(() => expect(did(calls, 'POST', '/api/games/g1/restart')).toHaveLength(1))
     expect(await screen.findByRole('button', { name: 'Start the draft' })).toBeTruthy()
   })

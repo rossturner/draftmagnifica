@@ -72,6 +72,7 @@ export function Manage({ game, change }: { game: Game; change: Change }) {
           title={s.restartTitle}
           body={[s.restartBody]}
           confirm={s.restart}
+          phrase={s.restartPhrase}
           danger
           onClose={() => setAsking(null)}
           onConfirm={() => change.mutate(() => answer(api.games[':gameId'].restart.$post({ param })))}

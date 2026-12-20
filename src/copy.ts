@@ -446,6 +446,7 @@ export const copy = {
       startBody: 'After this, the settings cannot be changed. Players can still be added, removed or replaced.',
       restart: 'Restart the draft',
       restartTitle: 'Restart the draft?',
+      restartPhrase: 'restart the draft',
       restartBody: 'Every ban, ranking, choice and assigned faction is cleared, and the game goes back to before the draft started.',
       delete: 'Delete this game',
       deleteTitle: 'Delete this game?',
