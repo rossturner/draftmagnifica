@@ -174,17 +174,6 @@ it('shows the nearest home on spaces and stops when borders are turned off', asy
   expect(screen.queryByRole('button', { name: /Nearest to/ })).toBeNull()
 })
 
-it('draws dashed lines along hyperlanes only while the switch is on', async () => {
-  const { user } = renderAt('/boards/4-hyperlanes')
-  await screen.findByRole('group', { name: 'Map' })
-  const dashes = () => document.querySelectorAll('path[stroke-dasharray="12 9"]').length
-  expect(dashes()).toBe(0)
-  await user.click(screen.getByRole('switch', { name: 'Show what hyperlanes join' }))
-  expect(dashes()).toBeGreaterThan(0)
-  await user.click(screen.getByRole('switch', { name: 'Show what hyperlanes join' }))
-  expect(dashes()).toBe(0)
-})
-
 it('does not zoom when the wheel does not turn', async () => {
   renderAt('/boards/6-standard')
   await screen.findByRole('group', { name: 'Map' })

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { explorerBoards, ringBoards, templateBoards } from './board-sources.ts'
 import { boardBySlug, boards } from '../../worker/map/boards.ts'
-import { laneRoutes, movesFrom, nearestSeats, neighbours, seatFacts } from '../../worker/map/moves.ts'
+import { movesFrom, nearestSeats, neighbours, seatFacts } from '../../worker/map/moves.ts'
 import { fitPrintedLanes, ringOrder, sameLanes, type Space, spaceKey, turned } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
 import { readMap, writeMap } from '../../worker/map/strings.ts'
@@ -124,7 +124,6 @@ it('counts a hyperlane as joining the spaces at its ends and not as a space', ()
   expect(near.get('0,0')).toEqual(expect.arrayContaining(['0,-2', '1,-1']))
   expect(movesFrom(near, '0,-2').get('1,-1')).toBe(2)
   expect(near.has('0,-1')).toBe(false)
-  expect(laneRoutes(spaces)).toEqual([{ from: '0,-2', to: '0,0', through: ['0,-1'] }])
 })
 
 it('follows hyperlanes that run into each other', () => {

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { boardBySlug } from '../../worker/map/boards.ts'
-import { laneRoutes } from '../../worker/map/moves.ts'
-import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
+import type { GameMap } from '../../worker/map/spaces.ts'
 import { type Tile, tileById } from '../../worker/map/tiles.ts'
 import { layout } from './layout.ts'
 import { tileSVG } from './overlay.ts'
-import { asides, borderPaths, lanePaths, middle, type Point, seatColours, seatEdge, wormColours, wormLines } from './scene.ts'
+import { asides, borderPaths, middle, type Point, seatColours, seatEdge, wormColours, wormLines } from './scene.ts'
 import { playerColours } from '../theme.ts'
 
 const boardMap = (slug: string): GameMap => ({ spaces: boardBySlug.get(slug)!.spaces, tiles: {}, homes: {} })
@@ -99,25 +98,5 @@ describe('asides', () => {
     expect(found.map((a) => a.tile)).toEqual(['82', '51', '118'])
     expect(found.every(clear)).toBe(true)
     expect(new Set(found.map((a) => a.key)).size).toBe(3)
-  })
-})
-
-describe('lanePaths', () => {
-  it('draws one path for each route, starting and ending on a lane', () => {
-    const map = boardMap('4-hyperlanes')
-    const routes = laneRoutes(map.spaces)
-    const paths = lanePaths(map)
-    expect(routes.length).toBeGreaterThan(0)
-    expect(paths.length).toBe(routes.length)
-    const at = new Map(map.spaces.map((s) => [spaceKey(s), middle(s)]))
-    paths.forEach((d, i) => {
-      expect(d.startsWith(`M${at.get(routes[i]!.from)}`)).toBe(true)
-      expect(d.endsWith(`L${at.get(routes[i]!.to)}`)).toBe(true)
-      expect((d.match(/Q/g) ?? []).length).toBe(routes[i]!.through.length)
-    })
-  })
-
-  it('draws nothing on a board without hyperlanes', () => {
-    expect(lanePaths(boardMap('6-standard'))).toEqual([])
   })
 })

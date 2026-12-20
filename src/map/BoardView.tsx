@@ -4,7 +4,7 @@ import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import type { Expansion } from '../../worker/map/tiles.ts'
 import { copy } from '../copy.ts'
 import { systemLabel } from './labels.ts'
-import { asides, type Border, borderPaths, borders, type Colouring, extent, hexPoints, lanePaths, middle, type Point, seatColours, seatEdge, tileFinder, wormColours, wormLines } from './scene.ts'
+import { asides, type Border, borderPaths, borders, type Colouring, extent, hexPoints, middle, type Point, seatColours, seatEdge, tileFinder, wormColours, wormLines } from './scene.ts'
 import { SystemTile } from './SystemTile.tsx'
 import { useBoardView } from './useBoardView.ts'
 
@@ -26,14 +26,13 @@ export type BoardViewProps = {
   selected?: string | null
   outlined?: { keys: readonly string[]; colour: string } | null
   locked?: readonly string[]
-  links?: boolean
   onSelect?: (key: string | null) => void
   onDrop?: (from: string, to: string) => void
   reveal?: object | null
   height?: object | number | string
 }
 
-export function BoardView({ map, expansions, bare = false, colouring = 'none', selected = null, outlined = null, locked = [], links = false, onSelect, onDrop, reveal = null, height = '100%' }: BoardViewProps) {
+export function BoardView({ map, expansions, bare = false, colouring = 'none', selected = null, outlined = null, locked = [], onSelect, onDrop, reveal = null, height = '100%' }: BoardViewProps) {
   const places = useMemo(() => {
     const find = tileFinder(map, expansions)
     const onBoard = map.spaces.map((space) => ({ key: spaceKey(space), at: middle(space), space, tile: bare && space.kind === 'system' ? undefined : find(spaceKey(space)) }))
@@ -81,7 +80,6 @@ export function BoardView({ map, expansions, bare = false, colouring = 'none', s
   }
 
   const marks = useMemo(() => borders(map, colouring, selected), [map, colouring, selected])
-  const joined = useMemo(() => (links ? lanePaths(map) : []), [links, map])
   const worms = bare ? [] : wormLines(places, selected)
   const at = new Map(places.map((p) => [p.key, p.at]))
   const far = view.k < READABLE
@@ -149,7 +147,6 @@ export function BoardView({ map, expansions, bare = false, colouring = 'none', s
                 <text key={mark.key} x={nx} y={ny} textAnchor={anchor} fontSize={size} fontWeight={700} fill="#fff" stroke="#000" strokeWidth={size * 0.2} paintOrder="stroke">{text}</text>
               )
             })}
-            {joined.map((d) => <path key={d} d={d} fill="none" stroke="#fff" strokeWidth={5} strokeDasharray="12 9" opacity={0.75} />)}
             {outlined?.keys.map((key) => at.has(key) && (
               <g key={key} transform={`translate(${at.get(key)}) scale(.96)`} fill="none">
                 <polygon points={hexPoints} stroke={seatEdge(outlined.colour)} strokeWidth={14} />

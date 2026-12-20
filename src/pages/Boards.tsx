@@ -1,4 +1,4 @@
-import { Box, Button, Card, CardActionArea, CardContent, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
+import { Box, Button, Card, CardActionArea, CardContent, Stack, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router'
 import { type Board, boardBySlug, boards } from '../../worker/map/boards.ts'
@@ -64,7 +64,6 @@ export function BoardPage() {
 function OneBoard({ board }: { board: Board }) {
   const [colouring, setColouring] = useState<Colouring>('home')
   const [selected, setSelected] = useState<string | null>(null)
-  const [links, setLinks] = useState(false)
   const needs = needed(board)
   const map = useMemo(() => ({ spaces: board.spaces, tiles: {}, homes: {} }), [board])
   const expansions = useMemo(() => expansionsOf(map), [map])
@@ -76,9 +75,8 @@ function OneBoard({ board }: { board: Board }) {
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2, my: 2, alignItems: 'center' }}>
         <Button variant="contained" component={RouterLink} to={`/map?board=${board.slug}`}>{words.makeMap}</Button>
         <ColouringSelect value={colouring} onChange={setColouring} />
-        {board.spaces.some((s) => s.kind === 'lane') && <FormControlLabel label={words.links} control={<Switch checked={links} onChange={(_, on) => setLinks(on)} />} />}
       </Stack>
-      <BoardView bare map={map} expansions={expansions} colouring={colouring} selected={selected} links={links} onSelect={setSelected} height={{ xs: '60vh', md: '70vh' }} />
+      <BoardView bare map={map} expansions={expansions} colouring={colouring} selected={selected} onSelect={setSelected} height={{ xs: '60vh', md: '70vh' }} />
       <Box sx={{ mt: 3 }}><BoardTable spaces={board.spaces} /></Box>
     </Layout>
   )

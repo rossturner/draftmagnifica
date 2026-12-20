@@ -87,26 +87,3 @@ export function seatFacts(spaces: readonly Space[]): SeatFacts[] {
     }
   })
 }
-
-export type Route = { from: string; to: string; through: string[] }
-
-export function laneRoutes(spaces: readonly Space[]): Route[] {
-  const at = new Map(spaces.map((s) => [spaceKey(s), s]))
-  const routes = new Map<string, Route>()
-  const trace = (from: string, q: number, r: number, entered: number, through: string[]) => {
-    const space = at.get(spaceKey({ q, r }))
-    if (!space) return
-    const key = spaceKey(space)
-    if (space.kind !== 'lane') {
-      const ends = [from, key].sort()
-      if (through.length && from !== key) routes.set([...ends, ...[...through].sort()].join('|'), { from: ends[0]!, to: ends[1]!, through: from === ends[0] ? through : [...through].reverse() })
-      return
-    }
-    if (through.filter((k) => k === key).length > 1) return
-    for (const leave of leaving(space.tile, space.turn, entered)) trace(from, q + EDGES[leave]!.q, r + EDGES[leave]!.r, (leave + 3) % 6, [...through, key])
-  }
-  for (const space of spaces) {
-    if (space.kind !== 'lane') EDGES.forEach((edge, i) => trace(spaceKey(space), space.q + edge.q, space.r + edge.r, (i + 3) % 6, []))
-  }
-  return [...routes.values()]
-}

@@ -517,7 +517,6 @@ export const copy = {
     needs: (names: string[]) => `Hyperlanes from ${joined(names)}`,
     makeMap: 'Make a map on this board',
     all: 'All boards',
-    links: 'Show what hyperlanes join',
     table: 'Seats compared',
     tableHelp: 'Distances are moves, counting hyperlanes. A system nearest to two or more homes is shared equally between them.',
     facts: {

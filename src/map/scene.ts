@@ -1,6 +1,6 @@
 import { type At, type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import { type Expansion, offBoardFor, type Tile, tileById } from '../../worker/map/tiles.ts'
-import { laneRoutes, movesFrom, nearestSeats, neighbours } from '../../worker/map/moves.ts'
+import { movesFrom, nearestSeats, neighbours } from '../../worker/map/moves.ts'
 import { playerColours } from '../theme.ts'
 import { layout } from './layout.ts'
 import { WORM } from './overlay.ts'
@@ -105,14 +105,5 @@ export function wormLines(places: readonly { key: string; at: Point; tile: Tile 
     return from.tile!.worm.filter((worm) => tile.worm.includes(worm)).map((worm) => ({
       from: symbol({ at: from.at, tile: from.tile! }, worm), to: symbol({ at: place.at, tile }, worm), worm, partner: place.key,
     }))
-  })
-}
-
-export function lanePaths(map: GameMap): string[] {
-  const at = new Map(map.spaces.map((s) => [spaceKey(s), middle(s)]))
-  return laneRoutes(map.spaces).map(({ from, to, through }) => {
-    const points = [from, ...through, to].map((key) => at.get(key)!)
-    const halfway = (a: Point, b: Point) => `${(a[0] + b[0]) / 2},${(a[1] + b[1]) / 2}`
-    return `M${points[0]}L${halfway(points[0]!, points[1]!)}` + points.slice(1, -1).map((p, i) => `Q${p} ${halfway(p, points[i + 2]!)}`).join('') + `L${points.at(-1)}`
   })
 }
