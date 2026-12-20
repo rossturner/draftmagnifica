@@ -1,0 +1,140 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { Chance } from '../../worker/draft/model.ts'
+import { deal, type DealOptions, usualRedShare } from '../../worker/map/deal.ts'
+import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
+import { tileById } from '../../worker/map/tiles.ts'
+import { ingredients } from '../../worker/map/value.ts'
+import { chosenExpansions, optional, type Shared, writeLink } from './link.ts'
+
+export type Options = Pick<DealOptions, 'pairs' | 'redShare' | 'maxLegendary'>
+export type Working = Shared & { locked: string[]; options: Options }
+export type Session = { now: Working; past: Working[] }
+
+const KEY = 'map-in-progress'
+const UNDO = 20
+const chance: Chance = {
+  int: (below) => Math.floor(Math.random() * below),
+  id: () => crypto.randomUUID(),
+}
+
+export const working = (shared: Shared): Working => ({
+  ...shared,
+  expansions: chosenExpansions(shared.expansions),
+  locked: [],
+  options: { pairs: true, redShare: usualRedShare(shared.map.spaces.filter((s) => s.kind === 'home').length), maxLegendary: null },
+})
+
+type Loose = Record<string, unknown>
+const isRecord = (value: unknown): value is Loose => typeof value === 'object' && value !== null && !Array.isArray(value)
+const everyOf = (value: unknown, test: (item: unknown) => boolean) => Array.isArray(value) && value.every(test)
+const isTile = (id: unknown) => typeof id === 'string' && tileById.has(id)
+const isTileMap = (value: unknown) => isRecord(value) && Object.values(value).every(isTile)
+const isSpace = (value: unknown) =>
+  isRecord(value) && typeof value.q === 'number' && typeof value.r === 'number' && (
+    value.kind === 'rex' || value.kind === 'system' ||
+    (value.kind === 'home' && typeof value.seat === 'number') ||
+    (value.kind === 'lane' && isTile(value.tile) && typeof value.turn === 'number'))
+
+function isWorking(value: unknown): value is Working {
+  if (!isRecord(value) || !isRecord(value.map) || !isRecord(value.options)) return false
+  const { map, options } = value
+  return (
+    Array.isArray(map.spaces) && map.spaces.length > 0 && map.spaces.every(isSpace) && isTileMap(map.tiles) && isTileMap(map.homes) &&
+    everyOf(value.expansions, (e) => optional.some((o) => o === e)) &&
+    everyOf(value.off, (i) => ingredients.some((o) => o === i)) &&
+    everyOf(value.locked, (key) => typeof key === 'string') &&
+    typeof options.pairs === 'boolean' && typeof options.redShare === 'number' && (options.maxLegendary === null || typeof options.maxLegendary === 'number')
+  )
+}
+
+export function remembered(): Session | null {
+  try {
+    const session: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+    if (!isRecord(session) || !isWorking(session.now) || !everyOf(session.past, isWorking)) return null
+    return writeLink(session.now) ? (session as Session) : null
+  } catch {
+    return null
+  }
+}
+
+function remember({ now, past }: Session) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ now, past }))
+  } catch {
+    return
+  }
+}
+
+export function beforeNew(kept: Session | null, now: Working): Session {
+  const behind = kept?.past ?? []
+  const worth = kept && (Object.keys(kept.now.map.tiles).length > 0 || Object.keys(kept.now.map.homes).length > 0) && writeLink(kept.now) !== writeLink(now)
+  return { now, past: (worth ? [...behind, kept.now] : behind).slice(-UNDO) }
+}
+
+const isSystem = (map: GameMap, key: string) => map.spaces.some((s) => spaceKey(s) === key && s.kind === 'system')
+
+export function useMapEditor(start: () => Session, editing: boolean) {
+  const [session, setSession] = useState(() => ({ ...start(), rev: 0 }))
+  useEffect(() => {
+    if (editing) remember(session)
+  }, [session, editing])
+  const change = useCallback((update: (now: Working) => Working) => {
+    setSession((session) => {
+      const next = update(session.now)
+      return next === session.now ? session : { now: next, past: [...session.past, session.now].slice(-UNDO), rev: session.rev + 1 }
+    })
+  }, [])
+  const amend = useCallback((update: (now: Working) => Working) => {
+    setSession((session) => ({ ...session, now: update(session.now), rev: session.rev + 1 }))
+  }, [])
+  const setMap = (update: (map: GameMap, now: Working) => GameMap) => change((now) => ({ ...now, map: update(now.map, now) }))
+  return {
+    now: session.now,
+    rev: session.rev,
+    begin: () => {
+      const kept = remembered()
+      setSession((session) => ({ ...(kept && writeLink(kept.now) === writeLink(session.now) ? kept : beforeNew(kept, session.now)), rev: session.rev + 1 }))
+    },
+    canUndo: session.past.length > 0,
+    change,
+    amend,
+    undo: () => setSession((session) => (session.past.length ? { now: session.past.at(-1)!, past: session.past.slice(0, -1), rev: session.rev + 1 } : session)),
+    place: (key: string, tile: string) => setMap((map) => ({ ...map, tiles: { ...map.tiles, [key]: tile } })),
+    remove: (key: string) => change((now) => ({ ...now, locked: now.locked.filter((k) => k !== key), map: { ...now.map, tiles: without(now.map.tiles, key) } })),
+    swap: (a: string, b: string) => change((now) => {
+      const { map } = now
+      if (a === b || !isSystem(map, a) || !isSystem(map, b)) return now
+      const tiles = without(without(map.tiles, a), b)
+      if (map.tiles[b]) tiles[a] = map.tiles[b]
+      if (map.tiles[a]) tiles[b] = map.tiles[a]
+      const moved = (key: string) => (key === a ? b : key === b ? a : key)
+      return { ...now, locked: now.locked.map(moved), map: { ...map, tiles } }
+    }),
+    lock: (key: string) => change((now) => (now.map.tiles[key] ? { ...now, locked: now.locked.includes(key) ? now.locked.filter((k) => k !== key) : [...now.locked, key] } : now)),
+    clear: () => change((now) => {
+      const kept = Object.fromEntries(Object.entries(now.map.tiles).filter(([key]) => now.locked.includes(key)))
+      return sameTiles(kept, now.map.tiles) ? now : { ...now, map: { ...now.map, tiles: kept } }
+    }),
+    seatFaction: (seat: number, tile: string | null) => change((now) => {
+      const homes = { ...now.map.homes }
+      if (tile && Object.entries(homes).some(([other, id]) => id === tile && Number(other) !== seat)) return now
+      if (tile) homes[seat] = tile
+      else delete homes[seat]
+      return { ...now, map: { ...now.map, homes } }
+    }),
+    deal: (keep: 'placed' | 'locked') => {
+      const { map, locked, expansions, options } = session.now
+      const dealt = deal(map, new Set(keep === 'placed' ? Object.keys(map.tiles) : locked), { ...options, expansions }, chance)
+      change((now) => (sameTiles(dealt.map.tiles, now.map.tiles) ? now : { ...now, map: dealt.map }))
+      return dealt.short
+    },
+  }
+}
+
+const sameTiles = (a: Record<string, string>, b: Record<string, string>) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, id]) => b[key] === id)
+
+function without(tiles: Record<string, string>, key: string) {
+  const rest = { ...tiles }
+  delete rest[key]
+  return rest
+}

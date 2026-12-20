@@ -39,7 +39,7 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] Title.
 - [x] Date: no date yet, a month, or an exact day, chosen from a calendar.
 - [x] Note for players, shown at the top of the game page with no author's name. The form tells the organiser it usually says where the game is and when it starts.
-- [x] Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars, Uncharted Space. The first three decide which factions are available and how many players the game can have. Uncharted Space is fan-made, adds 24 system tiles (4253 to 4276) for maps and can be chosen on its own. It is stored and shown only until maps are built.
+- [x] Expansions: Prophecy of Kings, Thunder's Edge, Discordant Stars, Uncharted Space. The first three decide which factions are available and how many players the game can have. Uncharted Space is fan-made, adds 24 system tiles (4253 to 4276) for maps and can be chosen on its own. Maps can be made from its tiles.
 - [x] Players: 3 to 6 with any expansions, 7 or 8 with Prophecy of Kings, 9 with Prophecy of Kings and Thunder's Edge under house rules. Player numbers on the form are not the order around the table.
 - [x] How factions are decided, and how seats, the speaker and colours are decided. Each is described below.
 - [ ] How the map is made. Described below.
@@ -101,23 +101,23 @@ One of:
 - [ ] Built by the organiser.
 - [ ] Imported: the organiser enters the map string of a map made elsewhere.
 
-- [ ] Any map can be copied out as a map string.
+- [x] Any map can be copied out as a map string.
 
 Boards and maps are separate. A board decides which spaces exist: Mecatol Rex, system spaces, homes and hyperlanes. A map is a board with system tiles on it. They are built in this order:
-- [ ] Boards page and Map page that need no sign-in and no game: a library of boards for 3 to 9 players, and a map that can be viewed, edited, randomised, balanced, imported, exported and shared by its link. They work on phones and computers.
-- [ ] A map shows what each seat has near it and a value for each seat as a guide. A system counts for the home it is nearest in moves, shared equally when tied.
-- [ ] Selecting a wormhole draws an animated line to each matching one.
+- [x] Boards page and Map page that need no sign-in and no game: a library of boards for 3 to 9 players, and a map that can be viewed, edited, randomised, balanced, imported, exported and shared by its link. They work on phones and computers.
+- [x] A map shows what each seat has near it and a value for each seat as a guide. A system counts for the home it is nearest in moves, shared equally when tied.
+- [x] Selecting a wormhole draws an animated line to each matching one.
 - [ ] People can design their own boards and export them.
 - [ ] Signed-in organisers can save named boards and maps. Anyone with the link can view one and make their own copy.
 - [ ] A game can use no map, a board only with the tiles settled later, or a board with its tiles. The organiser decides whether players see it before or after they choose factions.
 
 System tiles:
 - [x] The site has its own artwork for every system tile of the base game, Prophecy of Kings, Thunder's Edge, Discordant Stars and Uncharted Space, including both sides of the hyperlane tiles.
-- [ ] A game with Thunder's Edge uses tile 112 for Mecatol Rex, which is the same planet marked as legendary, in place of tile 18.
-- [ ] A hyperlane tile is placed with a side and a rotation in steps of 60 degrees. Using one side makes the other unavailable, and a tile is never mirrored. No other tile has an orientation.
-- [ ] Uncharted Space adds tiles 4253 to 4276 to the tiles a map can be made from.
-- [ ] A legendary planet shows the name and full text of its ability, so players can judge what the planet is worth to them.
-- [ ] Importing a map from another tool translates that tool's numbers for the Discordant Stars home systems, which differ between TI4 Lab, the Milty draft generator and the Tabletop Playground mod.
+- [x] A game with Thunder's Edge uses tile 112 for Mecatol Rex, which is the same planet marked as legendary, in place of tile 18.
+- [x] A hyperlane tile is placed with a side and a rotation in steps of 60 degrees. Using one side makes the other unavailable, and a tile is never mirrored. No other tile has an orientation.
+- [x] Uncharted Space adds tiles 4253 to 4276 to the tiles a map can be made from.
+- [x] A legendary planet shows the name and full text of its ability, so players can judge what the planet is worth to them.
+- [x] Importing a map from another tool translates that tool's numbers for the Discordant Stars home systems, which differ between TI4 Lab, the Milty draft generator and the Tabletop Playground mod.
 
 ### Whole-game drafts
 

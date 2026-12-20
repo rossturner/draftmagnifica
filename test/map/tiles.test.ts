@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { loadCatalogue } from '../../worker/db/catalogue.ts'
-import { drawable, tileById, tiles } from '../../worker/map/tiles.ts'
+import { drawable, homeOf, tileById, tiles } from '../../worker/map/tiles.ts'
 import { db } from '../support.ts'
 
 it('gives every tile its own number', () => {
@@ -29,4 +29,8 @@ it('draws only blue and red tiles at random, leaving out the ones with a fixed p
   expect(['base', 'pok', 'te', 'ds', 'us'].map(drawn)).toEqual([32, 22, 20, 0, 24])
   const never = ['18', '112', '81', '82', '51', '118', '17', '94', '1', '83A']
   expect(never.filter((id) => drawable(tileById.get(id)!))).toEqual([])
+})
+
+it('pairs the off-board systems with the homes they belong to', () => {
+  expect([homeOf('51'), homeOf('118'), homeOf('17'), homeOf('1')]).toEqual(['17', '94', '17', '1'])
 })

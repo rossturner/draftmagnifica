@@ -59,7 +59,7 @@ const remember = (navigate: (to: string) => void) => {
 export function renderAt(path: string, routes: Served = {}) {
   const calls = serve({ ...always, ...routes })
   const client = new QueryClient({ defaultOptions: queryDefaults })
-  render(
+  const { unmount } = render(
     <Providers client={client}>
       <MemoryRouter initialEntries={[path]} useTransitions={false}>
         <App />
@@ -68,5 +68,5 @@ export function renderAt(path: string, routes: Served = {}) {
       </MemoryRouter>
     </Providers>,
   )
-  return { calls, user: userEvent.setup(), client, navigate: (to: string) => act(() => navigateTo(to)) }
+  return { calls, user: userEvent.setup(), client, unmount, navigate: (to: string) => act(() => navigateTo(to)), go: (delta: number) => act(() => navigateTo(delta as never)) }
 }

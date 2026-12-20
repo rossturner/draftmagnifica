@@ -4,7 +4,7 @@ import { factionIcon } from '../factions/links.ts'
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v))
 const TRAIT: Record<string, string> = { cultural: '#4aa3ff', hazardous: '#e5484d', industrial: '#46c37b' }
-const WORM: Record<string, string[]> = { alpha: ['#f39a1f', 'α'], beta: ['#3fc060', 'β'], gamma: ['#e85a9b', 'γ'], delta: ['#4aa3ff', 'δ'], epsilon: ['#e5484d', 'ε'] }
+export const WORM: Record<string, string[]> = { alpha: ['#f39a1f', 'α'], beta: ['#3fc060', 'β'], gamma: ['#e85a9b', 'γ'], delta: ['#4aa3ff', 'δ'], epsilon: ['#e5484d', 'ε'] }
 const poly = (x: number, y: number, r: number, n: number, rot = -90) => Array.from({ length: n }, (_, i) => { const a = ((rot + (360 / n) * i) * Math.PI) / 180; return `${(x + r * Math.cos(a)).toFixed(1)},${(y + r * Math.sin(a)).toFixed(1)}` }).join(' ')
 const inside = (y: number, pad: number) => Math.max(Math.abs(y - CY), 0) / 1.732 + pad
 const fitX = (x: number, y0: number, y1: number, half: number) => { const lim = Math.max(inside(y0, 9), inside(y1, 9)) + half; return lim > 100 ? 100 : clamp(x, lim, 200 - lim) }

@@ -46,9 +46,10 @@ describe('the homepage', () => {
       expect(screen.getByRole('heading', { name: heading })).toBeTruthy()
     }
     expect(screen.getByText('Factions')).toBeTruthy()
-    expect(screen.queryByText(/Milty|map|On game day|After the game|shared screen/i)).toBeNull()
+    expect(screen.queryByText(/Milty|On game day|After the game|shared screen/i)).toBeNull()
     expect(await screen.findByRole('list', { name: 'Seats' })).toBeTruthy()
     expect(screen.getByText(/or be decided at the table\./)).toBeTruthy()
+    expect(screen.getByText('Boards for 3 to 9 players and a map builder, which anyone can use without signing in')).toBeTruthy()
     expect(screen.getByText('Every faction links to a reference for its abilities, units and technology')).toBeTruthy()
   })
 })

@@ -1,0 +1,62 @@
+import { Box, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { type Ingredient, ingredients, type Listed, type SeatReport } from '../../worker/map/value.ts'
+import { amount, copy } from '../copy.ts'
+import { seatColours } from './scene.ts'
+
+const words = copy.map.seats
+const info = copy.map.info
+
+const counts = (of: Record<string, number>, name: (key: string) => string) => Object.entries(of).map(([key, n]) => `${name(key)} ${amount(n)}`).join(', ') || words.none
+const named = (items: Listed<string>[], name: (key: string) => string) => items.map((i) => (i.shared ? words.shared(name(i.name)) : name(i.name))).join(', ') || words.none
+
+export function SeatsTable({ reports, off, chosen, onChoose }: { reports: SeatReport[]; off: readonly Ingredient[]; chosen: number | null; onChoose: (seat: number) => void }) {
+  const columns: [string, (r: SeatReport) => string][] = [
+    [words.value, (r) => amount(r.value)],
+    [words.resources, (r) => amount(r.res)],
+    [words.influence, (r) => amount(r.inf)],
+    [words.planets, (r) => amount(r.planets)],
+    [words.tech, (r) => named(r.tech, (t) => info.tech[t] ?? t)],
+    [words.legendary, (r) => named(r.legendary, (n) => n)],
+    [words.anomalies, (r) => counts(r.anomalies, (k) => info.anomaly[k]?.[0] ?? k)],
+    [words.empty, (r) => amount(r.empty)],
+    [words.wormholes, (r) => named(r.wormholes, (w) => info.wormholeKind(w))],
+    [words.traits, (r) => counts(r.traits, (t) => info.trait[t] ?? t)],
+    [words.rex, (r) => amount(r.rex)],
+  ]
+  const shown = reports.find((r) => r.seat === chosen)
+  return (
+    <Box>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.help}</Typography>
+      {off.length > 0 && <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.notCounted(ingredients.filter((i) => off.includes(i)).map((i) => copy.map.option.ingredient[i]))}</Typography>}
+      <Box sx={{ overflowX: 'auto' }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell>{words.seat}</TableCell>
+              {columns.map(([title]) => <TableCell key={title}>{title}</TableCell>)}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {reports.map((r) => (
+              <TableRow key={r.seat} selected={r.seat === chosen}>
+                <TableCell component="th" scope="row" sx={{ whiteSpace: 'nowrap' }}>
+                  <Box component="button" type="button" aria-pressed={r.seat === chosen} onClick={() => onChoose(r.seat)} sx={{ all: 'unset', cursor: 'pointer', fontWeight: 600, color: seatColours[r.seat % 9], textDecoration: 'underline', '&:focus-visible': { outline: '2px solid' } }}>
+                    {copy.map.seat(r.seat + 1)}
+                  </Box>
+                </TableCell>
+                {columns.map(([title, cell]) => <TableCell key={title}>{cell(r)}</TableCell>)}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Box>
+      {shown && (
+        <Box sx={{ mt: 2 }}>
+          <Typography sx={{ fontWeight: 600 }}>{words.breakdown(shown.seat + 1)}</Typography>
+          <Typography variant="body2">{`${words.spend}: ${amount(shown.parts.spend)}`}</Typography>
+          {ingredients.filter((i) => !off.includes(i)).map((i) => <Typography key={i} variant="body2">{`${copy.map.option.ingredient[i]}: ${amount(shown.parts[i])}`}</Typography>)}
+        </Box>
+      )}
+    </Box>
+  )
+}

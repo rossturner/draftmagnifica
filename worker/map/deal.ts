@@ -1,0 +1,145 @@
+import { type Chance, shuffle } from '../draft/model.ts'
+import { type GameMap, spaceKey } from './spaces.ts'
+import { drawable, type Expansion, type Tile, tileById, tiles as allTiles } from './tiles.ts'
+import type { Neighbours } from './moves.ts'
+import { gapOf, type Ingredient, measure, problemsIn } from './value.ts'
+
+export type DealOptions = { expansions: readonly Expansion[]; pairs: boolean; redShare: number; maxLegendary: number | null }
+
+export const usualRedShare = (seats: number) => (seats > 6 ? 1 / 3 : 2 / 5)
+
+const legendary = (tile: Tile) => tile.planets.some((p) => p.leg)
+const paired = ['alpha', 'beta']
+const sharesPaired = (tile: Tile) => tile.worm.some((worm) => paired.includes(worm))
+const sameColourFirst = (type: string) => (a: Tile, b: Tile) => Number(a.type !== type) - Number(b.type !== type)
+
+function lonely(tile: Tile, all: readonly Tile[]) {
+  return paired.some((worm) => tile.worm.includes(worm) && all.filter((t) => t.worm.includes(worm)).length < 2)
+}
+
+function lonelyCount(chosen: readonly Tile[], kept: readonly Tile[]) {
+  const all = [...chosen, ...kept]
+  return chosen.filter((tile) => lonely(tile, all)).length
+}
+
+function pairOne(chosen: Tile[], kept: readonly Tile[], pool: readonly Tile[]): boolean {
+  const before = lonelyCount(chosen, kept)
+  const spare = pool.filter((t) => !chosen.includes(t))
+  for (let i = 0; i < chosen.length; i++) {
+    const tile = chosen[i]!
+    if (!lonely(tile, [...chosen, ...kept])) continue
+    const plain = spare.filter((t) => !t.worm.length).sort(sameColourFirst(tile.type))
+    const carriers = spare.filter((t) => t.worm.some((worm) => tile.worm.includes(worm) && paired.includes(worm))).sort(sameColourFirst(tile.type))
+    const places = chosen.map((_, j) => j).filter((j) => !sharesPaired(chosen[j]!))
+    const swaps = carriers.flatMap((replacement) => [...places].sort((a, b) => sameColourFirst(replacement.type)(chosen[a]!, chosen[b]!)).map((slot): [number, Tile] => [slot, replacement]))
+    const sameColour = (trade: [number, Tile], old: Tile) => trade[1].type === old.type
+    const trades: [number, Tile][] = [
+      ...plain.filter((t) => t.type === tile.type).map((t): [number, Tile] => [i, t]),
+      ...swaps.filter((trade) => sameColour(trade, chosen[trade[0]]!)),
+      ...plain.filter((t) => t.type !== tile.type).map((t): [number, Tile] => [i, t]),
+      ...swaps.filter((trade) => !sameColour(trade, chosen[trade[0]]!)),
+    ]
+    for (const [slot, replacement] of trades) {
+      const old = chosen[slot]!
+      chosen[slot] = replacement
+      if (lonelyCount(chosen, kept) < before) return true
+      chosen[slot] = old
+    }
+  }
+  return false
+}
+
+function choose(count: number, held: readonly Tile[], options: DealOptions, chance: Chance): Tile[] {
+  let room = options.maxLegendary === null ? Infinity : Math.max(0, options.maxLegendary - held.filter(legendary).length)
+  const pool: Tile[] = []
+  for (const tile of shuffle(allTiles.filter((t) => drawable(t) && !held.includes(t) && (t.expansion === 'base' || options.expansions.includes(t.expansion))), chance)) {
+    if (legendary(tile) && room === 0) continue
+    if (legendary(tile)) room--
+    pool.push(tile)
+  }
+  const red = pool.filter((t) => t.type === 'red')
+  const blue = pool.filter((t) => t.type === 'blue')
+  const heldReds = held.filter((t) => t.type === 'red').length
+  const wanted = Math.max(0, Math.round((count + held.length) * options.redShare) - heldReds)
+  const reds = Math.min(red.length, count, Math.max(wanted, count - blue.length))
+  const chosen = [...red.slice(0, reds), ...blue.slice(0, count - reds)]
+  if (options.pairs) {
+    let moved = true
+    while (moved) moved = pairOne(chosen, held, pool)
+  }
+  return chosen
+}
+
+function arrange(base: Record<string, string>, open: readonly string[], chosen: readonly Tile[], near: Neighbours, target: number, chance: Chance) {
+  const trial = { ...base }
+  const order = shuffle(open, chance)
+  chosen.forEach((tile, i) => (trial[order[i]!] = tile.id))
+  let found = problemsIn(trial, near)
+  for (let step = 0; step < 600 && found.length > target; step++) {
+    const clash = found.find((p) => p.between.some((key) => open.includes(key)))!
+    const movable = clash.between.filter((key) => open.includes(key))
+    const a = movable[chance.int(movable.length)]!
+    const b = open[chance.int(open.length)]!
+    exchange(trial, a, b)
+    const next = problemsIn(trial, near)
+    if (next.length > found.length) exchange(trial, a, b)
+    else found = next
+  }
+  return { tiles: trial, problems: found.length }
+}
+
+export function deal(map: GameMap, kept: ReadonlySet<string>, options: DealOptions, chance: Chance): { map: GameMap; short: number } {
+  const open = map.spaces.filter((s) => s.kind === 'system' && !(kept.has(spaceKey(s)) && map.tiles[spaceKey(s)])).map(spaceKey)
+  const tiles = Object.fromEntries(Object.entries(map.tiles).filter(([key]) => !open.includes(key)))
+  const held = Object.values(tiles).map((id) => tileById.get(id)!)
+  const { near } = measure(map)
+  const target = problemsIn(tiles, near).length
+  let best: { tiles: Record<string, string>; problems: number; short: number } | null = null
+  for (let attempt = 0; attempt < 12 && (!best || best.problems > target); attempt++) {
+    const chosen = choose(open.length, held, options, chance)
+    const trial = arrange(tiles, open, chosen, near, target, chance)
+    if (!best || trial.problems < best.problems) best = { tiles: trial.tiles, problems: trial.problems, short: open.length - chosen.length }
+  }
+  return { map: { ...map, tiles: best!.tiles }, short: best!.short }
+}
+
+function exchange(tiles: Record<string, string>, a: string, b: string) {
+  const [first, second] = [tiles[a], tiles[b]]
+  if (second) tiles[a] = second
+  else delete tiles[a]
+  if (first) tiles[b] = first
+  else delete tiles[b]
+}
+
+const spread = (values: readonly number[]) => {
+  const mean = values.reduce((sum, v) => sum + v, 0) / values.length
+  return values.reduce((sum, v) => sum + (v - mean) ** 2, 0)
+}
+
+export function bestSwap(map: GameMap, locked: ReadonlySet<string>, off: ReadonlySet<Ingredient>): GameMap | null {
+  const { near, values } = measure(map)
+  const tiles = { ...map.tiles }
+  const keys = map.spaces.filter((s) => s.kind === 'system').map(spaceKey).filter((key) => tiles[key] && !locked.has(key))
+  const score = () => {
+    const now = values(tiles, off)
+    return { gap: gapOf(now), spread: spread(now) }
+  }
+  const problems = problemsIn(tiles, near).length
+  let best = score()
+  let swap: [string, string] | null = null
+  for (let i = 0; i < keys.length; i++) {
+    for (let j = i + 1; j < keys.length; j++) {
+      exchange(tiles, keys[i]!, keys[j]!)
+      const then = score()
+      const closer = then.gap < best.gap - 1e-9 || (then.gap < best.gap + 1e-9 && then.spread < best.spread - 1e-9)
+      if (closer && problemsIn(tiles, near).length <= problems) {
+        best = then
+        swap = [keys[i]!, keys[j]!]
+      }
+      exchange(tiles, keys[i]!, keys[j]!)
+    }
+  }
+  if (!swap) return null
+  exchange(tiles, ...swap)
+  return { ...map, tiles }
+}

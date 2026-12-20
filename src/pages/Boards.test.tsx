@@ -1,0 +1,207 @@
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { boards } from '../../worker/map/boards.ts'
+import { copy } from '../copy.ts'
+import { catalogue } from '../test/fixtures.ts'
+import { refuse, renderAt } from '../test/render.tsx'
+
+beforeEach(() => localStorage.clear())
+afterEach(() => vi.unstubAllGlobals())
+
+const watchSize = () => {
+  const watchers: { fire: () => void; live: boolean }[] = []
+  vi.stubGlobal('ResizeObserver', class {
+    watcher: { fire: () => void; live: boolean }
+    constructor(callback: ResizeObserverCallback) {
+      this.watcher = { fire: () => callback([], this as unknown as ResizeObserver), live: true }
+      watchers.push(this.watcher)
+    }
+    observe() {
+      queueMicrotask(() => this.watcher.live && this.watcher.fire())
+    }
+    unobserve() {}
+    disconnect() {
+      this.watcher.live = false
+    }
+  })
+  return () => act(async () => watchers.filter((w) => w.live).forEach((w) => w.fire()))
+}
+const settle = () => act(async () => {})
+const transform = () => screen.getByRole('group', { name: 'Map' }).querySelector('g')!.style.transform
+const frame = () => screen.getByRole('group', { name: 'Map' }).parentElement!
+
+it('lists the boards by player count with what each needs', async () => {
+  renderAt('/boards')
+  const nine = await screen.findByRole('region', { name: '9 players' })
+  expect(within(nine).getAllByRole('link').length).toBe(2)
+  expect(within(nine).getByText('54 systems, 6 for each player')).toBeTruthy()
+  expect((await within(nine).findAllByText('Hyperlanes from Prophecy of Kings and Thunder’s Edge')).length).toBe(2)
+})
+
+it('compares the seats of an even board', async () => {
+  renderAt('/boards/9-six-each')
+  expect(await screen.findByText('Every seat has the same numbers.')).toBeTruthy()
+  expect(screen.getByRole('row', { name: /Share of systems by nearest home 6 6 6/ })).toBeTruthy()
+})
+
+it('says how many numbers differ on an uneven board', async () => {
+  renderAt('/boards/5-standard')
+  expect(await screen.findByText(/^The highlighted rows differ between seats: moves to the neighbour on the left, .* and share of systems by nearest home\.$/)).toBeTruthy()
+})
+
+it('names the one row that differs on a board where only one does', async () => {
+  renderAt('/boards/9-seven-each')
+  expect(await screen.findByText('The highlighted row differs between seats: systems 3 moves away.')).toBeTruthy()
+})
+
+it('reads out which seat a space is nearest to', async () => {
+  renderAt('/boards/6-standard')
+  expect(await screen.findByRole('button', { name: 'Empty space for a system. Nearest to seats 1 and 2' })).toBeTruthy()
+})
+
+it('says when there is no such board', async () => {
+  renderAt('/boards/12-huge')
+  expect(await screen.findByText('Page not found')).toBeTruthy()
+})
+
+it('names every board in the library', () => {
+  for (const board of boards) expect(copy.boards.names[board.slug], board.slug).toBeTruthy()
+})
+
+it('shows what a board needs even when the catalogue cannot be loaded', async () => {
+  renderAt('/boards', { 'GET /api/catalogue': () => refuse(500, 'Down') })
+  const nine = await screen.findByRole('region', { name: '9 players' })
+  expect((await within(nine).findAllByText('Hyperlanes from Prophecy of Kings and Thunder’s Edge')).length).toBe(2)
+})
+
+it('keeps the expansion names the same as the catalogue', () => {
+  for (const { id, name } of catalogue.expansions) expect(copy.expansions[id], id).toBe(name)
+})
+
+it('draws Mecatol Rex as 112 on a board that needs Thunder’s Edge and as 18 otherwise', async () => {
+  renderAt('/boards/9-six-each')
+  expect(await screen.findByRole('button', { name: /^System 112/ })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^System 18:/ })).toBeNull()
+})
+
+it('draws Mecatol Rex as 18 on a board with no Thunder’s Edge hyperlanes', async () => {
+  renderAt('/boards/6-standard')
+  expect(await screen.findByRole('button', { name: /^System 18:/ })).toBeTruthy()
+})
+
+it('keeps the zoom and position when a control changes', async () => {
+  const resize = watchSize()
+  const { user } = renderAt('/boards/6-standard')
+  await screen.findByRole('group', { name: 'Map' })
+  await settle()
+  await user.click(screen.getByRole('button', { name: 'Zoom in' }))
+  const zoomed = transform()
+  await user.click(screen.getByRole('combobox', { name: 'Borders' }))
+  await user.click(await screen.findByRole('option', { name: 'No borders' }))
+  await resize()
+  await settle()
+  expect(screen.queryByRole('button', { name: /Nearest to/ })).toBeNull()
+  expect(transform()).toBe(zoomed)
+})
+
+it('keeps the zoom and position when the background is tapped', async () => {
+  const resize = watchSize()
+  const { user } = renderAt('/boards/6-standard')
+  await screen.findByRole('group', { name: 'Map' })
+  await settle()
+  await user.click(screen.getByRole('button', { name: 'Zoom in' }))
+  const zoomed = transform()
+  await user.click(frame())
+  await resize()
+  expect(transform()).toBe(zoomed)
+})
+
+it('fits the board again when the frame changes size and nothing is selected', async () => {
+  const resize = watchSize()
+  let width = 800
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => width)
+  const { user } = renderAt('/boards/6-standard')
+  await screen.findByRole('group', { name: 'Map' })
+  await settle()
+  await user.click(screen.getByRole('button', { name: 'Zoom in' }))
+  const zoomed = transform()
+  width = 500
+  await resize()
+  expect(transform()).not.toBe(zoomed)
+})
+
+it('selects a space by tap and clears it by tapping the background', async () => {
+  const { user } = renderAt('/boards/6-standard')
+  const space = await screen.findByRole('button', { name: 'System 18: Mecatol Rex' })
+  expect(space.getAttribute('aria-pressed')).toBe('false')
+  await user.click(space)
+  expect(space.getAttribute('aria-pressed')).toBe('true')
+  await user.click(frame())
+  expect(space.getAttribute('aria-pressed')).toBe('false')
+})
+
+it('moves between spaces with the arrow keys and selects with Enter', async () => {
+  const { user } = renderAt('/boards/6-standard')
+  const start = await screen.findByRole('button', { name: 'System 18: Mecatol Rex' })
+  start.focus()
+  await user.keyboard('{ArrowRight}')
+  const next = document.activeElement as SVGElement
+  expect(next.getAttribute('data-space')).not.toBe('0,0')
+  expect(next.getAttribute('data-space')).toBeTruthy()
+  await user.keyboard('{Enter}')
+  expect(next.getAttribute('aria-pressed')).toBe('true')
+})
+
+it('shows the nearest home on spaces and stops when borders are turned off', async () => {
+  const { user } = renderAt('/boards/6-standard')
+  expect((await screen.findAllByRole('button', { name: /Nearest to seat 1$/ })).length).toBeGreaterThan(0)
+  await user.click(screen.getByRole('combobox', { name: 'Borders' }))
+  await user.click(await screen.findByRole('option', { name: 'No borders' }))
+  expect(screen.queryByRole('button', { name: /Nearest to/ })).toBeNull()
+})
+
+it('draws dashed lines along hyperlanes only while the switch is on', async () => {
+  const { user } = renderAt('/boards/4-hyperlanes')
+  await screen.findByRole('group', { name: 'Map' })
+  const dashes = () => document.querySelectorAll('path[stroke-dasharray="12 9"]').length
+  expect(dashes()).toBe(0)
+  await user.click(screen.getByRole('switch', { name: 'Show what hyperlanes join' }))
+  expect(dashes()).toBeGreaterThan(0)
+  await user.click(screen.getByRole('switch', { name: 'Show what hyperlanes join' }))
+  expect(dashes()).toBe(0)
+})
+
+it('does not zoom when the wheel does not turn', async () => {
+  renderAt('/boards/6-standard')
+  await screen.findByRole('group', { name: 'Map' })
+  await settle()
+  const before = transform()
+  fireEvent.wheel(frame(), { deltaY: 0 })
+  expect(transform()).toBe(before)
+  fireEvent.wheel(frame(), { deltaY: -100 })
+  await waitFor(() => expect(transform()).not.toBe(before))
+})
+
+it('stops dragging the board once the mouse was released outside it', async () => {
+  renderAt('/boards/6-standard')
+  await screen.findByRole('group', { name: 'Map' })
+  await settle()
+  const element = frame()
+  element.setPointerCapture = () => {}
+  element.hasPointerCapture = () => true
+  const mouse = { pointerId: 1, pointerType: 'mouse' }
+  const start = transform()
+  fireEvent.pointerDown(element, { ...mouse, clientX: 100, clientY: 100, buttons: 1 })
+  fireEvent.pointerMove(element, { ...mouse, clientX: 160, clientY: 100, buttons: 1 })
+  const dragged = transform()
+  expect(dragged).not.toBe(start)
+  fireEvent.pointerMove(element, { ...mouse, clientX: 220, clientY: 100, buttons: 0 })
+  expect(transform()).toBe(dragged)
+})
+
+it('starts an empty map on the board', async () => {
+  const { user } = renderAt('/boards/4-hyperlanes')
+  await user.click(await screen.findByRole('link', { name: 'Make a map on this board' }))
+  await screen.findByRole('heading', { name: 'Map builder' })
+  expect(screen.getByTestId('where').textContent).toContain('83A')
+})

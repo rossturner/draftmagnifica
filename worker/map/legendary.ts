@@ -1,0 +1,17 @@
+export const legendaryAbilities: Record<string, { name: string; text: string }> = {
+  Primor: { name: 'The Atrament', text: 'You may exhaust this card at the end of your turn to place up to 2 infantry from your reinforcements on any planet you control.' },
+  "Hope's End": { name: 'Imperial Arms Vault', text: 'You may exhaust this card at the end of your turn to place 1 mech from your reinforcements on any planet you control, or draw 1 action card.' },
+  Mallice: { name: 'Exterrix Headquarters', text: 'You may exhaust this card at the end of your turn to gain 2 trade goods or convert all of your commodities to trade goods.' },
+  Ordinian: { name: '4X41D "Hyperion" VI', text: 'You may exhaust this card when you pass to draw 1 action card and gain 1 command token.' },
+  Faunus: { name: 'Maxis Central Control', text: 'You may exhaust this card when you pass to gain control of a non-home, non-legendary planet that contains no units and has no attachments.' },
+  Garbozia: { name: "Dok 'N Pic's Salvage Yard", text: 'You may exhaust this card when you pass to place 1 action card from the discard pile faceup on this card; you can purge cards on this card to play them as if they were in your hand.' },
+  Emelpar: { name: 'The Acropolis', text: "You may exhaust this card at the end of your turn to ready another component that isn't a strategy card." },
+  Tempesta: { name: 'Ionian Fuel Refinery', text: 'You may exhaust this card after you activate a system to apply +1 to the move value of 1 of your ships during this tactical action.' },
+  'Mecatol Rex': { name: 'The Galactic Council', text: 'You may exhaust this card and discard 1 secret objective at the end of your turn to draw 1 secret objective.' },
+  Industrex: { name: 'Aeurex Mechanica', text: 'You may exhaust this card when you pass to place 1 ship that matches a unit upgrade technology you own from your reinforcements into a system that contains your ships.' },
+  Silence: { name: 'Imperial Salvage Yard', text: 'You may exhaust this card at the end of your turn to place 1 cruiser from your reinforcements in any system that contains 1 or more of your ships.' },
+  Echo: { name: 'Bi-Phasic Generators', text: 'You may exhaust this card at the end of your turn to place 1 frontier token in a system that does not contain a planet.' },
+  Tarrock: { name: 'Council Black Site', text: 'After an agenda is revealed, you may exhaust this card to predict aloud an outcome of that agenda. If your prediction is correct, draw 1 secret objective.' },
+  Prism: { name: 'Mystic Library', text: 'You may exhaust this card at the end of your turn and purge a non-faction, non-unit upgrade technology you own to gain 1 technology with the same number of prerequisites.' },
+  Domna: { name: 'Fractal Gate', text: "You may exhaust this card at the end of your turn to remove 1 of your ships from the game board and place that unit in an adjacent system that does not contain another player's ships." },
+}

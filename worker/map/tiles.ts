@@ -205,6 +205,11 @@ export const tiles: Tile[] = [
 
 export const tileById = new Map(tiles.map((t) => [t.id, t]))
 
-const placedByRule = ['18', '112', '81', '82']
+const offBoard: Record<string, string> = { '51': '17', '118': '94' }
+export const homeOf = (id: string) => offBoard[id] ?? id
+export const isOffBoard = (id: string) => id in offBoard
+export const offBoardFor = (homes: readonly string[]) => Object.entries(offBoard).filter(([, home]) => homes.includes(home)).map(([id]) => id)
+
+export const placedByRule = ['18', '112', '81', '82']
 
 export const drawable = (t: Tile) => (t.type === 'blue' || t.type === 'red') && !placedByRule.includes(t.id)
