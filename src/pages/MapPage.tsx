@@ -241,7 +241,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
         ) : (
           <Button variant="contained" onClick={keep}>{words.edit}</Button>
         )}
-        {!shaping && <Button variant="outlined" disabled={saving.isPending} onClick={startSaving}>{saving.isPending ? words.saving : savedLink === link ? words.saved : words.save}</Button>}
+        {!shaping && <Button variant={savedLink && savedLink !== link ? 'contained' : 'outlined'} disabled={saving.isPending} onClick={startSaving}>{saving.isPending ? words.saving : savedLink === link ? words.saved : words.save}</Button>}
         {!shaping && <Button variant="outlined" onClick={() => void copyLink()}>{copied === link ? words.copied : words.copyLink}</Button>}
         {!shaping && <Button variant="outlined" aria-haspopup="menu" onClick={(event) => setMenu(event.currentTarget)}>{words.more}</Button>}
         <Menu open={menu !== null} anchorEl={menu} onClose={() => setMenu(null)}>
