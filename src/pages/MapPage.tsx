@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Menu, MenuItem, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
-import { type MouseEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router'
 import { sameShape } from '../../worker/draft/map.ts'
 import { type Board, boardBySlug, boardOf } from '../../worker/map/boards.ts'
@@ -13,6 +13,7 @@ import { SignInButtons } from '../components/SignInButtons.tsx'
 import { copy } from '../copy.ts'
 import { Confirm } from '../game/dialogs.tsx'
 import type { MapEditing } from '../game/gameMap.ts'
+import { useBusy } from '../live/busy.ts'
 import { BoardTable } from '../map/BoardTable.tsx'
 import { BoardView } from '../map/BoardView.tsx'
 import { ColouringSelect } from '../map/ColouringSelect.tsx'
@@ -85,7 +86,7 @@ export function MapPage() {
   return <Builder key={visit.id} session={session} editing={editing} onEdit={() => setVisit({ ...visit, opened: { session, editing: true } })} address={search} write={write} />
 }
 
-export type BuilderGame = { title: string; back: string; mode: MapEditing; withHomes: (map: GameMap) => GameMap; seatsOn: (map: GameMap) => MapSeat[]; save: (link: string) => Promise<unknown> }
+export type BuilderGame = { title: string; back: string; changed?: boolean; status?: ReactNode; mode: MapEditing; withHomes: (map: GameMap) => GameMap; seatsOn: (map: GameMap) => MapSeat[]; save: (link: string) => Promise<unknown> }
 
 export function Builder({ session, editing = true, onEdit, address, write, game }: { session: Session; editing?: boolean; onEdit?: () => void; address?: string; write?: (search: string) => void; game?: BuilderGame }) {
   const editor = useMapEditor(() => session, editing, !game)
@@ -149,6 +150,7 @@ export function Builder({ session, editing = true, onEdit, address, write, game 
   })
   const sending = useMutation({ mutationFn: (send: () => Promise<unknown>) => send() })
   const unsaved = !!game && writeSaved(now) !== writeSaved(session.now)
+  useBusy(unsaved)
   const saveToGame = ({ save, back }: BuilderGame) => {
     if (!unsaved) return void navigate(back)
     if (balance.running) balance.toggle()
@@ -300,6 +302,8 @@ export function Builder({ session, editing = true, onEdit, address, write, game 
           </Menu>
           <ColouringSelect value={colouring} onChange={setColouring} />
         </Stack>
+        {game?.status}
+        {game?.changed && <Alert severity="warning" sx={{ mb: 2 }}>{copy.live.mapChanged}</Alert>}
         {!buildable && <Alert severity="warning" sx={{ mb: 2 }}>{copy.map.string.unbuildable}</Alert>}
         {sending.error && <Alert severity="error" onClose={() => sending.reset()} sx={{ mb: 2 }}>{sending.error.message}</Alert>}
         {saving.error && dialog !== 'signIn' && <Alert severity="error" onClose={() => saving.reset()} sx={{ mb: 2 }}>{saving.error.message}</Alert>}

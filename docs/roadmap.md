@@ -27,7 +27,7 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] The organiser plays by opening their own player link while signed in. Their page then shows the organiser controls and that player's steps together. Nobody has to say whether the organiser is playing.
 
 **Viewers.**
-- [ ] Anyone with the game's link can view the game page without being able to change anything. The organiser can turn this off.
+- [ ] Anyone with the game's link can view the game page without being able to change anything. The organiser can turn this off. The viewer switch and the rest of the game page for viewers are not built. Only the shared screen is open to viewers.
 
 **Email.**
 - [ ] The site sends only transactional email about games, such as reminders, never marketing.
@@ -44,10 +44,10 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] How factions are decided, and how seats, the speaker and colours are decided. Each is described below.
 - [x] How the map is made. Described below.
 - [x] The settings on the game form are shown as rows of cards. Choices that are not built yet are shown disabled and marked "Coming later".
-- [ ] The number of victory points needed to win. 10 by default.
 - [ ] Whether the site is used to keep track of the game on game day.
-- [ ] How many strategy cards each player chooses in a 3 or 4 player game.
-- [ ] Which ninth strategy card a 9-player game uses.
+- [x] The number of victory points needed to win: 10, 12 or 14. 10 by default.
+- [x] How many strategy cards each player chooses in a 3 or 4 player game: one or two. Set in the form during setup, and again in the Start game dialog after the draft.
+- [x] A 9-player game uses Bureaucracy as the 8th strategy card and Imperial as the 9th. There is no choice.
 
 - [x] Before the game starts, the organiser can change these settings, and can add, remove or replace players.
 
@@ -144,7 +144,8 @@ One page per game. What it shows depends on how far the game has got and on who 
 - [x] **For the organiser:** each player's link, and the controls to change the game.
 - [x] Players can see which players have finished a step and which have not.
 - [x] The page says who you are viewing it as.
-- [x] **Check for updates:** the page fetches when it opens, when you return to it, after you submit, and when you press the button. It does not poll.
+- [x] **Live updates:** the page is told of changes over a live connection, and fetches when it opens, when you return to it, when the connection reopens and after you submit. It does not poll and has no refresh button.
+- [x] **In play:** once the game starts, the page has four tabs (Round, Points, Map and History), with the game's settings and players behind a Game details button. My games shows "In play, round N", or the winner once the game is finished.
 
 **Faction information.**
 - [x] Selecting a faction's icon anywhere on the site opens a panel with the faction's name and expansion, and links to its reference pages.
@@ -152,82 +153,81 @@ One page per game. What it shows depends on how far the game has got and on who 
 
 ## On game day
 
-The rules below are the agreed starting point.
+These rules are agreed. A box is ticked when the site does it.
 
-Once the game starts, the game page changes from the steps to the game in play.
+Any player starts the game with Start game on the Game day step. While systems are still being placed, only the organiser can. Once the game starts, the game page changes from the steps to the game in play.
 
 ### Who can change what
 
-- [ ] Any player can change any part of the game's state, for themselves or for any other player. In practice one or two people at the table keep it up to date.
-- [ ] Every change is recorded with the player who made it and when.
-- [ ] Any player can undo a change.
-- [ ] Viewers and the shared screen cannot change anything.
+- [x] Any player can change any part of the game's state, for themselves or for any other player. In practice one or two people at the table keep it up to date.
+- [x] Every change is recorded with the player who made it and when.
+- [x] Any player can undo the latest record. Earlier records cannot be undone until the later ones have been.
+- [ ] Viewers can open the game page without being able to change anything, and the organiser can turn this off. Only the shared screen is open to viewers.
+- [x] The shared screen cannot change anything.
 
 ### Rounds and phases
 
-- [ ] A round has four phases in order: strategy, action, status, agenda.
-- [ ] The agenda phase is skipped until the custodians token has been taken from Mecatol Rex. From the round in which it is taken, every round ends with an agenda phase. The site knows this from the custodians victory point being recorded.
-- [ ] Players can move to the next phase or back to the previous one.
-- [ ] When the status phase ends, the site clears the strategy card assignments and every player's passed state.
-- [ ] The game cannot move on from the strategy phase until the strategy cards have been assigned.
-- [ ] The site does not require every player to be marked as passed before the action phase ends. Passing is recorded to help the table keep track, and players can move on whenever they agree the phase is over.
+- [x] A round has four phases in order: strategy, action, status, agenda.
+- [x] The agenda phase is skipped until the custodians token has been taken from Mecatol Rex. From the round in which it is taken, every round ends with an agenda phase. The site knows this from the custodians victory point being recorded.
+- [x] Players can move to the next phase or back to the previous one.
+- [x] When the status phase ends, the site clears the strategy card assignments and every player's passed state.
+- [x] The game cannot move on from the strategy phase until the strategy cards have been assigned.
+- [x] The site does not require every player to be marked as passed before the action phase ends. Passing is recorded to help the table keep track, and players can move on whenever they agree the phase is over.
 
 ### Strategy cards and turn order
 
-- [ ] Players record which player chose each strategy card. Cards nobody chose are shown as not chosen.
-- [ ] Each player chooses one strategy card with 5 or more players. With 3 or 4 players, a game setting decides how many each player chooses. The standard rule is two each.
-- [ ] The site tracks the trade goods on strategy cards that were not chosen. Each unchosen card gains a trade good at the end of the strategy phase, and the page shows how many each card holds. They are cleared from a card when a player chooses it.
-- [ ] Turn order follows the strategy cards, lowest number first. A player with two cards acts on their lower number.
-- [ ] The Naalu Collective act first whatever strategy card they hold, as if it were numbered 0. For one round they can give this to another player with their promissory note, Gift of Prescience. Players can mark which player has the 0 token each round, and the turn order follows it.
-- [ ] The page shows which player is acting. Players can end the acting player's turn, mark them as passed, or make a different player the acting player.
-- [ ] The speaker is shown, and players can change who holds the speaker token.
-- [ ] A 9-player game needs a ninth strategy card. This comes with 9-player support, later. A game setting chooses one of:
-  - [ ] a custom card as the 8th, with Imperial moved to 9th
-  - [ ] a custom card as the 9th
-  - [ ] Bureaucracy as the 8th, with Imperial moved to 9th
+- [x] Players record which player chose each strategy card. Cards nobody chose are shown as not chosen.
+- [x] Each player chooses one strategy card with 5 or more players. With 3 or 4 players, a game setting decides whether each player chooses one or two. The standard rule is two each.
+- [x] The site tracks the trade goods on strategy cards that were not chosen. Each unchosen card gains a trade good at the end of the strategy phase, and the page shows how many each card holds. They are cleared from a card when a player chooses it.
+- [x] Turn order follows the strategy cards, lowest number first. A player with two cards acts on their lower number.
+- [x] The Naalu Collective act first whatever strategy card they hold, as if it were numbered 0. For one round they can give this to another player with their promissory note, Gift of Prescience. Players can mark which player has the 0 token each round, and the turn order follows it.
+- [x] The page shows which player is acting. Players can end the acting player's turn, mark them as passed, or make a different player the acting player.
+- [x] The speaker is shown, and players can change who holds the speaker token.
+- [x] A 9-player game has Bureaucracy as the 8th strategy card and Imperial as the 9th. There is no setting for this.
 
 ### Victory points
 
-- [ ] Every victory point is recorded against where it came from. A player's total is always the sum of their records and is never entered directly.
-- [ ] The page normally shows totals. The breakdown by source can be opened.
-- [ ] Sources:
-  - [ ] Public objectives: stage I, 1 point each; stage II, 2 points each.
-  - [ ] Secret objectives.
-  - [ ] The custodians token.
-  - [ ] The Imperial strategy card, while controlling Mecatol Rex.
-  - [ ] Support for the Throne promissory notes, recorded with who gave it and who holds it.
-  - [ ] Relics: Shard of the Throne, Crown of Emphidia, Book of Latvinia, The Silver Flame.
-  - [ ] Legendary planets: Styx.
-  - [ ] Action cards: Imperial Rider.
-  - [ ] Agendas: Political Censure, Mutiny, Seed of an Empire, and without Prophecy of Kings also Holy Planet of Ixth, Shard of the Throne and Crown of Emphidia.
-  - [ ] Galactic events.
-  - [ ] Other, with a description, for house rules and anything not listed.
-- [ ] Some points can be lost or pass to another player, so a record can be removed or moved.
-- [ ] The game is won at the number of victory points set for the game.
+- [x] Every victory point is recorded against where it came from. A player's total is always the sum of their records and is never entered directly.
+- [x] The page normally shows totals. The breakdown by source can be opened.
+- [x] Sources:
+  - [x] Public objectives: stage I, 1 point each; stage II, 2 points each.
+  - [x] Secret objectives.
+  - [x] The custodians token.
+  - [x] The Imperial strategy card, while controlling Mecatol Rex.
+  - [x] Support for the Throne promissory notes, recorded with who gave it and who holds it.
+  - [x] Relics: Shard of the Throne, Crown of Emphidia, Book of Latvinia, The Silver Flame.
+  - [x] Legendary planets: Styx.
+  - [x] Action cards: Imperial Rider.
+  - [x] Agendas: Political Censure, Mutiny, Seed of an Empire, and without Prophecy of Kings also Holy Planet of Ixth, Shard of the Throne and Crown of Emphidia.
+  - [x] Galactic events: Total War, Monuments to the Ages and Zealous Orthodoxy, offered in games with Thunder's Edge.
+  - [x] Other, with a description, for house rules and anything not listed.
+- [x] Some points can be lost or pass to another player, so a record can be removed or moved.
+- [x] The game is won at the number of victory points set for the game: 10, 12 or 14. Any player can finish the game.
 
 ### Objectives
 
-- [ ] Players reveal public objectives as the game reveals them. Unrevealed objectives are shown face down.
-- [ ] Each revealed objective shows its name, its condition and which players have scored it.
-- [ ] Players mark an objective as scored by any player, and can remove the mark.
+- [x] Players reveal public objectives as the game reveals them.
+- [x] Unrevealed objectives are shown face down on the shared screen.
+- [x] Each revealed objective shows its name, its condition and which players have scored it.
+- [x] Players mark an objective as scored by any player, and can remove the mark.
 
 ### Laws
 
-- [ ] Players record the laws in play.
+- [x] Players record the laws in play, and selecting a law on the players' game page shows its card text. The shared screen shows the laws but not their text.
 
 ## The shared screen
 
-A display page for a screen at the table. It is a single landscape page with no controls, and everything on it comes from what players enter on their own game pages.
+A display page for a screen at the table, at `/game/{id}/screen`. It has no controls, and everything on it comes from what players enter on their own game pages. Anyone with the game's ID can open it. It has a wide layout and one for a screen turned on its side, and keeps the display awake.
 
-- [ ] The game's title, the round, the current phase and the speaker.
-- [ ] Turn order by strategy card, with the acting player marked and passed players dimmed.
-- [ ] A victory point track with each player's faction icon on their score.
-- [ ] Public objectives as cards, stage I above stage II, each with its condition, its value and the players who have scored it.
-- [ ] Sections for the other sources of victory points: secret objectives, custodians, Imperial, Support for the Throne, and relics, laws and other.
-- [ ] Laws in play.
-- [ ] It does not show the map.
-- [ ] It must stay readable in an 8-player game with every objective revealed and every Support for the Throne held.
-- [ ] It checks for updates every 10 seconds.
+- [x] The round, the current phase and the speaker. It does not show the game's title.
+- [x] Turn order by strategy card, with the acting player marked and passed players dimmed.
+- [x] A victory point track with each player's faction icon on their score.
+- [x] Public objectives as cards, stage I above stage II, each with its condition, its value and the players who have scored it.
+- [x] Sections for the other sources of victory points: secret objectives, custodians, Imperial, Support for the Throne, and relics, laws and other.
+- [x] Laws in play.
+- [x] It does not show the map.
+- [x] It must stay readable in a 9-player game with every objective revealed and every Support for the Throne held.
+- [x] It updates at once over a live connection. While the connection is lost it fetches once a minute.
 
 ## After the game
 
@@ -237,7 +237,8 @@ A display page for a screen at the table. It is a single landscape page with no 
 ## Other pages
 
 - [x] **Homepage:** says what the site is for and shows what it does before game day. It has the sign-in buttons, with Google's and Discord's own branding.
-- [ ] The homepage also shows what the site does during and after the game, once those are built.
+- [x] The homepage also shows what the site does during the game.
+- [ ] The homepage shows what the site does after the game, once the report is built.
 - [x] **My games:** the organiser's games, each with its date and how far it has got.
 - [x] **New game:** one form with the settings above.
 - [x] **Look:** Material UI with the dark "Imperial" theme, navy and gold.
@@ -251,17 +252,15 @@ A display page for a screen at the table. It is a single landscape page with no 
 
 The site runs on Cloudflare's free plan, which allows 100,000 requests a day across every game.
 
-- [x] Game pages do not poll.
-- [ ] The shared screen checks every 10 seconds. That is 360 requests an hour, or about 2,900 for an 8-hour game. Thirty games with a shared screen on the same day would use most of the day's allowance by themselves.
-- [ ] So the 10-second check is a starting point. *Proposed* ways to keep its cost down:
-  - [ ] check only while the display is visible
-  - [ ] answer the check from a version number, without loading the game
-  - [ ] stop checking once the game has finished or has been idle for a long time
-- [ ] **Later:** replace the check with the server pushing changes to open pages, so that players' pages and the shared screen update at once without polling.
+- [x] Game pages and the shared screen do not poll. Each game has a room that holds its open connections and tells them of every change, so players' pages and the shared screen update at once.
+- [x] Before play the room tells pages only that the game changed. In play it sends the state of play, and the shared screen only what it shows.
+- [x] A game of about 300 records costs about 300 requests to its room, so many games can be played on the same day.
+- [x] A room holds at most 40 connections.
+- [x] When the site is updated, open pages reload themselves, but not while someone is typing or sending.
+- [x] A page whose connection is lost says so, and fetches again when the connection returns.
 
 ## Open decisions
 
-- [ ] **Undo:** whether undoing a change leaves later changes in place, or whether only the most recent change can be undone.
 - [ ] **Milty draft:** how slices are generated and what the organiser can set.
 - [ ] **Agenda phase:** whether the site records agendas and votes, or only the laws that result.
 - [ ] **Timing:** whether the site times turns or the whole game.

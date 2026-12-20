@@ -5,6 +5,7 @@ import { writeLink } from '../../worker/map/link.ts'
 import { spaceKey } from '../../worker/map/spaces.ts'
 import { gapOf, seatReports } from '../../worker/map/value.ts'
 import { copy } from '../copy.ts'
+import { useBusy } from '../live/busy.ts'
 import { shortName, useFactionName } from '../factions/names.ts'
 import { BoardView, type BoardViewProps } from '../map/BoardView.tsx'
 import { ColouringSelect } from '../map/ColouringSelect.tsx'
@@ -147,9 +148,10 @@ export function LargeMap({ game, drawn, onClose }: { game: Game; drawn: DrawnMap
   )
 }
 
-export function MapCard({ game }: { game: Game }) {
+export function MapCard({ game, height = 340 }: { game: Game; height?: number }) {
   const [enlarged, setEnlarged] = useState(false)
   const [choosing, setChoosing] = useState(false)
+  useBusy(choosing)
   const drawn = useMemo(() => gameMap(game), [game])
   const usable = game.map.fits ? drawn : null
   const seated = game.players.some((p) => p.seat !== null)
@@ -165,7 +167,7 @@ export function MapCard({ game }: { game: Game }) {
           {usable && !drawnInStep && (
             <>
               {game.map.hidden && <Typography color="textSecondary">{words.hidden}</Typography>}
-              <GameMapView drawn={usable} height={340} controls="none" />
+              <GameMapView drawn={usable} height={height} controls="none" />
             </>
           )}
           {!drawnInStep && (usable || game.isOrganiser) && (

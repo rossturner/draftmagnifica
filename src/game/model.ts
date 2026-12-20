@@ -1,4 +1,5 @@
 import type { GameView } from '../../worker/draft/view.ts'
+import { choosesCardsEach } from '../../worker/play/state.ts'
 import { copy } from '../copy.ts'
 import { inSentence } from '../factions/names.ts'
 
@@ -14,7 +15,7 @@ export const isDraftStage = (stage: Game['stage']): stage is DraftStage => (draf
 
 export const assigning = (game: Pick<Game, 'method' | 'stage'>) => game.method === 'assigned' && game.stage === 'picking'
 
-export const mapFinished = ({ build }: Game) => !!build && build.position === build.total
+export const mapFinished = ({ build }: Game) => !!build && !build.turn
 
 const placingSystems = (game: Game) => game.systemMode === 'players' && game.stage === 'ready' && !mapFinished(game)
 
@@ -28,7 +29,19 @@ export const myPlayer = (game: Game) => game.players.find((p) => p.id === game.m
 
 export const playerIn = (game: Game, seat: number | undefined) => (seat === undefined ? undefined : game.players.find((p) => p.seat === seat + 1))
 
+export const bySeat = <P extends { seat: number | null }>(players: readonly P[]) => [...players].sort((a, b) => (a.seat ?? 0) - (b.seat ?? 0))
+
+export const byTotal = (game: Game) => bySeat(game.players).sort((a, b) => (game.play?.totals[b.id] ?? 0) - (game.play?.totals[a.id] ?? 0))
+
 export const playerName = (game: Game, playerId: string | null) => game.players.find((p) => p.id === playerId)?.name ?? ''
+
+export const cardsChosen = (game: Game) => (playerId: string) => game.play!.cards.filter((c) => c.chooser === playerId).length
+
+export function canChoose(game: Game, playerId: string): boolean {
+  const chose = cardsChosen(game)
+  const each = choosesCardsEach(game.players.length) ? game.cardsEach : 1
+  return chose(playerId) < each && chose(playerId) <= Math.min(...game.players.map((p) => chose(p.id)))
+}
 
 export function statusOf(game: Game): { label: string; mine: boolean } {
   const s = copy.game.status
@@ -56,7 +69,8 @@ type Step = { key: StepKey; title: string; summary: string }
 export function stepsOf(game: Game): { steps: Step[]; at: number } {
   const t = copy.game.step
   const withMap = game.systemMode === 'players'
-  const last: Step[] = [...(withMap ? [{ key: 'map' as const, title: t.map, summary: t.mapComplete }] : []), { key: 'gameDay', title: t.gameDay, summary: '' }]
+  const stopped = !!game.build && game.build.position < game.build.total
+  const last: Step[] = [...(withMap ? [{ key: 'map' as const, title: t.map, summary: stopped ? t.mapStopped : t.mapComplete }] : []), { key: 'gameDay', title: t.gameDay, summary: '' }]
   const mapDone = withMap && mapFinished(game) ? 1 : 0
   if (game.method !== 'ban_rank') {
     const at = { setting_up: -1, picking: 0, ready: 1 + mapDone }[game.stage as 'setting_up' | 'picking' | 'ready'] ?? 0

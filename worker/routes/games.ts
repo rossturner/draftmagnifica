@@ -3,7 +3,7 @@ import { createMiddleware } from 'hono/factory'
 import { playerFromKey, playerKey } from '../auth/links.ts'
 import { type AppEnv, requireOrganiser } from '../context.ts'
 import { cachedCatalogue } from '../db/catalogue.ts'
-import { insertGame, listGames } from '../db/games.ts'
+import { connectable, insertGame, listGames } from '../db/games.ts'
 import {
   type Actor,
   addPlayer,
@@ -28,7 +28,10 @@ import {
 import { placeSystem, restartBuild, setMap, undoPlacement } from '../draft/map.ts'
 import { type Catalogue, type Game, GameError } from '../draft/model.ts'
 import { handForTurn, viewGame } from '../draft/view.ts'
-import { access, chance, changeGame, findGame, rememberedPlayer, requireManager, setPlayer } from '../game-access.ts'
+import { recordAction, startPlay, undoRecord } from '../play/actions.ts'
+import { viewScreen } from '../play/view.ts'
+import { room, tellDeleted } from '../live/tell.ts'
+import { access, chance, changeGame, findGame, isInGame, rememberedPlayer, requireManager, setPlayer } from '../game-access.ts'
 import { body, schemas } from './validation.ts'
 
 type Change = (game: Game, catalogue: Catalogue, actor: Actor) => Game
@@ -37,6 +40,8 @@ async function change(c: Context<AppEnv>, apply: Change) {
   const { game, actor, catalogue } = await changeGame(c, (g, a, cat) => apply(g, cat, a))
   return c.json(viewGame(game, actor, catalogue), 200)
 }
+
+const stampOf = (requestId: string) => ({ requestId, at: new Date().toISOString() })
 
 const manage = (c: Context<AppEnv>, apply: Change) =>
   change(c, (game, catalogue, actor) => {
@@ -61,15 +66,27 @@ export const gameRoutes = new Hono<AppEnv>()
     await insertGame(c.get('db'), c.env.DB, game)
     return c.json({ id: game.id }, 201)
   })
+  .get('/games/:gameId/live', async (c) => {
+    if (c.req.header('Upgrade') !== 'websocket') throw new GameError('invalid', 'This address takes a live connection.')
+    const origin = c.req.header('Origin')
+    if (origin && (!URL.canParse(origin) || new URL(origin).host !== new URL(c.req.url).host)) throw new GameError('forbidden', 'Open the game on this site.')
+    const game = await connectable(c.get('db'), c.req.param('gameId'))
+    if (!game) throw new GameError('not_found', 'This game does not exist.')
+    const screen = c.req.query('screen') === '1'
+    if (!screen && !(await isInGame(c, game))) throw new GameError('forbidden', 'Open your personal link to see this game.')
+    return room(c, game.id).fetch(c.req.raw)
+  })
   .get('/games/:gameId', anyone, async (c) =>
     c.json(viewGame(c.get('game')!, c.get('actor')!, await cachedCatalogue(c.get('db'))), 200),
   )
   .put('/games/:gameId', manager, body(schemas.gameForm), (c) => {
     const form = c.req.valid('json')
-    return manage(c, (game, catalogue) => updateGame(game, form, catalogue, chance))
+    return manage(c, (game, catalogue) => updateGame(game, { victoryPoints: game.victoryPoints, cardsEach: game.cardsEach, ...form }, catalogue, chance))
   })
   .delete('/games/:gameId', manager, async (c) => {
-    await c.get('db').deleteFrom('game').where('id', '=', c.get('game')!.id).execute()
+    const game = c.get('game')!
+    await c.get('db').deleteFrom('game').where('id', '=', game.id).execute()
+    c.executionCtx.waitUntil(tellDeleted(c, game.id, game.version + 1))
     return c.json({ ok: true }, 200)
   })
   .post('/games/:gameId/enter', body(schemas.key), async (c) => {
@@ -99,7 +116,7 @@ export const gameRoutes = new Hono<AppEnv>()
   })
   .put('/games/:gameId/settings', manager, body(schemas.settings), (c) => {
     const settings = c.req.valid('json')
-    return manage(c, (game, catalogue) => updateSettings(game, settings, catalogue))
+    return manage(c, (game, catalogue) => updateSettings(game, { victoryPoints: game.victoryPoints, cardsEach: game.cardsEach, ...settings }, catalogue))
   })
   .put('/games/:gameId/map', manager, body(schemas.layout), (c) => {
     const choice = c.req.valid('json')
@@ -114,6 +131,19 @@ export const gameRoutes = new Hono<AppEnv>()
     const { position } = c.req.valid('json')
     return change(c, (game, _catalogue, actor) => undoPlacement(game, actor, position))
   })
+  .post('/games/:gameId/play/start', anyone, body(schemas.playStart), (c) => {
+    const { requestId, ...input } = c.req.valid('json')
+    return change(c, (game, _catalogue, actor) => startPlay(game, actor, input, stampOf(requestId)))
+  })
+  .post('/games/:gameId/play/records', anyone, body(schemas.playRecord), (c) => {
+    const { requestId, action } = c.req.valid('json')
+    return change(c, (game, _catalogue, actor) => recordAction(game, actor, action, stampOf(requestId)))
+  })
+  .delete('/games/:gameId/play/records/last', anyone, body(schemas.playUndo), (c) => {
+    const { counter } = c.req.valid('json')
+    return change(c, (game, _catalogue, actor) => undoRecord(game, actor, counter))
+  })
+  .get('/games/:gameId/screen', async (c) => c.json(viewScreen(await findGame(c)), 200))
   .post('/games/:gameId/map/restart', manager, (c) => manage(c, restartBuild))
   .put('/games/:gameId/seats', manager, body(schemas.seats), (c) => {
     const { playerIds } = c.req.valid('json')

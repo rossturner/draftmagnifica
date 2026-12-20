@@ -3,6 +3,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { randomToken, sameText, sha256 } from '../auth/crypto.ts'
 import { authorizeUrl, fetchProfile, providers, type ProviderName } from '../auth/providers.ts'
 import { deleteOrganiser, renameOrganiser, signIn, signOut } from '../auth/sessions.ts'
+import { tellDeleted } from '../live/tell.ts'
 import { body, schemas } from './validation.ts'
 import { type AppEnv, clearSession, cookieOptions, requireOrganiser, sessionToken, setSession } from '../context.ts'
 
@@ -23,7 +24,8 @@ export const authRoutes = new Hono<AppEnv>()
     return c.json({ organiser: { displayName, email: organiser.email } }, 200)
   })
   .delete('/me', async (c) => {
-    await deleteOrganiser(c.get('db'), requireOrganiser(c).id)
+    const games = await deleteOrganiser(c.get('db'), requireOrganiser(c).id)
+    for (const game of games) c.executionCtx.waitUntil(tellDeleted(c, game.id, game.version + 1))
     clearSession(c)
     return c.json({ ok: true }, 200)
   })

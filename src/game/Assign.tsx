@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { copy } from '../copy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { shortName, useFactionName } from '../factions/names.ts'
+import { useBusy } from '../live/busy.ts'
 import { Confirm } from './dialogs.tsx'
 import type { Game } from './model.ts'
 import { useAssigning } from './useAssigning.ts'
@@ -14,6 +15,7 @@ export function Assign({ game, change }: { game: Game; change: Change }) {
   const name = useFactionName()
   const [asking, setAsking] = useState(false)
   const { choices, refusals, choose, confirm, confirming } = useAssigning(game.id, change)
+  useBusy(asking || choices.length > 0)
   const factionOf = (player: Game['players'][number]) => {
     const choice = choices.findLast((item) => item.playerId === player.id)
     return choice ? choice.factionId : (player.result?.factionId ?? null)

@@ -7,12 +7,12 @@ import type { Game, GamePlayer } from './model.ts'
 const SIZE = '1.2em'
 const PLACE = '\uFFFC'
 
-export function PlayerIcon({ player }: { player: GamePlayer }) {
+export function PlayerIcon({ player, size = SIZE, spaced = true }: { player: GamePlayer; size?: string | number; spaced?: boolean }) {
   const { factionId, colourId } = player.result ?? {}
   if (!factionId) return null
   return (
-    <Box component="span" aria-hidden sx={{ ...ringed(colourId, 2), p: '1px', mr: 0.5, verticalAlign: 'middle' }}>
-      <Box component="img" src={factionIcon(factionId)} alt="" sx={{ width: SIZE, height: SIZE, objectFit: 'contain' }} />
+    <Box component="span" aria-hidden sx={{ ...ringed(colourId, 2), p: '1px', mr: spaced ? 0.5 : 0, verticalAlign: 'middle' }}>
+      <Box component="img" src={factionIcon(factionId)} alt="" sx={{ width: size, height: size, objectFit: 'contain', display: 'block' }} />
     </Box>
   )
 }

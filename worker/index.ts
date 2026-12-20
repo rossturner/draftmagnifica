@@ -32,5 +32,6 @@ app.onError((error, c) => {
   return c.json({ error: 'Something went wrong.' }, 500)
 })
 
+export { GameRoom } from './live/room.ts'
 export type AppType = typeof app
 export default app

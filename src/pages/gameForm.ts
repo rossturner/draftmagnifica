@@ -25,6 +25,8 @@ export interface FormValues {
   systemMode: SystemMode
   mapVisibility: MapVisibility
   handMode: HandMode
+  victoryPoints: 10 | 12 | 14
+  cardsEach: 1 | 2
   layout: LayoutChoice
   layoutChanged: boolean
 }
@@ -53,6 +55,8 @@ export const blank: FormValues = {
   systemMode: 'table',
   mapVisibility: 'start',
   handMode: 'kept',
+  victoryPoints: 10,
+  cardsEach: 2,
   layout: { slug: null, link: null },
   layoutChanged: false,
 }
@@ -76,6 +80,8 @@ export function fromGame(game: GameView): FormValues {
     systemMode: game.systemMode,
     mapVisibility: game.mapVisibility,
     handMode: game.handMode,
+    victoryPoints: game.victoryPoints as 10 | 12 | 14,
+    cardsEach: game.cardsEach as 1 | 2,
     layout: { slug: game.map.own ? null : game.map.layoutSlug, link: game.map.own ? game.map.link : null },
     layoutChanged: false,
   }
@@ -180,6 +186,8 @@ export function toBody(values: FormValues, catalogue: Catalogue | undefined) {
     systemMode: values.systemMode,
     mapVisibility: values.mapVisibility,
     handMode: values.handMode,
+    victoryPoints: values.victoryPoints,
+    cardsEach: values.cardsEach,
     ...(values.layoutChanged ? { layout: values.layout } : {}),
   }
 }

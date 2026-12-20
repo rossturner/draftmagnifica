@@ -1,3 +1,4 @@
+import { inPlay, playLocked } from '../play/state.ts'
 import { assignColours, assignFactions } from './assign.ts'
 import {
   availableColours,
@@ -92,6 +93,8 @@ export function createGame(
     map: null,
     mapRevealed: false,
     build: null,
+    records: [],
+    playCounter: 0,
   }
   return layout ? setMap(made, layout) : checkSystems(made)
 }
@@ -142,6 +145,7 @@ function keptSpeaker(game: Game, speakerMode: Game['speakerMode'], players: read
 }
 
 export function setSeats(game: Game, playerIds: readonly string[]): Game {
+  if (inPlay(game)) throw playLocked()
   if (hasChoice(game)) throw buildLocked()
   const same = playerIds.length === game.players.length && new Set(playerIds).size === playerIds.length
   if (!same || game.players.some((p) => !playerIds.includes(p.id))) {
@@ -157,6 +161,7 @@ export function setSeats(game: Game, playerIds: readonly string[]): Game {
 }
 
 export function setSpeaker(game: Game, playerId: string): Game {
+  if (inPlay(game)) throw playLocked()
   if (game.speakerMode !== 'organiser') throw new GameError('conflict', 'The organiser does not choose the speaker in this game.')
   if (hasChoice(game)) throw buildLocked()
   findPlayer(game, playerId)
@@ -189,6 +194,8 @@ export function restartDraft(game: Game): Game {
     stage: 'setting_up',
     speakerPlayerId: game.speakerMode === 'organiser' ? game.speakerPlayerId : null,
     removedPlayersBans: [],
+    records: [],
+    playCounter: game.playCounter + (game.records.length > 0 ? 1 : 0),
     mapRevealed: false,
     players: game.players.map((p) => (hasDraftData(p) ? { ...p, ...noDraft } : p)),
   }
@@ -334,6 +341,7 @@ export function replacePlayer(game: Game, playerId: string, name: string): Game 
 }
 
 export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance: Chance): Game {
+  if (inPlay(game)) throw playLocked()
   const count = game.players.length + 1
   checkPlayerCount(game.expansionIds, count)
   let player = newPlayer(chance, name, count)
@@ -371,6 +379,7 @@ export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance
 }
 
 export function removePlayer(game: Game, playerId: string, catalogue: Catalogue, chance: Chance): Game {
+  if (inPlay(game)) throw playLocked()
   const gone = findPlayer(game, playerId)
   checkPlayerCount(game.expansionIds, game.players.length - 1)
   const players = game.players

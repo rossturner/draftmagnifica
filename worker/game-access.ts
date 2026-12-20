@@ -7,6 +7,7 @@ import { loadGame, saveGame, StaleGame } from './db/games.ts'
 import type { Actor } from './draft/game.ts'
 import { settleMap } from './draft/map.ts'
 import { type Catalogue, type Chance, type Game, GameError, type Player } from './draft/model.ts'
+import { tellRoom } from './live/tell.ts'
 
 const PLAYER_COOKIE_SECONDS = 400 * 24 * 60 * 60
 const ATTEMPTS = 2
@@ -42,9 +43,15 @@ export async function findGame(c: Ctx): Promise<Game> {
   return game
 }
 
-export async function rememberedPlayer(c: Ctx, game: Game): Promise<Player | null> {
+type Linked = Pick<Player, 'id' | 'linkVersion'>
+
+export async function rememberedPlayer<P extends Linked>(c: Ctx, game: { id: string; players: P[] }): Promise<P | null> {
   const key = getCookie(c, playerCookie(game.id))
   return key ? playerFromKey(c.env.LINK_SECRET, game, key) : null
+}
+
+export async function isInGame(c: Ctx, game: { id: string; organiserId: string; players: Linked[] }): Promise<boolean> {
+  return c.get('organiser')?.id === game.organiserId || (await rememberedPlayer(c, game)) !== null
 }
 
 export async function actorIn(c: Ctx, game: Game): Promise<Actor> {
@@ -85,7 +92,9 @@ export async function changeGame(
     const after = settleMap(change(before, await actorIn(c, before), catalogue), chance)
     try {
       await saveGame(db, c.env.DB, before, after)
-      return { game: after, actor: await actorIn(c, after), catalogue }
+      const saved = { ...after, version: before.version + 1 }
+      c.executionCtx.waitUntil(tellRoom(c, before, saved, saved.version))
+      return { game: saved, actor: await actorIn(c, after), catalogue }
     } catch (error) {
       if (!(error instanceof StaleGame)) throw error
       if (attempt === ATTEMPTS) throw new GameError('conflict', 'Someone else changed the game. Try again.')

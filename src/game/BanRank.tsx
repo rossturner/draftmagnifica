@@ -18,6 +18,7 @@ import { answer, api } from '../api.ts'
 import { copy } from '../copy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { inSentence, shortName, useColourName, useFactionName } from '../factions/names.ts'
+import { useBusy } from '../live/busy.ts'
 import { cinzel, playerColours } from '../theme.ts'
 import { FactionGrid } from './FactionGrid.tsx'
 import { type Game, myPlayer, numberWord, onlyOneLeft, playerName } from './model.ts'
@@ -49,6 +50,7 @@ export function BanEditor({
   onDone?: () => void
 }) {
   const [selected, setSelected] = useState<string | null>(initial ?? null)
+  useBusy(selected !== (initial ?? null))
   const name = useFactionName()
   const own = playerId === game.me?.playerId
   const send = (factionId: string | null) =>
@@ -250,6 +252,7 @@ export function RankEditor({
 }) {
   const [factionIds, setFactionIds] = useState<string[]>(initial ?? [])
   const [colourIds, setColourIds] = useState<string[]>(initialColours ?? [])
+  useBusy(factionIds.join() !== (initial ?? []).join() || colourIds.join() !== (initialColours ?? []).join())
   const name = useFactionName()
   const own = playerId === game.me?.playerId
   const short = game.minimumRanking - factionIds.length
@@ -331,6 +334,7 @@ export function Ranking({ game, change }: { game: Game; change: Change }) {
 
 export function LeftoverEditor({ game, playerId, change, onDone }: { game: Game; playerId: string; change: Change; onDone?: () => void }) {
   const [selected, setSelected] = useState<string | null>(null)
+  useBusy(selected !== null)
   const name = useFactionName()
   const holder = (factionId: string) => game.players.find((p) => p.result?.factionId === factionId)?.name
   const send = () =>

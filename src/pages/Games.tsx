@@ -9,7 +9,7 @@ import { type ListedGame, useGames, useMe } from '../queries.ts'
 
 const waitingStages: ListedGame['stage'][] = ['banning', 'ranking', 'leftover', 'picking']
 
-const isWaiting = (game: ListedGame) => game.building || waitingStages.includes(game.stage)
+const isWaiting = (game: ListedGame) => !game.playRound && (game.building || waitingStages.includes(game.stage))
 
 function GameCard({ game, waiting }: { game: ListedGame; waiting: boolean }) {
   const inStep = waitingStages.includes(game.stage)
@@ -29,7 +29,7 @@ function GameCard({ game, waiting }: { game: ListedGame; waiting: boolean }) {
           <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
             <Chip
               size="small"
-              label={game.building ? copy.games.building : assigned ? copy.games.assigning : copy.games.step[game.stage]}
+              label={game.winnerName ? copy.games.won(game.winnerName) : game.playRound ? copy.games.inPlay(game.playRound) : game.building ? copy.games.building : assigned ? copy.games.assigning : copy.games.step[game.stage]}
               color={waiting ? 'primary' : 'default'}
               variant={waiting ? 'filled' : 'outlined'}
             />

@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Stack, Typography } from '@mui/material'
+import { Alert, Box, Stack, Typography } from '@mui/material'
 import { useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
@@ -6,6 +6,8 @@ import { ApiError, answer, api } from '../api.ts'
 import { Layout } from '../components/Layout.tsx'
 import { Failed, LoadingCards } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
+import { LiveStatus } from '../live/LiveStatus.tsx'
+import { useLive } from '../live/useLive.ts'
 import { keys, useGame } from '../queries.ts'
 import { About } from './About.tsx'
 import { Assign } from './Assign.tsx'
@@ -16,6 +18,8 @@ import { MapCard } from './GameMap.tsx'
 import { Header } from './Header.tsx'
 import { Manage } from './Manage.tsx'
 import { buildingMap, type Game, myPlayer, numberWord, type StepKey } from './model.ts'
+import { PlayPage } from '../play/PlayPage.tsx'
+import { StartGame } from '../play/StartGame.tsx'
 import { PlaceSystems } from './PlaceSystems.tsx'
 import { PlayersCard } from './PlayersCard.tsx'
 import { Progress } from './Progress.tsx'
@@ -25,7 +29,6 @@ import { type Change, useChange } from './useChange.ts'
 import { type Placing, usePlacing } from './usePlacing.ts'
 
 const g = copy.game
-const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
 
 interface Entry {
   status: 'entering' | 'done' | 'refused' | 'failed'
@@ -135,24 +138,39 @@ function stepContent(game: Game, change: Change, placing: Placing, key: StepKey,
       </>
     )
   }
-  if (key === 'map') return <PlaceSystems game={game} placing={placing} />
+  if (key === 'map') {
+    return (
+      <Stack spacing={3}>
+        <PlaceSystems game={game} placing={placing} />
+        {game.isOrganiser && state === 'now' && <StartGame game={game} />}
+      </Stack>
+    )
+  }
   if (key === 'gameDay') return <GameDay game={game} />
   return null
 }
 
-function Loaded({
-  game,
-  updatedAt,
-  refresh,
-  notice,
-  problem,
-}: {
-  game: Game
-  updatedAt: number
-  refresh: () => void
-  notice?: string
-  problem?: string
-}) {
+function Loaded({ game, notice, problem }: { game: Game; notice?: string; problem?: string }) {
+  const live = useLive(game.id)
+  return (
+    <>
+      <LiveStatus status={live} />
+      {notice && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          {notice}
+        </Alert>
+      )}
+      {problem && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {problem}
+        </Alert>
+      )}
+      {game.play ? <PlayPage game={game} /> : <Drafting game={game} />}
+    </>
+  )
+}
+
+function Drafting({ game }: { game: Game }) {
   const change = useChange(game.id)
   const playersChange = useChange(game.id)
   const manageChange = useChange(game.id)
@@ -168,29 +186,11 @@ function Loaded({
   )
   return (
     <>
-      {notice && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          {notice}
-        </Alert>
-      )}
-      {problem && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {problem}
-        </Alert>
-      )}
       <Header game={game} />
       <Box component="section" aria-label={g.steps} sx={{ mt: 3 }}>
-        <Stack direction="row" sx={{ mb: 1.5, alignItems: 'center', flexWrap: 'wrap', columnGap: 1 }}>
-          <Typography variant="overline" color="primary" component="h2" sx={{ flexGrow: 1 }}>
-            {g.steps}
-          </Typography>
-          <Typography variant="caption" color="textSecondary">
-            {g.updatedAt(time.format(new Date(updatedAt)))}
-          </Typography>
-          <Button size="small" onClick={refresh}>
-            {g.checkForUpdates}
-          </Button>
-        </Stack>
+        <Typography variant="overline" color="primary" component="h2" sx={{ display: 'block', mb: 1.5 }}>
+          {g.steps}
+        </Typography>
         <Typography sx={{ mb: 2.5 }}>{intro}</Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: buildingMap(game) ? 'minmax(0, 1fr)' : { xs: '1fr', md: '7fr 5fr' }, gap: 3, alignItems: 'start' }}>
           <Stack spacing={3}>
@@ -229,9 +229,7 @@ export function GamePage() {
   else if (entry.status === 'failed') content = <Failed error={entry.error!} retry={entry.retry} />
   else if (entry.status === 'entering') content = <LoadingCards />
   else if (game.data && !fatal)
-    content = (
-      <Loaded game={game.data} updatedAt={game.dataUpdatedAt} refresh={() => void game.refetch()} notice={entry.notice} problem={problem} />
-    )
+    content = <Loaded game={game.data} notice={entry.notice} problem={problem} />
   else if (fatal) content = message(game.error!.message)
   else if (game.error) content = <Failed error={game.error} retry={() => void game.refetch()} />
   else content = <LoadingCards />

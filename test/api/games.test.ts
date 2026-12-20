@@ -137,6 +137,20 @@ describe('access', () => {
     expect((await (await signedIn()).send('DELETE', path)).status).toBe(403)
   })
 
+  it('keeps the victory points and strategy cards through saving, and when an update leaves them out', async () => {
+    const { organiser, path } = await setUp({ victoryPoints: 14, cardsEach: 1 })
+    const kept = (game: GameView) => [game.victoryPoints, game.cardsEach]
+    expect(kept(await organiser.ok<GameView>('GET', path))).toEqual([14, 1])
+    const { expansionIds, method, setSize, setsVisible, colourMode, speakerMode } = settingsOf(newGame)
+    const settings = { expansionIds, method, setSize, setsVisible, colourMode, speakerMode, seatMode: 'random' }
+    expect(kept(await organiser.ok<GameView>('PUT', `${path}/settings`, settings))).toEqual([14, 1])
+    const current = await organiser.ok<GameView>('GET', path)
+    const players = current.players.map((p) => ({ id: p.id, name: p.name }))
+    const form = { ...settings, title: 'Friday game', plannedDate: null, note: '', players }
+    expect(kept(await organiser.ok<GameView>('PUT', path, form))).toEqual([14, 1])
+    expect(kept(await organiser.ok<GameView>('GET', path))).toEqual([14, 1])
+  })
+
   it('stops an old link as soon as it is reset or its player is replaced', async () => {
     const { organiser, path, players } = await setUp()
     await organiser.ok<GameView>('POST', `${players[0]!.path}/reset-link`)

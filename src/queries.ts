@@ -2,7 +2,8 @@ import { type DefaultOptions, useQuery } from '@tanstack/react-query'
 import type { InferResponseType } from 'hono/client'
 import type { Catalogue } from '../worker/draft/model.ts'
 import type { GameView } from '../worker/draft/view.ts'
-import { answer, api } from './api.ts'
+import type { ScreenView } from '../worker/play/view.ts'
+import { answer, api, isGone } from './api.ts'
 
 export const queryDefaults: DefaultOptions = {
   queries: { refetchOnWindowFocus: true, refetchInterval: false, retry: false, staleTime: 0 },
@@ -19,6 +20,7 @@ export const keys = {
   game: (id: string) => ['game', id] as const,
   assigning: (id: string) => ['assigning', id] as const,
   links: (id: string) => ['game', id, 'links'] as const,
+  screen: (id: string) => ['screen', id] as const,
 }
 
 export const useCatalogue = () =>
@@ -55,3 +57,10 @@ export const useLinks = (id: string, enabled: boolean) =>
   })
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => answer<Me>(api.auth.me.$get()) })
+
+export const useScreen = (id: string, lost: boolean) =>
+  useQuery({
+    queryKey: keys.screen(id),
+    queryFn: () => answer<ScreenView>(api.games[':gameId'].screen.$get({ param: { gameId: id } })),
+    refetchInterval: (query) => (lost && !isGone(query.state.error) ? 60_000 : false),
+  })

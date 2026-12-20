@@ -6,6 +6,7 @@ import { type GameMap, type Space, spaceKey } from '../map/spaces.ts'
 import { expansionsOf } from '../map/strings.ts'
 import type { Expansion } from '../map/tiles.ts'
 import { usualWeights } from '../map/value.ts'
+import { inPlay, playLocked } from '../play/state.ts'
 import type { Actor } from './game.ts'
 import { type Build, type Chance, type Game, GameError, type LayoutChoice, type Placement, type Player } from './model.ts'
 
@@ -81,9 +82,10 @@ export function withoutBuild(game: Game): Game {
 }
 
 export function setMap(game: Game, { slug, link, openedFrom }: LayoutChoice): Game {
-  const ended = !!game.build && hasEnded(game.build)
+  const ended = !!game.build && (game.build.closed || hasEnded(game.build))
   if (hasChoice(game) && !(ended && link !== null)) throw buildLocked()
   const build = ended && game.build ? { ...game.build, closed: true } : null
+  if (inPlay(game) && link === null) throw playLocked()
   if (link === null) {
     if (slug !== null && !boardBySlug.has(slug)) throw new GameError('invalid', 'That board layout is not available.')
     return checkSystems({ ...game, layoutSlug: slug, map: null, build: null })
@@ -94,6 +96,7 @@ export function setMap(game: Game, { slug, link, openedFrom }: LayoutChoice): Ga
     throw new GameError('conflict', 'The map has changed since you opened the map builder. Go back to the game and open the map builder again.')
   }
   if (ended && !sameShape(content.map.spaces, layoutSpaces(game))) throw buildLocked()
+  if (inPlay(game) && !sameShape(content.map.spaces, layoutSpaces(game))) throw playLocked()
   const takesTiles = game.systemMode === 'organiser' || build !== null
   const systems = new Set(content.map.spaces.filter((s) => s.kind === 'system').map(spaceKey))
   const source = takesTiles || !game.map || Object.keys(content.map.tiles).length > 0 ? content : game.map
@@ -194,4 +197,9 @@ export function undoPlacement(game: Game, actor: Actor, position: number): Game 
 export function restartBuild(game: Game): Game {
   if (!game.build) throw new GameError('conflict', 'Players have not started placing systems.')
   return withoutBuild(game)
+}
+
+export function closeBuild(game: Game): Game {
+  if (!game.build || game.build.closed) return game
+  return { ...game, map: savedOf(game), build: { ...game.build, closed: true } }
 }

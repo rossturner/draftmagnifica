@@ -34,28 +34,61 @@ const settings = {
   handMode: z.enum(['kept', 'passed']).default('kept'),
 }
 
+const play = {
+  victoryPoints: z.union([z.literal(10), z.literal(12), z.literal(14)]),
+  cardsEach: z.union([z.literal(1), z.literal(2)]),
+}
+
 const layout = z.object({ slug: id.nullable(), link: z.string().max(5000).nullable(), openedFrom: z.string().max(5000).nullish() })
 
 const position = z.number().int().min(0)
 
+const requestId = z.string().min(1).max(64)
+const counter = z.number().int().min(0)
+const objective = id
+const action = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('choose'), card: id, chooser: id, receiver: id.optional() }),
+  z.object({ kind: z.literal('giveBack'), card: id }),
+  z.object({ kind: z.enum(['endTurn', 'pass', 'act', 'speaker', 'zero']), playerId: id }),
+  z.object({ kind: z.enum(['next', 'previous']), counter }),
+  z.object({ kind: z.enum(['reveal', 'unreveal']), objective }),
+  z.object({ kind: z.literal('change'), from: objective, to: objective }),
+  z.object({ kind: z.enum(['score', 'unscore']), objective, playerId: id }),
+  z.object({ kind: z.literal('secret'), playerId: id, points: z.union([z.literal(1), z.literal(-1)]), again: z.boolean().optional() }),
+  z.object({ kind: z.literal('law'), law: id, playerId: id.optional(), secret: id.optional(), scorer: id.optional() }),
+  z.object({ kind: z.enum(['discard', 'removeLaw']), law: id }),
+  z.object({ kind: z.literal('moveLaw'), law: id, playerId: id }),
+  z.object({ kind: z.literal('points'), source: id, players: z.array(z.object({ playerId: id, points: z.number().int() })).min(1).max(9), from: id.optional(), description: z.string().max(100).optional(), again: z.boolean().optional() }),
+  z.object({ kind: z.literal('move'), position: counter, from: id, playerId: id }),
+  z.object({ kind: z.literal('remove'), position: counter, playerId: id }),
+  z.object({ kind: z.literal('finish'), winner: id, counter }),
+])
+
 export const schemas = {
+  playStart: z.object({ requestId, speakerPlayerId: id.nullable(), victoryPoints: z.number().int(), cardsEach: z.number().int() }),
+  playRecord: z.object({ requestId, action }),
+  playUndo: z.object({ counter }),
   placement: z.object({ position, tile: id, key: z.string().regex(/^-?\d{1,2},-?\d{1,2}$/) }),
   undo: z.object({ position }),
   newGame: z.object({
     ...details,
     note: details.note.default(''),
     ...settings,
+    victoryPoints: play.victoryPoints.default(10),
+    cardsEach: play.cardsEach.default(2),
     playerNames: z.array(name).max(9, 'A game can have at most 9 players.'),
     layout: layout.optional(),
   }),
   gameForm: z.object({
     ...details,
     ...settings,
+    victoryPoints: play.victoryPoints.optional(),
+    cardsEach: play.cardsEach.optional(),
     players: z.array(z.object({ id: id.nullable(), name })).max(9, 'A game can have at most 9 players.'),
     layout: layout.optional(),
   }),
   details: z.object(details),
-  settings: z.object(settings),
+  settings: z.object({ ...settings, victoryPoints: play.victoryPoints.optional(), cardsEach: play.cardsEach.optional() }),
   layout,
   seats: z.object({ playerIds: ids }),
   speaker: z.object({ playerId: id }),

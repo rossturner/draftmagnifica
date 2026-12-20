@@ -4,6 +4,7 @@ import { expansionsIn } from '../../worker/draft/map.ts'
 import type { LayoutChoice } from '../../worker/draft/model.ts'
 import { answer, api } from '../api.ts'
 import { copy } from '../copy.ts'
+import { useBusy } from '../live/busy.ts'
 import { layoutError } from '../pages/gameForm.ts'
 import { LayoutSection } from '../pages/LayoutSection.tsx'
 import type { Game } from './model.ts'
@@ -15,6 +16,7 @@ export function ChooseLayout({ game, onClose }: { game: Game; onClose: () => voi
   const id = useId()
   const change = useChange(game.id)
   const [layout, setLayout] = useState<LayoutChoice>({ slug: null, link: null })
+  useBusy(layout.slug !== null || layout.link !== null)
   const { expansionIds } = game
   const expansions = useMemo(() => expansionsIn({ expansionIds }), [expansionIds])
   const error = layoutError({ ...game, layout })

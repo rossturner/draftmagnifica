@@ -1,6 +1,8 @@
 import { type Compilable, type Insertable, sql } from 'kysely'
 import { type Game, GameError, type Player } from '../draft/model.ts'
 import { chosenExpansions } from '../map/link.ts'
+import type { PlayRecord } from '../play/model.ts'
+import { playState } from '../play/state.ts'
 import type { Expansion } from '../map/tiles.ts'
 import { chunked, type Db, runBatch } from './client.ts'
 import { lockedFrom, mapFrom, optionRow, optionsFrom, spaceRows, weightRows, weightsFrom } from './map-rows.ts'
@@ -17,7 +19,7 @@ const flag = (value: boolean) => (value ? 1 : 0)
 
 export async function loadGame(db: Db, id: string): Promise<Game | null> {
   const players = () => db.selectFrom('player').select('id').where('game_id', '=', id)
-  const [game, expansions, draft, playerRows, bans, rankings, preferences, colours, dealt, assignments, ownMap, spaces, weights, handRows, placementRows] =
+  const [game, expansions, draft, playerRows, bans, rankings, preferences, colours, dealt, assignments, ownMap, spaces, weights, handRows, placementRows, recordRows, recordPlayerRows] =
     await Promise.all([
       db.selectFrom('game').selectAll().where('id', '=', id).executeTakeFirst(),
       db.selectFrom('game_expansion').select('expansion_id').where('game_id', '=', id).execute(),
@@ -34,8 +36,15 @@ export async function loadGame(db: Db, id: string): Promise<Game | null> {
       db.selectFrom('game_map_weight').selectAll().where('game_id', '=', id).execute(),
       db.selectFrom('hand_tile').selectAll().where('game_id', '=', id).orderBy('position').execute(),
       db.selectFrom('placement').selectAll().where('game_id', '=', id).orderBy('position').execute(),
+      db.selectFrom('play_record').selectAll().where('game_id', '=', id).orderBy('position').execute(),
+      db.selectFrom('play_record_player').selectAll().where('game_id', '=', id).orderBy('position').orderBy('role').execute(),
     ])
   if (!game || !draft) return null
+  const recordPlayers = new Map<number, PlayRecord['players']>()
+  for (const p of recordPlayerRows) {
+    if (!recordPlayers.has(p.position)) recordPlayers.set(p.position, [])
+    recordPlayers.get(p.position)!.push({ playerId: p.player_id, role: p.role, points: p.points })
+  }
 
   return {
     id: game.id,
@@ -53,6 +62,22 @@ export async function loadGame(db: Db, id: string): Promise<Game | null> {
     systemMode: game.system_mode,
     mapVisibility: game.map_visibility,
     handMode: game.hand_mode,
+    victoryPoints: game.victory_points,
+    cardsEach: game.cards_each,
+    records: recordRows.map((r): PlayRecord => ({
+      position: r.position,
+      kind: r.kind,
+      card: r.card,
+      fromCard: r.from_card,
+      description: r.description,
+      refersTo: r.refers_to,
+      requestId: r.request_id,
+      recordedBy: r.recorded_by,
+      recordedByName: r.recorded_by_name,
+      recordedAt: r.recorded_at,
+      players: recordPlayers.get(r.position) ?? [],
+    })),
+    playCounter: game.play_counter,
     layoutSlug: game.layout_slug,
     mapRevealed: game.map_revealed === 1,
     map: ownMap
@@ -114,7 +139,7 @@ export async function listGames(db: Db, organiserId: string) {
   const rows = await db
     .selectFrom('game')
     .innerJoin('draft', 'draft.game_id', 'game.id')
-    .select(['game.id', 'draft.method', 'game.title', 'game.planned_date as plannedDate', 'game.stage', 'game.created_at as createdAt', 'game.system_mode as systemMode'])
+    .select(['game.id', 'draft.method', 'game.title', 'game.planned_date as plannedDate', 'game.stage', 'game.created_at as createdAt', 'game.system_mode as systemMode', 'game.play_round as playRound'])
     .select((eb) => [
       eb.fn
         .coalesce(
@@ -185,6 +210,7 @@ export async function listGames(db: Db, organiserId: string) {
           sql.lit(0),
         )
         .as('dealt'),
+      eb.selectFrom('player').select('player.name').whereRef('player.id', '=', 'game.play_winner_id').as('winnerName'),
     ])
     .where('game.organiser_id', '=', organiserId)
     .orderBy('game.created_at', 'desc')
@@ -271,6 +297,7 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
     queries.push(...mapRows(db, after))
   }
   queries.push(...buildQueries(db, before, after))
+  queries.push(...recordQueries(db, before, after))
 
   const kept = new Set(after.removedPlayersBans.map((b) => b.id))
   const dropped = before.removedPlayersBans.filter((b) => !kept.has(b.id)).map((b) => b.id)
@@ -329,6 +356,20 @@ function buildQueries(db: Db, before: Game, after: Game): Compilable[] {
   return queries
 }
 
+function recordQueries(db: Db, before: Game, after: Game): Compilable[] {
+  if (before.records === after.records) return []
+  const differs = after.records.findIndex((r, i) => r !== before.records[i])
+  const kept = differs < 0 ? after.records.length : differs
+  const queries: Compilable[] = []
+  if (before.records.length > kept) queries.push(db.deleteFrom('play_record').where('game_id', '=', after.id).where('position', '>=', kept))
+  const added = after.records.slice(kept)
+  const rows = added.map((r) => ({ game_id: after.id, position: r.position, kind: r.kind, card: r.card, from_card: r.fromCard, description: r.description, refers_to: r.refersTo, request_id: r.requestId, recorded_by: r.recordedBy, recorded_by_name: r.recordedByName, recorded_at: r.recordedAt }))
+  const players = added.flatMap((r) => r.players.map((p) => ({ game_id: after.id, position: r.position, player_id: p.playerId, role: p.role, points: p.points })))
+  queries.push(...chunked(rows).map((chunk) => db.insertInto('play_record').values(chunk)))
+  queries.push(...chunked(players).map((chunk) => db.insertInto('play_record_player').values(chunk)))
+  return queries
+}
+
 function settingsChanged(before: Game, after: Game): boolean {
   const sorted = (game: Game) => [...game.expansionIds].sort().join()
   return (
@@ -340,6 +381,7 @@ function settingsChanged(before: Game, after: Game): boolean {
 }
 
 function gameColumns(game: Game) {
+  const play = playState(game)
   return {
     organiser_id: game.organiserId,
     title: game.title,
@@ -351,6 +393,11 @@ function gameColumns(game: Game) {
     system_mode: game.systemMode,
     map_visibility: game.mapVisibility,
     hand_mode: game.handMode,
+    victory_points: game.victoryPoints,
+    cards_each: game.cardsEach,
+    play_counter: game.playCounter,
+    play_round: play?.round ?? null,
+    play_winner_id: play?.winner ?? null,
     layout_slug: game.layoutSlug,
     map_revealed: flag(game.mapRevealed),
     build_closed: flag(game.build?.closed ?? false),
@@ -457,4 +504,12 @@ const playerTableInserts = (db: Db): { [T in PlayerTable]: (rows: PlayerRows[T])
 function insertPlayerRows<T extends PlayerTable>(db: Db, table: T, rows: PlayerRows[T]): Compilable[] {
   const insert: (rows: PlayerRows[T]) => Compilable = playerTableInserts(db)[table]
   return chunked(rows).map((chunk) => insert(chunk))
+}
+
+export async function connectable(db: Db, gameId: string) {
+  const [game, players] = await Promise.all([
+    db.selectFrom('game').select(['id', 'organiser_id']).where('id', '=', gameId).executeTakeFirst(),
+    db.selectFrom('player').select(['id', 'link_version']).where('game_id', '=', gameId).execute(),
+  ])
+  return game ? { id: game.id, organiserId: game.organiser_id, players: players.map((p) => ({ id: p.id, linkVersion: p.link_version })) } : null
 }

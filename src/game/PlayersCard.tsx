@@ -23,6 +23,7 @@ import { boards } from '../../worker/map/boards.ts'
 import { answer, api } from '../api.ts'
 import { Failed } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
+import { useBusy } from '../live/busy.ts'
 import { useLinks } from '../queries.ts'
 import { AskName, Confirm } from './dialogs.tsx'
 import { gameMap } from './gameMap.ts'
@@ -75,7 +76,12 @@ function joiningEffect(game: Game): string[] {
 }
 
 function Seats({ game, change }: { game: Game; change: Change }) {
-  const [order, setOrder] = useState(game.players.map((player) => player.id))
+  const ids = game.players.map((player) => player.id)
+  const [edited, setOrder] = useState<string[] | null>(null)
+  const order = edited ? [...edited.filter((id) => ids.includes(id)), ...ids.filter((id) => !edited.includes(id))] : ids
+  const changed = order.join() !== ids.join()
+  if (edited && !changed) setOrder(null)
+  useBusy(changed)
   const move = (index: number, by: number) => {
     const next = [...order]
     ;[next[index], next[index + by]] = [next[index + by]!, next[index]!]
@@ -116,6 +122,7 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
   const [asking, setAsking] = useState<{ kind: 'rename' | 'replace' | 'reset' | 'remove' | 'add'; player?: GamePlayer } | null>(null)
   const [copied, setCopied] = useState<{ playerId: string; url: string } | null>(null)
   const [byHand, setByHand] = useState<string | null>(null)
+  useBusy(asking !== null)
   const gameId = game.id
   const linkOf = (playerId: string) => data?.links.find((link) => link.playerId === playerId)?.url
   const run = (request: Parameters<Change['mutate']>[0]) => change.mutate(request)
@@ -137,7 +144,8 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
   }
   const handUrl = data?.links.find((link) => link.playerId === byHand)?.url
   const player = asking?.player
-  const seatsOpen = game.seatMode === 'manual' && (game.stage === 'setting_up' || (game.stage === 'ready' && game.systemMode === 'players' && !hasPlacementChoice(game)))
+  const playing = !!game.play
+  const seatsOpen = !playing && game.seatMode === 'manual' && (game.stage === 'setting_up' || (game.stage === 'ready' && game.systemMode === 'players' && !hasPlacementChoice(game)))
   const param = player ? { gameId, playerId: player.id } : null
   const close = () => setAsking(null)
   return (
@@ -198,15 +206,17 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
             </ListItem>
           ))}
         </List>
-        <Stack direction="row" sx={{ mt: 1.5 }}>
-          <Button size="small" variant="outlined" onClick={() => setAsking({ kind: 'add' })}>
-            {p.add}
-          </Button>
-        </Stack>
-        {seatsOpen && (
-          <Seats key={game.players.map((each) => each.id).join()} game={game} change={change} />
+        {!playing && (
+          <Stack direction="row" sx={{ mt: 1.5 }}>
+            <Button size="small" variant="outlined" onClick={() => setAsking({ kind: 'add' })}>
+              {p.add}
+            </Button>
+          </Stack>
         )}
-        {game.speakerMode === 'organiser' && (
+        {seatsOpen && (
+          <Seats game={game} change={change} />
+        )}
+        {!playing && game.speakerMode === 'organiser' && (
           <FormControl size="small" fullWidth sx={{ mt: 3 }} disabled={hasPlacementChoice(game)}>
             <InputLabel id="choose-speaker" shrink>
               {p.speaker}
@@ -238,7 +248,7 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
         <MenuItem onClick={() => pick('rename')}>{p.rename}</MenuItem>
         <MenuItem onClick={() => pick('replace')}>{p.replace}</MenuItem>
         <MenuItem onClick={() => pick('reset')}>{p.reset}</MenuItem>
-        <MenuItem onClick={() => pick('remove')}>{p.remove}</MenuItem>
+        {!playing && <MenuItem onClick={() => pick('remove')}>{p.remove}</MenuItem>}
       </Menu>
       {asking?.kind === 'add' && (
         <AskName

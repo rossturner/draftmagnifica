@@ -6,6 +6,7 @@ import { homeTilesOf, neighbours } from '../../worker/map/moves.ts'
 import { tileById } from '../../worker/map/tiles.ts'
 import { answer, api } from '../api.ts'
 import { copy } from '../copy.ts'
+import { useBusy } from '../live/busy.ts'
 import { systemName } from '../map/labels.ts'
 import { SystemTile } from '../map/SystemTile.tsx'
 import { keys } from '../queries.ts'
@@ -79,6 +80,7 @@ function Placing({ game, change, refusal, drawn, turn, held, onEnlarge }: { game
   const { position } = game.build!
   const [tile, setTile] = useState<string | null>(null)
   const [key, setKey] = useState<string | null>(null)
+  useBusy(tile !== null || key !== null)
   const near = useMemo(() => neighbours(map.spaces), [map.spaces])
   const ringsHere = useMemo(() => rings(map.spaces, near), [map.spaces, near])
   const open = openSpaces(ringsHere, map.tiles)
@@ -135,6 +137,7 @@ function useHandOf(game: Game) {
 function Building({ game, change, refusal, build, handOf }: { game: Game; change: Change; refusal: Error | null; build: Build; handOf: ReturnType<typeof useHandOf> }) {
   const [asking, setAsking] = useState(false)
   const [enlarged, setEnlarged] = useState(false)
+  useBusy(asking)
   const drawn = useMemo(() => gameMap(game), [game])
   const { turn, hand, position, total, next } = build
   if (!turn) return null
@@ -199,6 +202,7 @@ function Building({ game, change, refusal, build, handOf }: { game: Game; change
 export function PlaceSystems({ game, placing: { change, refusal } }: { game: Game; placing: PlacingState }) {
   const [restarting, setRestarting] = useState(false)
   const handOf = useHandOf(game)
+  useBusy(restarting)
   const { build, isOrganiser } = game
   const param = { gameId: game.id }
   if (!build) return <Typography>{isOrganiser && game.waitingFor ? words.needs[game.waitingFor] : words.needsOrganiser}</Typography>
@@ -209,7 +213,7 @@ export function PlaceSystems({ game, placing: { change, refusal } }: { game: Gam
   }
   return (
     <Stack spacing={2}>
-      {mapFinished(game) ? <Typography>{words.complete}</Typography> : <Building game={game} change={change} refusal={refusal} build={build} handOf={handOf} />}
+      {mapFinished(game) ? <Typography>{build.position === build.total ? words.complete : words.stopped}</Typography> : <Building game={game} change={change} refusal={refusal} build={build} handOf={handOf} />}
       {(build.canUndo || isOrganiser) && (
         <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
           {build.canUndo && <Button variant="outlined" disabled={change.isPending} onClick={undo}>{isOrganiser ? words.undo : words.takeBack}</Button>}

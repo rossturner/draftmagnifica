@@ -1,10 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boardBySlug } from '../../worker/map/boards.ts'
 import { starting, startingLink, usualOptions, writeSaved } from '../../worker/map/link.ts'
 import { keys } from '../queries.ts'
 import { names, organiser, player, view } from '../test/fixtures.ts'
 import { enter, refuse, reading, renderAt, type Served } from '../test/render.tsx'
+import { latestSocket } from '../test/socket.ts'
 
 const me = (playerId: string) => ({ playerId, ban: null, ranking: null, colourRanking: [], set: [], pick: null })
 const asPlayer = view({ me: me('p1') })
@@ -109,22 +110,13 @@ describe('the top of the game page', () => {
     })
   })
 
-  it('checks for updates only when asked', async () => {
-    const { user, calls } = renderAt('/game/g1', { 'GET /api/games/g1': asPlayer })
-    await screen.findByRole('heading', { level: 1, name: 'Solstice Showdown' })
-    expect(screen.getByText(/^Updated at \d{2}:\d{2}$/)).toBeTruthy()
-    expect(did(calls, 'GET', '/api/games/g1')).toHaveLength(1)
-    await user.click(screen.getByRole('button', { name: 'Check for updates' }))
-    await waitFor(() => expect(did(calls, 'GET', '/api/games/g1')).toHaveLength(2))
-  })
-
   it('keeps the game on the page when a later fetch fails, and says so', async () => {
     let fetches = 0
-    const { user } = renderAt('/game/g1', {
+    renderAt('/game/g1', {
       'GET /api/games/g1': () => (++fetches === 1 ? asPlayer : refuse(500, 'Something went wrong.')),
     })
     await screen.findByRole('heading', { level: 1, name: 'Solstice Showdown' })
-    await user.click(screen.getByRole('button', { name: 'Check for updates' }))
+    act(() => latestSocket().receive({ build: 'test', version: 1, kind: 'changed' }))
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(screen.getByText('Something went wrong.')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1, name: 'Solstice Showdown' })).toBeTruthy()
@@ -132,11 +124,11 @@ describe('the top of the game page', () => {
 
   it('replaces the game with the message when a later fetch finds the link reset', async () => {
     let fetches = 0
-    const { user } = renderAt('/game/g1', {
+    renderAt('/game/g1', {
       'GET /api/games/g1': () => (++fetches === 1 ? asPlayer : refuse(403, 'Open your personal link to see this game.')),
     })
     await screen.findByRole('heading', { level: 1, name: 'Solstice Showdown' })
-    await user.click(screen.getByRole('button', { name: 'Check for updates' }))
+    act(() => latestSocket().receive({ build: 'test', version: 1, kind: 'changed' }))
     expect(await screen.findByText('The organiser of the game has a link for each player.')).toBeTruthy()
     expect(screen.queryByRole('heading', { level: 1, name: 'Solstice Showdown' })).toBeNull()
   })

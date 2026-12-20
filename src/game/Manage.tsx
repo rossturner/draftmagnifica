@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router'
 import { answer, api } from '../api.ts'
 import { copy } from '../copy.ts'
+import { useBusy } from '../live/busy.ts'
 import { keys } from '../queries.ts'
 import { Confirm } from './dialogs.tsx'
 import type { Game } from './model.ts'
@@ -13,6 +14,7 @@ const s = copy.game.setup
 
 export function Manage({ game, change }: { game: Game; change: Change }) {
   const [asking, setAsking] = useState<'start' | 'restart' | 'delete' | null>(null)
+  useBusy(asking !== null)
   const client = useQueryClient()
   const navigate = useNavigate()
   const param = { gameId: game.id }
@@ -70,7 +72,7 @@ export function Manage({ game, change }: { game: Game; change: Change }) {
       {asking === 'restart' && (
         <Confirm
           title={s.restartTitle}
-          body={[s.restartBody, ...(game.build ? [s.restartMap] : [])]}
+          body={[s.restartBody, ...(game.build ? [s.restartMap] : []), ...(game.play ? [s.restartPlay] : [])]}
           confirm={s.restart}
           phrase={s.restartPhrase}
           danger

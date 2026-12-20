@@ -14,6 +14,8 @@ export class ApiError extends Error {
   }
 }
 
+export const isGone = (error: unknown) => error instanceof ApiError && error.status === 404
+
 export async function answer<T>(request: Promise<{ ok: boolean; status: number; text(): Promise<string> }>): Promise<T> {
   const response = await request.catch(() => {
     throw new ApiError(0, copy.site.offline)

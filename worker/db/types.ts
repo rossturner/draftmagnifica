@@ -75,6 +75,7 @@ export interface FactionColour {
 
 export interface Game {
   build_closed: Generated<number>;
+  cards_each: Generated<number>;
   colour_mode: 'faction' | 'players' | 'random';
   created_at: string;
   hand_mode: Generated<'kept' | 'passed'>;
@@ -85,6 +86,9 @@ export interface Game {
   note: Generated<string>;
   organiser_id: string;
   planned_date: string | null;
+  play_counter: Generated<number>;
+  play_round: number | null;
+  play_winner_id: string | null;
   seat_mode: 'manual' | 'random';
   speaker_mode: 'organiser' | 'random' | 'draft' | 'table';
   speaker_player_id: string | null;
@@ -92,6 +96,7 @@ export interface Game {
   system_mode: Generated<'table' | 'organiser' | 'players'>;
   title: string;
   version: number;
+  victory_points: Generated<number>;
 }
 
 export interface GameExpansion {
@@ -175,6 +180,28 @@ export interface Player {
   seat: number;
 }
 
+export interface PlayRecord {
+  card: string | null;
+  description: string | null;
+  from_card: string | null;
+  game_id: string;
+  kind: string;
+  position: number;
+  recorded_at: string;
+  recorded_by: string | null;
+  recorded_by_name: string | null;
+  refers_to: number | null;
+  request_id: string;
+}
+
+export interface PlayRecordPlayer {
+  game_id: string;
+  player_id: string;
+  points: number;
+  position: number;
+  role: 'player' | 'other';
+}
+
 export interface Preference {
   faction_id: string;
   player_id: string;
@@ -241,6 +268,8 @@ export interface DB {
   organiser_identity: OrganiserIdentity;
   organiser_session: OrganiserSession;
   placement: Placement;
+  play_record: PlayRecord;
+  play_record_player: PlayRecordPlayer;
   player: Player;
   preference: Preference;
   ranking: Ranking;

@@ -7,6 +7,7 @@ import { GameMapPage } from './pages/GameMapPage.tsx'
 import { Games } from './pages/Games.tsx'
 import { Home } from './pages/Home.tsx'
 import { ScrollToTop } from './ScrollToTop.tsx'
+import { ScreenPage } from './screen/ScreenPage.tsx'
 import { BoardPage, Boards } from './pages/Boards.tsx'
 import { MapPage } from './pages/MapPage.tsx'
 import { Maps } from './pages/Maps.tsx'
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/games" element={<Games />} />
         <Route path="/account" element={<Account />} />
         <Route path="/games/new" element={<NewGame />} />
+        <Route path="/game/:gameId/screen" element={<ScreenPage />} />
         <Route path="/game/:gameId" element={<GamePage />} />
         <Route path="/game/:gameId/edit" element={<EditGame />} />
         <Route path="/game/:gameId/map" element={<GameMapPage />} />

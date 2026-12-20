@@ -16,6 +16,7 @@ import { useState } from 'react'
 import { answer, api } from '../api.ts'
 import { PlannedDate } from '../components/PlannedDate.tsx'
 import { copy } from '../copy.ts'
+import { useBusy } from '../live/busy.ts'
 import { daysToGo, formatDate } from '../dates.ts'
 import { blank, check, detailsBody, type FormValues, fromGame } from '../pages/gameForm.ts'
 import { type Game, statusOf } from './model.ts'
@@ -80,6 +81,7 @@ function EditDetails({ game, change, onClose }: { game: Game; change: Change; on
 export function Header({ game }: { game: Game }) {
   const change = useChange(game.id)
   const [editing, setEditing] = useState(false)
+  useBusy(editing)
   const status = statusOf(game)
   const date = formatDate(game.plannedDate)
   const [today] = useState(() => new Date())

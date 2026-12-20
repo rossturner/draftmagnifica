@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from 'cf/config'
+import { bindings, defineConfig, exports } from 'cf/config'
 
 export default defineConfig({
   worker: {
@@ -18,6 +18,9 @@ export default defineConfig({
       GOOGLE_CLIENT_SECRET: bindings.secret(),
       DISCORD_CLIENT_ID: bindings.secret(),
       DISCORD_CLIENT_SECRET: bindings.secret(),
+    },
+    exports: {
+      GameRoom: exports.durableObject({ storage: 'sqlite' }),
     },
   },
 })

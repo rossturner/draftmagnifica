@@ -1,4 +1,5 @@
 import type { Saved } from '../map/link.ts'
+import type { PlayRecord } from '../play/model.ts'
 
 export type Stage = 'setting_up' | 'banning' | 'ranking' | 'leftover' | 'picking' | 'ready'
 export type Method = 'ban_rank' | 'dealt_sets' | 'assigned'
@@ -81,6 +82,8 @@ export interface Settings {
   systemMode: SystemMode
   mapVisibility: MapVisibility
   handMode: HandMode
+  victoryPoints: number
+  cardsEach: number
 }
 
 export interface Game extends Settings {
@@ -99,6 +102,8 @@ export interface Game extends Settings {
   map: Saved | null
   mapRevealed: boolean
   build: Build | null
+  records: PlayRecord[]
+  playCounter: number
 }
 
 export interface Catalogue {

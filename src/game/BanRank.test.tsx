@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { catalogue, organiser, player, view } from '../test/fixtures.ts'
 import { enter, renderAt, type Served } from '../test/render.tsx'
+import { latestSocket } from '../test/socket.ts'
 
 type View = ReturnType<typeof view>
 const pool = catalogue.factions.filter((f) => f.expansionId === 'base' || f.expansionId === 'pok').map((f) => f.id)
@@ -106,6 +107,18 @@ describe('ranking', () => {
     for (const name of ['Nomad', 'Winnu', 'Arborec', 'Empyrean']) await user.click(factions.getByRole('button', { name }))
     await user.click(factions.getByRole('button', { name: 'Submit my ranking' }))
     await waitFor(() => expect(body(calls, '/api/games/g1/players/p1/ranking')).toEqual({ factionIds: list, colourIds: [] }))
+  })
+
+  it('keeps an unfinished ranking when the game changes', async () => {
+    let fetched = 0
+    const { user } = renderAt('/game/g1', serve({} as View, { 'GET /api/games/g1': () => ranking({ version: ++fetched, title: fetched > 1 ? 'Renamed' : 'Solstice Showdown' }) }))
+    const factions = within(await screen.findByRole('region', { name: 'Choose factions' }))
+    for (const name of ['Arborec', 'Winnu']) await user.click(factions.getByRole('button', { name }))
+    act(() => latestSocket().open())
+    act(() => latestSocket().receive({ build: 'test', version: 2, kind: 'changed' }))
+    await screen.findByRole('heading', { level: 1, name: 'Renamed' })
+    const ranked = within(step('Choose factions').getByRole('list', { name: 'Your ranking' })).getAllByRole('listitem')
+    expect(ranked.map((item) => item.getAttribute('aria-label'))).toEqual(['1: Arborec', '2: Winnu'])
   })
 
   it('keeps keyboard focus on the ranking after an item reaches the top or is removed', async () => {

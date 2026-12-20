@@ -4,6 +4,7 @@ import { answer, api } from '../api.ts'
 import { copy } from '../copy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { inSentence, shortName, useFactionName } from '../factions/names.ts'
+import { useBusy } from '../live/busy.ts'
 import { chosenTile, gold } from '../theme.ts'
 import { ColourChoice, Refused } from './BanRank.tsx'
 import { type Game, onlyOneLeft, playerName } from './model.ts'
@@ -31,6 +32,7 @@ export function HandEditor({
 }) {
   const [selected, setSelected] = useState<string | null>(initial ?? null)
   const [colourIds, setColourIds] = useState<string[]>(initialColours ?? [])
+  useBusy(selected !== (initial ?? null) || colourIds.join() !== (initialColours ?? []).join())
   const name = useFactionName()
   const own = playerId === game.me?.playerId
   const send = () =>

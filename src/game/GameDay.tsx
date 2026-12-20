@@ -15,8 +15,9 @@ import { copy } from '../copy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { inSentence, shortName, useColourName, useFactionName } from '../factions/names.ts'
 import { gold, ownRow, playerColours } from '../theme.ts'
-import { type Game, type GamePlayer, myPlayer, ordinal, seatLabel } from './model.ts'
+import { bySeat, type Game, type GamePlayer, myPlayer, ordinal, seatLabel } from './model.ts'
 import { PlayerSentence } from './PlayerName.tsx'
+import { StartGame } from '../play/StartGame.tsx'
 
 const d = copy.game.day
 const t = copy.game.table
@@ -67,7 +68,7 @@ function Yours({ game, me }: { game: Game; me: GamePlayer }) {
 
 function Table({ game }: { game: Game }) {
   const names = useNames()
-  const seated = [...game.players].sort((a, b) => (a.seat ?? 0) - (b.seat ?? 0))
+  const seated = bySeat(game.players)
   return (
     <Box>
       <Typography variant="h5" component="h4" gutterBottom>
@@ -227,6 +228,7 @@ export function GameDay({ game }: { game: Game }) {
   const me = myPlayer(game)
   return (
     <Stack spacing={3}>
+      <StartGame game={game} />
       {me?.result?.factionId && <Yours game={game} me={me} />}
       <Table game={game} />
       <How game={game} />

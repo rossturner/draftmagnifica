@@ -46,6 +46,11 @@ export function checkPlayerCount(expansionIds: readonly string[], playerCount: n
   }
 }
 
+export function checkPlayOptions(options: { victoryPoints: number; cardsEach: number }): void {
+  if (![10, 12, 14].includes(options.victoryPoints)) throw new GameError('invalid', 'Choose 10, 12 or 14 victory points.', 'victoryPoints')
+  if (![1, 2].includes(options.cardsEach)) throw new GameError('invalid', 'Choose one or two strategy cards.', 'cardsEach')
+}
+
 export function checkSettings(settings: Settings, playerCount: number, catalogue: Catalogue): void {
   for (const id of settings.expansionIds) {
     const expansion = catalogue.expansions.find((e) => e.id === id)
@@ -57,6 +62,7 @@ export function checkSettings(settings: Settings, playerCount: number, catalogue
     }
   }
   checkPlayerCount(settings.expansionIds, playerCount)
+  checkPlayOptions(settings)
   if (settings.method === 'dealt_sets') {
     const max = maxSetSize(settings.expansionIds, playerCount, catalogue)
     if (settings.setSize === null || settings.setSize < 2 || settings.setSize > max) {

@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { readSaved, writeSaved } from '../../worker/map/link.ts'
 import { names, organiser, player, view } from '../test/fixtures.ts'
 import { refuse, reading, renderAt } from '../test/render.tsx'
+import { latestSocket } from '../test/socket.ts'
 
 const result = { factionId: 'winnu', colourId: 'red', rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false }
 const building = (changes: object = {}, game: object = {}) =>
@@ -20,6 +21,19 @@ it('places the chosen system in the chosen space', async () => {
   await user.click(within(step).getByRole('radio', { name: /Quann/ }))
   await user.click(step.querySelector('[data-space="0,-1"]')!)
   await user.click(within(step).getByRole('button', { name: 'Place system' }))
+  await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ position: 0, tile: '25', key: '0,-1' }))
+})
+
+it('keeps the chosen system and space when the game changes', async () => {
+  let fetched = 0
+  const { user, calls } = renderAt('/game/g1', { 'GET /api/games/g1': () => building({}, { version: ++fetched, title: fetched > 1 ? 'Renamed' : 'Solstice Showdown' }), 'POST /api/games/g1/map/placements': building() })
+  const step = await screen.findByRole('region', { name: 'Map' })
+  await user.click(within(step).getByRole('radio', { name: /Quann/ }))
+  await user.click(step.querySelector('[data-space="0,-1"]')!)
+  act(() => latestSocket().open())
+  act(() => latestSocket().receive({ build: 'test', version: 2, kind: 'changed' }))
+  await screen.findByRole('heading', { level: 1, name: 'Renamed' })
+  await user.click(within(screen.getByRole('region', { name: 'Map' })).getByRole('button', { name: 'Place system' }))
   await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ position: 0, tile: '25', key: '0,-1' }))
 })
 
@@ -60,10 +74,10 @@ it('keeps a refused placement in view after fetching the game again, until the n
   expect(await screen.findByText('Another system has been placed.')).toBeTruthy()
   await screen.findByText('5 of 30 systems placed')
   expect(screen.getByText('Another system has been placed.')).toBeTruthy()
-  await user.click(screen.getByRole('button', { name: 'Check for updates' }))
+  act(() => latestSocket().receive({ build: 'test', version: 1, kind: 'changed' }))
   await screen.findByText('6 of 30 systems placed')
   expect(screen.queryByText('Another system has been placed.')).toBeNull()
-  await user.click(screen.getByRole('button', { name: 'Check for updates' }))
+  act(() => latestSocket().receive({ build: 'test', version: 2, kind: 'changed' }))
   await screen.findByText('5 of 30 systems placed')
   expect(screen.queryByText('Another system has been placed.')).toBeNull()
 })
@@ -97,11 +111,11 @@ it('drops a failed request for a hand when the turn passes', async () => {
   games.unshift(building({ hand: null }, organising))
   await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Show the hand' }))
   expect(await screen.findByText('Something went wrong.')).toBeTruthy()
-  await user.click(await screen.findByRole('button', { name: 'Check for updates' }))
+  act(() => latestSocket().receive({ build: 'test', version: 1, kind: 'changed' }))
   await screen.findByRole('button', { name: 'Place for Marcus' })
   expect(screen.queryByText('Something went wrong.')).toBeNull()
   games.unshift(building({ hand: null }, organising))
-  await user.click(screen.getByRole('button', { name: 'Check for updates' }))
+  act(() => latestSocket().receive({ build: 'test', version: 2, kind: 'changed' }))
   await screen.findByRole('button', { name: 'Place for Hannah' })
   expect(screen.queryByText('Something went wrong.')).toBeNull()
 })

@@ -2,6 +2,7 @@ import { Box, ButtonBase, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
 import { Failed, LoadingCards } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
+import { useBusy } from '../live/busy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { shortName } from '../factions/names.ts'
 import { useCatalogue } from '../queries.ts'
@@ -24,6 +25,7 @@ export function FactionGrid({
   onSelect: (factionId: string) => void
 }) {
   const [search, setSearch] = useState('')
+  useBusy(search !== '')
   const { data: catalogue, error, refetch } = useCatalogue()
   if (!catalogue) return error ? <Failed error={error} retry={() => void refetch()} /> : <LoadingCards count={1} />
   const wanted = search.trim().toLowerCase()

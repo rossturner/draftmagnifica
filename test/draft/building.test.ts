@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type Actor, addPlayer, removePlayer, replacePlayer, restartDraft, setSeats, setSpeaker, updateSettings } from '../../worker/draft/game.ts'
-import { mapOf, placeSystem, restartBuild, savedOf, setMap, settleMap, turnOf, undoPlacement } from '../../worker/draft/map.ts'
+import { closeBuild, mapOf, placeSystem, restartBuild, savedOf, setMap, settleMap, turnOf, undoPlacement } from '../../worker/draft/map.ts'
 import type { Game, Settings } from '../../worker/draft/model.ts'
 import { handForTurn, viewGame } from '../../worker/draft/view.ts'
 import { boardBySlug } from '../../worker/map/boards.ts'
@@ -128,6 +128,11 @@ describe('taking back', () => {
     const different = startingLink(boardBySlug.get('5-standard')!)
     expect(failure(() => setMap(game, { slug: null, link: different })).code).toBe('conflict')
     expect(failure(() => undo(closed, organiser)).code).toBe('conflict')
+  })
+
+  it('lets the organiser edit a map that was closed before every system was placed', () => {
+    const game = closeBuild(placeOne(building(6)))
+    expect(mapOf(edited(game)).tiles).toEqual(mapOf(game).tiles)
   })
 
   it('does not keep locks from an edited finished map after a restart', () => {

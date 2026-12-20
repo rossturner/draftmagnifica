@@ -100,6 +100,8 @@ export async function renameOrganiser(db: Db, organiserId: string, displayName: 
   await db.updateTable('organiser').set({ display_name: displayName }).where('id', '=', organiserId).execute()
 }
 
-export async function deleteOrganiser(db: Db, organiserId: string): Promise<void> {
+export async function deleteOrganiser(db: Db, organiserId: string): Promise<{ id: string; version: number }[]> {
+  const games = await db.selectFrom('game').select(['id', 'version']).where('organiser_id', '=', organiserId).execute()
   await db.deleteFrom('organiser').where('id', '=', organiserId).execute()
+  return games
 }

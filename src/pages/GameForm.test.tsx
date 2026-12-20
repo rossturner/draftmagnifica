@@ -35,8 +35,19 @@ describe('creating a game', () => {
       systemMode: 'table',
       mapVisibility: 'start',
       handMode: 'kept',
+      victoryPoints: 10,
+      cardsEach: 2,
       playerNames: ['Rachel', 'Hannah', 'Player 3'],
     })
+  })
+
+  it('sends the victory points to win and the strategy cards for each player', async () => {
+    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
+    await enter(user, await screen.findByLabelText('Title'), 'Solstice Showdown')
+    await user.click(screen.getByRole('radio', { name: /12/ }))
+    await user.click(screen.getByRole('radio', { name: /One each/ }))
+    await user.click(screen.getByRole('button', { name: 'Create game' }))
+    await waitFor(() => expect(sent(calls, 'POST', '/api/games')).toMatchObject({ victoryPoints: 12, cardsEach: 1 }))
   })
 
   it('keeps a speaker or colours choice when the organiser looks at another faction method and comes back', async () => {
@@ -124,6 +135,8 @@ describe('changing a game before the draft starts', () => {
       systemMode: 'table',
       mapVisibility: 'start',
       handMode: 'kept',
+      victoryPoints: 10,
+      cardsEach: 2,
       players: [
         { id: 'p1', name: 'Hannah' },
         { id: 'p2', name: 'Marc' },

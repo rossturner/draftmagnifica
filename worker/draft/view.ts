@@ -4,6 +4,7 @@ import { leftoverFactions, leftoverTurn, rankableFactions, type Actor } from './
 import { availableColours, factionPool, minimumRanking } from './limits.ts'
 import { fits, heldBy, lastChoice, savedOf, turnIn, turnOf, waitingFor, withoutBuild } from './map.ts'
 import { type Catalogue, type Game, GameError } from './model.ts'
+import { viewPlay } from '../play/view.ts'
 
 export function handForTurn(game: Game) {
   const turn = turnOf(game)
@@ -57,6 +58,8 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
 
   return {
     id: game.id,
+    version: game.version,
+    play: viewPlay(game),
     title: game.title,
     plannedDate: game.plannedDate,
     note: game.note,
@@ -70,6 +73,8 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
     systemMode: game.systemMode,
     mapVisibility: game.mapVisibility,
     handMode: game.handMode,
+    victoryPoints: game.victoryPoints,
+    cardsEach: game.cardsEach,
     map: { link: writeSaved(sent), layoutSlug: game.layoutSlug, own: withoutBuild(game).map !== null, hidden, fits: fits(game) },
     speakerPlayerId: game.speakerPlayerId,
     build: viewBuild(game, actor),

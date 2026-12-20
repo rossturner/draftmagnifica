@@ -16,9 +16,11 @@ See [README.md](README.md) for commands, database changes and deployment. Run `n
 
 ## Architecture in brief
 
-One Cloudflare Worker serves the React app and a Hono API under `/api`, with one D1 database. The pages are in `src/`.
+One Cloudflare Worker serves the React app and a Hono API under `/api`, with one D1 database and one Durable Object for each game's live connections. The pages are in `src/`.
 
 - `worker/draft/`: the draft rules, as pure functions from one `Game` to a new one. `viewGame` decides what each person may see.
+- `worker/play/`: the rules of a game in play, as pure functions from the records to the state of play.
+- `worker/live/`: the game's room, a Durable Object holding the open connections.
 - `worker/db/`: loads a whole game and saves only what changed, in one batch that fails as `StaleGame` if someone saved first.
 - `worker/auth/`: Google and Discord sign-in for organisers, and HMAC-signed personal links for players.
 - `worker/game-access.ts`: `access('anyone' | 'manager')` identifies the caller, and `changeGame` loads, applies a rule and saves, retrying once.
@@ -37,12 +39,13 @@ One Cloudflare Worker serves the React app and a Hono API under `/api`, with one
 - Write few tests, each for a mistake that would matter: a wrong draft, a leaked choice, lost data, someone locked out, or a page action that stops working. Test it once, at the lowest level that can catch it, with the failing test first. Never test wording, styling, layout or that something is shown. Keep the whole run fast.
 - Deploy only when the owner asks. Otherwise commit locally and say the change is ready to deploy. The same goes for production database migrations and Worker secrets. How to deploy is in the README.
 - Never persist JSON documents, either as a blob per entity or inside a column. Use relational tables with typed columns.
-- Don't poll for updates. The free plan has a daily request limit, so fetch when the page opens, when the user returns to the tab, after they submit, and when they press refresh.
+- Don't poll for updates. The free plan has a daily request limit. Pages are told of changes over a live connection to the game's room, and fetch when they open, when the person returns to them, when the connection reopens, and after they submit. The shared screen alone fetches once a minute while its connection is lost.
+- After every saved change, tell the game's room. Never push anything hidden: before play only that the game changed, in play only the state of play.
 - Never send a player's ban or ranking to other players before its reveal. Send only who has submitted.
 - Never send a hand of system tiles to anyone but the player holding it. The one exception is the organiser's hand route, which sends only the hand of the player whose turn it is.
 - Every change to a game goes through `changeGame` in `worker/game-access.ts`. It retries if someone else changed the game first, so rule functions must not have side effects.
-- Build every response that describes a game with `viewGame`, which decides what each person may see.
-- Keep `worker/draft/` free of database, HTTP, clock and randomness. Pass randomness in as `Chance`.
+- Build every response that describes a game with `viewGame`, which decides what each person may see, or with `viewScreen` for the shared screen.
+- Keep `worker/draft/`, `worker/map/` and `worker/play/` free of database, HTTP, clock and randomness. Pass randomness in as `Chance`.
 - Rule functions must return the same `Player` object for players they don't change. `saveGame` uses that to find what to write.
 - Text people read goes in `src/copy.ts`, in the voice set out under "Wording" in `docs/architecture.md`: what the step is, what to do and what happens next, with no contractions and no sentence built from a list of player names.
 - Draw a faction's icon with `FactionIcon`, so that selecting it opens the faction's information. Put it beside a button, never inside one. The exception is a player's name in text, where `PlayerName` puts a small plain picture before it.

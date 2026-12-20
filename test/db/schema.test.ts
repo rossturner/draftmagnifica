@@ -93,7 +93,7 @@ it('stores a draft whose factions are assigned by the organiser', async () => {
   const organiserId = crypto.randomUUID()
   await db.insertInto('organiser').values({ id: organiserId, display_name: 'Org', created_at: '2026-01-01' }).execute()
   const game = createGame(
-    { title: 'Assigned', plannedDate: null, note: '', expansionIds: [], method: 'assigned', setSize: null, setsVisible: null, seatMode: 'manual', colourMode: 'faction', speakerMode: 'table', systemMode: 'table', mapVisibility: 'start', handMode: 'kept', playerNames: ['Hannah', 'Marcus', 'Priya'] },
+    { title: 'Assigned', plannedDate: null, note: '', expansionIds: [], method: 'assigned', setSize: null, setsVisible: null, seatMode: 'manual', colourMode: 'faction', speakerMode: 'table', systemMode: 'table', mapVisibility: 'start', handMode: 'kept', victoryPoints: 10, cardsEach: 2, playerNames: ['Hannah', 'Marcus', 'Priya'] },
     organiserId,
     '2026-12-19T00:00:00.000Z',
     await loadCatalogue(db),

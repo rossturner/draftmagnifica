@@ -7,6 +7,8 @@ import {
   FormGroup,
   FormHelperText,
   IconButton,
+  Radio,
+  RadioGroup,
   Stack,
   TextField,
   Typography,
@@ -14,9 +16,11 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useMemo, useState } from 'react'
 import { Navigate, Link as RouterLink, useNavigate, useParams } from 'react-router'
-import type { ColourMode, SpeakerMode } from '../../worker/draft/model.ts'
+import { MAX_PLAYERS, maxPlayers } from '../../worker/draft/limits.ts'
 import { expansionsIn } from '../../worker/draft/map.ts'
+import type { ColourMode, SpeakerMode } from '../../worker/draft/model.ts'
 import type { GameView } from '../../worker/draft/view.ts'
+import { choosesCardsEach } from '../../worker/play/state.ts'
 import { ApiError, answer, api } from '../api.ts'
 import { type Choice, ChoiceCards } from '../components/ChoiceCards.tsx'
 import { Layout } from '../components/Layout.tsx'
@@ -26,7 +30,6 @@ import { SmallChoice } from '../components/SmallChoice.tsx'
 import { copy } from '../copy.ts'
 import { useChange } from '../game/useChange.ts'
 import { keys, useCatalogue, useGame, useMe } from '../queries.ts'
-import { MAX_PLAYERS, maxPlayers } from '../../worker/draft/limits.ts'
 import { LayoutSection } from './LayoutSection.tsx'
 import { blank, check, type FormErrors, type FormValues, type SettledLayout, fromGame, layoutError, maxDealt, movedLayout, newRow, playerName, setSizeFor, settleExpansions, speakerFor, colourFor, toBody, withPlayers } from './gameForm.ts'
 
@@ -224,6 +227,21 @@ function Form({
           {f.addPlayer}
         </Button>
       </Section>
+      <Section title={f.victoryPoints} help={f.victoryPointsHelp}>
+        <RadioGroup row aria-label={f.victoryPoints} value={values.victoryPoints} onChange={(event) => set({ victoryPoints: Number(event.target.value) as FormValues['victoryPoints'] })}>
+          {([10, 12, 14] as const).map((points) => (
+            <FormControlLabel key={points} value={points} control={<Radio />} label={String(points)} />
+          ))}
+        </RadioGroup>
+      </Section>
+      {choosesCardsEach(values.players.length) && (
+        <Section title={f.cardsEach} help={f.cardsEachHelp}>
+          <RadioGroup row aria-label={f.cardsEach} value={values.cardsEach} onChange={(event) => set({ cardsEach: Number(event.target.value) as FormValues['cardsEach'] })}>
+            <FormControlLabel value={1} control={<Radio />} label={f.oneEach} />
+            <FormControlLabel value={2} control={<Radio />} label={f.twoEach} />
+          </RadioGroup>
+        </Section>
+      )}
       <Section title={f.setup} cards>
         <ChoiceCards
           label={f.setup}

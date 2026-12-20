@@ -2,6 +2,7 @@ import type { Catalogue } from '../../worker/draft/model.ts'
 import { boardBySlug } from '../../worker/map/boards.ts'
 import { startingLink } from '../../worker/map/link.ts'
 import type { GameView } from '../../worker/draft/view.ts'
+import type { ScreenView } from '../../worker/play/view.ts'
 
 const faction = (id: string, name: string, expansionId: string, colourIds: string[] = []) => ({ id, name, expansionId, colourIds })
 
@@ -59,6 +60,8 @@ export const names = ['Hannah', 'Marcus', 'Priya', 'Rachel', 'Thomas', 'Georgia'
 
 export const view = (changes: Partial<View> = {}): View => ({
   id: 'g1',
+  version: 0,
+  play: null,
   title: 'Solstice Showdown',
   plannedDate: '2027-01-16',
   note: '',
@@ -72,6 +75,8 @@ export const view = (changes: Partial<View> = {}): View => ({
   systemMode: 'table',
   mapVisibility: 'start',
   handMode: 'kept',
+  victoryPoints: 10,
+  cardsEach: 2,
   map: { link: startingLink(boardBySlug.get('6-standard')!), layoutSlug: null, own: false, hidden: false, fits: true },
   build: null,
   waitingFor: null,
@@ -89,3 +94,54 @@ export const view = (changes: Partial<View> = {}): View => ({
 })
 
 export const organiser = { 'GET /api/auth/me': { organiser: { displayName: 'Rachel', email: 'rachel@example.com' } } }
+
+type Play = NonNullable<View['play']>
+const playFactions = [['naalu-collective', 'green'], ['federation-of-sol', 'blue'], ['xxcha-kingdom', 'orange'], ['emirates-of-hacan', 'yellow'], ['titans-of-ul', 'pink'], ['nomad', 'purple']] as const
+const cardIds = ['leadership', 'diplomacy', 'politics', 'construction', 'trade', 'warfare', 'technology', 'imperial']
+
+export const playView = (changes: Partial<Play> = {}, game: Partial<View> = {}): View =>
+  view({
+    stage: 'ready',
+    version: 7,
+    speakerPlayerId: 'p3',
+    me: { playerId: 'p1', ban: { factionId: null }, ranking: null, colourRanking: [], set: [], pick: null },
+    players: names.map((name, i) => player(`p${i + 1}`, name, { seat: i + 1, result: { factionId: playFactions[i]![0], colourId: playFactions[i]![1], rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false } })),
+    play: {
+      counter: 12,
+      round: 3,
+      phase: 'action',
+      speaker: 'p3',
+      victoryPoints: 10,
+      cards: cardIds.map((id, i) => ({ id, number: i + 1, holder: i < 6 ? `p${i + 1}` : null, chooser: i < 6 ? `p${i + 1}` : null, goods: i < 6 ? 0 : 1 })),
+      chooser: null,
+      receiverNeeded: false,
+      acting: 'p1',
+      passed: [],
+      zero: null,
+      naalu: true,
+      turnOrder: names.map((_, i) => ({ playerId: `p${i + 1}`, number: i === 0 ? 0 : i + 1, cards: [cardIds[i]!] })),
+      votingOrder: ['p4', 'p5', 'p6', 'p1', 'p2', 'p3'],
+      objectives: [],
+      secrets: {},
+      laws: [],
+      points: [],
+      totals: Object.fromEntries(names.map((_, i) => [`p${i + 1}`, 0])),
+      custodiansTaken: false,
+      canGoBack: true,
+      winner: null,
+      history: [],
+      ...changes,
+    },
+    ...game,
+  })
+
+export const screenView = (changes: Partial<Omit<Play, 'history'>> = {}): ScreenView => {
+  const game = playView(changes)
+  const { history: _, ...play } = game.play!
+  return {
+    started: true,
+    version: game.version,
+    players: game.players.map((p) => ({ id: p.id, name: p.name, seat: p.seat!, factionId: p.result!.factionId, colourId: p.result!.colourId })),
+    play,
+  }
+}

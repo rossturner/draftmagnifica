@@ -27,6 +27,8 @@ const seats: [name: string, factionId: string, colourId: string][] = [
 
 const example: GameView = {
   id: 'example',
+  version: 0,
+  play: null,
   title: '',
   plannedDate: null,
   note: '',
@@ -40,6 +42,8 @@ const example: GameView = {
   systemMode: 'table',
   mapVisibility: 'start',
   handMode: 'kept',
+  victoryPoints: 10,
+  cardsEach: 2,
   map: { link: startingLink(boardBySlug.get('6-standard')!), layoutSlug: null, own: false, hidden: false, fits: true },
   build: null,
   waitingFor: null,
@@ -196,6 +200,21 @@ export function Home() {
             <SeatingRing game={example} />
           </CardContent>
         </Card>
+      </Box>
+      <Typography variant="overline" color="primary" component="h2">
+        {h.during}
+      </Typography>
+      <Box sx={{ ...columns(3), mt: 1, mb: 5 }}>
+        {h.duringItems.map(([title, text]) => (
+          <Card key={title}>
+            <CardContent>
+              <Typography variant="h6" component="h3" gutterBottom>
+                {title}
+              </Typography>
+              <Typography color="textSecondary">{text}</Typography>
+            </CardContent>
+          </Card>
+        ))}
       </Box>
       <Typography variant="overline" color="primary" component="h2">
         {h.also}
