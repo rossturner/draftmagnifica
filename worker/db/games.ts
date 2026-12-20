@@ -1,10 +1,9 @@
 import { type Compilable, type Insertable, sql } from 'kysely'
 import { type Game, GameError, type Player } from '../draft/model.ts'
-import { type Db, runBatch } from './client.ts'
+import { chunked, type Db, runBatch } from './client.ts'
 import type { DB } from './types.ts'
 
 export const MAX_GAMES = 50
-const MAX_PARAMETERS = 100
 
 type PlayerTable = 'ban' | 'ranking' | 'preference' | 'colour_preference' | 'dealt_faction' | 'assignment'
 type PlayerRows = { [T in PlayerTable]: Insertable<DB[T]>[] }
@@ -376,10 +375,4 @@ const playerTableInserts = (db: Db): { [T in PlayerTable]: (rows: PlayerRows[T])
 function insertPlayerRows<T extends PlayerTable>(db: Db, table: T, rows: PlayerRows[T]): Compilable[] {
   const insert: (rows: PlayerRows[T]) => Compilable = playerTableInserts(db)[table]
   return chunked(rows).map((chunk) => insert(chunk))
-}
-
-function chunked<Rows extends object[]>(rows: Rows): Rows[] {
-  if (rows.length === 0) return []
-  const size = Math.floor(MAX_PARAMETERS / Object.keys(rows[0]!).length)
-  return Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, (i + 1) * size) as Rows)
 }

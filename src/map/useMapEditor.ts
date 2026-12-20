@@ -4,10 +4,10 @@ import { deal, type DealOptions, usualRedShare } from '../../worker/map/deal.ts'
 import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
 import { usualWeights, weightNames } from '../../worker/map/value.ts'
-import { chosenExpansions, optional, type Shared, tidyName, writeLink } from './link.ts'
+import { chosenExpansions, optional, type Shared, tidyName, writeLink } from '../../worker/map/link.ts'
 
 export type Options = Pick<DealOptions, 'pairs' | 'redShare' | 'minAlpha' | 'minBeta' | 'minLegendary' | 'maxLegendary'>
-export type Working = Shared & { locked: string[]; options: Options }
+export type Working = Shared & { id: string; locked: string[]; options: Options }
 export type Session = { now: Working; past: Working[] }
 
 const KEY = 'map-in-progress'
@@ -17,8 +17,9 @@ const chance: Chance = {
   id: () => crypto.randomUUID(),
 }
 
-export const working = (shared: Shared): Working => ({
+export const working = (shared: Shared, id: string = crypto.randomUUID()): Working => ({
   ...shared,
+  id,
   expansions: chosenExpansions(shared.expansions),
   locked: [],
   options: { pairs: true, redShare: usualRedShare(shared.map.spaces.filter((s) => s.kind === 'home').length), minAlpha: 2, minBeta: 2, minLegendary: 0, maxLegendary: null },
@@ -39,6 +40,7 @@ function isWorking(value: unknown): value is Working {
   if (!isRecord(value) || !isRecord(value.map) || !isRecord(value.options) || !isRecord(value.weights)) return false
   const { map, options, weights } = value
   return (
+    typeof value.id === 'string' &&
     (value.name === undefined || typeof value.name === 'string') &&
     Array.isArray(map.spaces) && map.spaces.length > 0 && map.spaces.every(isSpace) && isTileMap(map.tiles) && isTileMap(map.homes) &&
     everyOf(value.expansions, (e) => optional.some((o) => o === e)) &&
@@ -51,11 +53,14 @@ function isWorking(value: unknown): value is Working {
 const withEveryWeight = (value: unknown) =>
   isRecord(value) && isRecord(value.weights) && weightNames.some((name) => !(name in (value.weights as Loose))) ? { ...value, weights: usualWeights } : value
 
+const withId = (value: unknown) => (isRecord(value) && value.id === undefined ? { ...value, id: crypto.randomUUID() } : value)
+const upToDate = (value: unknown) => withId(withEveryWeight(value))
+
 export function remembered(): Session | null {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     if (!isRecord(stored) || !Array.isArray(stored.past)) return null
-    const session = { now: withEveryWeight(stored.now), past: stored.past.map(withEveryWeight) }
+    const session = { now: upToDate(stored.now), past: stored.past.map(upToDate) }
     if (!isWorking(session.now) || !everyOf(session.past, isWorking)) return null
     return writeLink(session.now) ? (session as Session) : null
   } catch {

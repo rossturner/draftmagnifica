@@ -111,7 +111,7 @@ Boards and maps are separate. A board decides which spaces exist: Mecatol Rex, s
 - [x] Selecting a wormhole draws an animated line to each matching one.
 - [x] People can change the board layout in the map builder: add and remove spaces and whole rings, add, remove and move home systems, and place, turn and remove hyperlanes. The site's own layouts stay as they are. There is no separate board designer: a layout is designed by changing one and placing no tiles.
 - [x] On the pages a board is always called a "board layout".
-- [ ] Signed-in organisers can save named boards and maps. Anyone with the link can view one and make their own copy.
+- [x] Signed-in organisers can save up to 100 named maps and open them again from "My maps". A board layout is saved as a map with no tiles. Anyone with a link can view a map and make their own copy. A link shows the map as it was when the link was copied.
 - [ ] A game can use no map, a board only with the tiles settled later, or a board with its tiles. The organiser decides whether players see it before or after they choose factions.
 
 System tiles:

@@ -2,7 +2,7 @@ import { Box, Table, TableBody, TableCell, TableHead, TableRow, Typography } fro
 import { anomalyWeights, type Ingredient, type Listed, type SeatReport, type Weights } from '../../worker/map/value.ts'
 import type { ReactNode } from 'react'
 import { amount, copy } from '../copy.ts'
-import { changedWeights } from './link.ts'
+import { changedWeights } from '../../worker/map/link.ts'
 import { seatColours, seatEdge } from './scene.ts'
 
 const words = copy.map.seats

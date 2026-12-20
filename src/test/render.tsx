@@ -33,7 +33,7 @@ export function serve(routes: Served) {
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
     const key = `${method} ${url.pathname}`
     calls.push({ method, path: url.pathname, body })
-    const handler = routes[key]
+    const handler = routes[key] ?? routes[key.replace(/[^/]+$/, '*')]
     if (handler === undefined) return Response.json({ error: `No handler for ${key}.` }, { status: 500 })
     const result = typeof handler === 'function' ? await handler({ url, body }) : handler
     return result instanceof Response ? result.clone() : Response.json(result)

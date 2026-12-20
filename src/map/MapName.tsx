@@ -1,7 +1,7 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, TextField, Typography } from '@mui/material'
 import { type FormEvent, useState } from 'react'
 import { copy } from '../copy.ts'
-import { NAME_LIMIT } from './link.ts'
+import { NAME_LIMIT } from '../../worker/map/link.ts'
 
 const words = copy.map.name
 
@@ -22,7 +22,7 @@ export function MapName({ name, fallback, onChange }: { name: string | undefined
   )
 }
 
-function NameDialog({ initial, onSave, onClose }: { initial: string; onSave: (name: string) => void; onClose: () => void }) {
+export function NameDialog({ initial, required = false, onSave, onClose }: { initial: string; required?: boolean; onSave: (name: string) => void; onClose: () => void }) {
   const [text, setText] = useState(initial)
   const save = (event: FormEvent) => {
     event.preventDefault()
@@ -47,7 +47,7 @@ function NameDialog({ initial, onSave, onClose }: { initial: string; onSave: (na
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{words.cancel}</Button>
-        <Button variant="contained" type="submit">{words.save}</Button>
+        <Button variant="contained" type="submit" disabled={required && !text.trim()}>{words.save}</Button>
       </DialogActions>
     </Dialog>
   )

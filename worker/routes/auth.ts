@@ -35,16 +35,16 @@ export const authRoutes = new Hono<AppEnv>()
   .get('/:provider{google|discord}/start', async (c) => {
     const name = c.req.param('provider') as ProviderName
     const [state, verifier] = [randomToken(), randomToken()]
-    setCookie(c, OAUTH_COOKIE, `${name}.${state}.${verifier}`, { ...cookieOptions, maxAge: OAUTH_SECONDS })
+    setCookie(c, OAUTH_COOKIE, `${name}.${state}.${verifier}.${c.req.query('to') === 'map' ? 'map' : 'games'}`, { ...cookieOptions, maxAge: OAUTH_SECONDS })
     return c.redirect(
       authorizeUrl(providers[name], c.env, redirectUri(c.req.url, name), state, await sha256(verifier)),
     )
   })
   .get('/:provider{google|discord}/callback', async (c) => {
     const name = c.req.param('provider') as ProviderName
-    const [cookieName, state, verifier] = (getCookie(c, OAUTH_COOKIE) ?? '').split('.')
+    const [cookieName, state, verifier, to] = (getCookie(c, OAUTH_COOKIE) ?? '').split('.')
     deleteCookie(c, OAUTH_COOKIE, cookieOptions)
-    if (c.req.query('error') === 'access_denied') return c.redirect('/')
+    if (c.req.query('error') === 'access_denied') return c.redirect(to === 'map' ? '/map' : '/')
     const code = c.req.query('code')
     if (cookieName !== name || !state || !verifier || !code || !sameText(c.req.query('state') ?? '', state)) {
       return c.redirect('/?sign-in=failed')
@@ -54,5 +54,5 @@ export const authRoutes = new Hono<AppEnv>()
     const previous = sessionToken(c)
     if (previous) await signOut(c.get('db'), previous)
     setSession(c, await signIn(c.get('db'), c.env.DB, name, profile, new Date()))
-    return c.redirect('/games')
+    return c.redirect(to === 'map' ? '/map' : '/games')
   })

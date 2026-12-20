@@ -5,9 +5,11 @@ import { playerColours } from '../theme.ts'
 import { laneLine } from './overlay.ts'
 import { extent, hexPoints, middle, seatColours, seatEdge } from './scene.ts'
 
-export function BoardThumb({ spaces }: { spaces: readonly Space[] }) {
+const systemFill: Record<string, string> = { blue: '#3f62a8', red: '#8c3a44' }
+
+export function BoardThumb({ spaces, tiles = {} }: { spaces: readonly Space[]; tiles?: Record<string, string> }) {
   const { left, right, top, bottom } = extent(spaces.map(middle))
-  const fill = (space: Space) => (space.kind === 'home' ? seatColours[space.seat % 9] : space.kind === 'rex' ? '#e9edf5' : space.kind === 'lane' ? '#131a2c' : '#22304f')
+  const fill = (space: Space) => (space.kind === 'home' ? seatColours[space.seat % 9] : space.kind === 'rex' ? '#e9edf5' : space.kind === 'lane' ? '#131a2c' : systemFill[tileById.get(tiles[spaceKey(space)] ?? '')?.type ?? ''] ?? '#22304f')
   return (
     <Box component="svg" aria-hidden viewBox={`${left} ${top} ${right - left} ${bottom - top}`} sx={{ display: 'block', width: '100%', height: 180, p: 1, bgcolor: '#070910' }}>
       {spaces.map((space) => {

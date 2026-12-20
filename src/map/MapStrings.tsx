@@ -4,7 +4,7 @@ import { exportMap, expansionsOf, type Form, needsSource, readMap, type Source }
 import { spaceKey } from '../../worker/map/spaces.ts'
 import { copy } from '../copy.ts'
 import { asides, tileFinder } from './scene.ts'
-import { pastedSearch, readLink, type Shared } from './link.ts'
+import { pastedSearch, readLink, type Shared } from '../../worker/map/link.ts'
 
 const words = copy.map.string
 const forms: Form[] = ['lab', 'tabletop', 'async']

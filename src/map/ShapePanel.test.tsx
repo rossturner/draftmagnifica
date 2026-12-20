@@ -1,11 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { address, button, edit, place } from '../test/map.ts'
+import { address, button, edit, more, place } from '../test/map.ts'
 import { renderAt } from '../test/render.tsx'
 
 const shape = async (path = '/map?board=6-standard') => {
   const page = renderAt(path)
-  await page.user.click(await screen.findByRole('button', { name: 'Change board layout' }))
+  await more(page.user, 'Change board layout')
   return page
 }
 
@@ -56,7 +56,7 @@ it('unlocks a system whose space is removed', async () => {
   const { user } = await edit()
   await user.click(place('0,-1'))
   await user.click(button('Lock'))
-  await user.click(button('Change board layout'))
+  await more(user, 'Change board layout')
   await user.click(button('Remove'))
   await user.click(place('0,-1'))
   await waitFor(() => expect(JSON.parse(localStorage.getItem('map-in-progress')!).now.locked).toEqual([]))

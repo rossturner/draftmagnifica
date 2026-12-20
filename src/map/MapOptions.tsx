@@ -2,7 +2,7 @@ import { Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitl
 import { usualWeights, type Weight, weightNames } from '../../worker/map/value.ts'
 import { copy } from '../copy.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { optional, WORTH_LIMIT } from './link.ts'
+import { optional, WORTH_LIMIT } from '../../worker/map/link.ts'
 import type { Working } from './useMapEditor.ts'
 
 const words = copy.map.option

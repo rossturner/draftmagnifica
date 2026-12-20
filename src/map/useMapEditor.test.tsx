@@ -3,7 +3,7 @@ import { beforeEach, expect, it } from 'vitest'
 import { boardBySlug } from '../../worker/map/boards.ts'
 import { readMap } from '../../worker/map/strings.ts'
 import { usualWeights } from '../../worker/map/value.ts'
-import { starting } from './link.ts'
+import { starting } from '../../worker/map/link.ts'
 import { beforeNew, remembered, useMapEditor, working } from './useMapEditor.ts'
 
 beforeEach(() => localStorage.clear())

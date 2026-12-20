@@ -5,6 +5,7 @@ import { type AppEnv, withContext } from './context.ts'
 import { GameError } from './draft/model.ts'
 import { authRoutes } from './routes/auth.ts'
 import { gameRoutes } from './routes/games.ts'
+import { mapRoutes } from './routes/maps.ts'
 
 const statuses = { invalid: 400, forbidden: 403, not_found: 404, conflict: 409 } as const
 
@@ -18,6 +19,7 @@ const app = new Hono<AppEnv>()
   .use(csrf())
   .use(withContext)
   .route('/auth', authRoutes)
+  .route('/maps', mapRoutes)
   .route('/', gameRoutes)
 
 app.notFound((c) => c.json({ error: 'The page asked for something the site does not have. Reload the page and try again.' }, 404))

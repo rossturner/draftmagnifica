@@ -1,8 +1,8 @@
-import type { Board } from '../../worker/map/boards.ts'
-import type { GameMap } from '../../worker/map/spaces.ts'
-import { expansionsOf, readMap, writeMap } from '../../worker/map/strings.ts'
-import { type Expansion, homeOf, tileById } from '../../worker/map/tiles.ts'
-import { usualWeights, weightNames, type Weights } from '../../worker/map/value.ts'
+import type { Board } from './boards.ts'
+import type { GameMap } from './spaces.ts'
+import { expansionsOf, readMap, writeMap } from './strings.ts'
+import { type Expansion, homeOf, tileById } from './tiles.ts'
+import { usualWeights, weightNames, type Weights } from './value.ts'
 
 export type Shared = { map: GameMap; expansions: Expansion[]; weights: Weights; name?: string | undefined }
 

@@ -39,8 +39,8 @@ export function clearSession(c: Ctx): string | undefined {
   return deleteCookie(c, SESSION_COOKIE, cookieOptions)
 }
 
-export function requireOrganiser(c: Ctx): Organiser {
+export function requireOrganiser(c: Ctx, message = 'Sign in to organise games.'): Organiser {
   const organiser = c.get('organiser')
-  if (!organiser) throw new GameError('forbidden', 'Sign in to organise games.')
+  if (!organiser) throw new GameError('forbidden', message)
   return organiser
 }

@@ -1,4 +1,5 @@
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Link, Menu, MenuItem, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Menu, MenuItem, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router'
 import { type Board, boardBySlug, boardOf } from '../../worker/map/boards.ts'
@@ -6,13 +7,15 @@ import { emptyPositions, laneKinds, moveHome, setSpace } from '../../worker/map/
 import { fitPrintedLanes, spaceKey } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
 import { gapOf, measure, problemsIn, seatReports } from '../../worker/map/value.ts'
+import { answer, api, ApiError } from '../api.ts'
 import { Layout } from '../components/Layout.tsx'
+import { SignInButtons } from '../components/SignInButtons.tsx'
 import { copy } from '../copy.ts'
 import { BoardTable } from '../map/BoardTable.tsx'
 import { BoardView } from '../map/BoardView.tsx'
 import { ColouringSelect } from '../map/ColouringSelect.tsx'
-import { readLink, starting, writeLink } from '../map/link.ts'
-import { MapName } from '../map/MapName.tsx'
+import { readLink, starting, tidyName, writeLink } from '../../worker/map/link.ts'
+import { MapName, NameDialog } from '../map/MapName.tsx'
 import { MapOptions } from '../map/MapOptions.tsx'
 import { MapStrings } from '../map/MapStrings.tsx'
 import { asides, type Colouring, seatColours, tileFinder } from '../map/scene.ts'
@@ -21,8 +24,9 @@ import { ShapePanel, type Tool } from '../map/ShapePanel.tsx'
 import { SystemInfo } from '../map/SystemInfo.tsx'
 import { TilePicker } from '../map/TilePicker.tsx'
 import { useBalance } from '../map/useBalance.ts'
-import { beforeNew, remembered, type Session, useMapEditor, working } from '../map/useMapEditor.ts'
+import { beforeNew, remembered, type Session, useMapEditor, type Working, working } from '../map/useMapEditor.ts'
 import { useSelection } from '../map/useSelection.ts'
+import { keys, type SavedMap, useMaps, useMe } from '../queries.ts'
 
 const words = copy.map
 
@@ -39,7 +43,10 @@ function open(search: string): Opened {
   if (!params.has('spaces')) return kept ? { session: kept, editing: true } : 'none'
   const shared = readLink(search)
   if (!shared) return 'unreadable'
-  if (kept && writeLink(kept.now) === writeLink(shared)) return { session: kept, editing: true }
+  const saved = params.get('saved')
+  const same = kept && writeLink(kept.now) === writeLink(shared)
+  if (same && (!saved || saved === kept.now.id)) return { session: kept, editing: true }
+  if (saved) return { session: beforeNew(kept, working(shared, saved)), editing: true }
   return { session: { now: working(shared), past: [] }, editing: false }
 }
 
@@ -78,7 +85,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   const { map, expansions, weights, locked } = now
   const [seat, setSeat] = useState<number | null>(null)
   const [colouring, setColouring] = useState<Colouring>('none')
-  const [dialog, setDialog] = useState<'picker' | 'options' | 'strings' | null>(null)
+  const [dialog, setDialog] = useState<'picker' | 'options' | 'strings' | 'name' | 'copy' | 'signIn' | null>(null)
   const [note, setNote] = useState<{ text: string; rev: number | null } | null>(null)
   const message = note && (note.rev === null || note.rev === editor.rev) ? note.text : null
   const setMessage = useCallback((text: string | null) => setNote(text === null ? null : { text, rev: null }), [])
@@ -96,6 +103,38 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
 
   if (note && note.rev === null) setNote({ ...note, rev: editor.rev })
   else if (note && note.rev !== editor.rev) setNote(null)
+
+  const { data: me } = useMe()
+  const client = useQueryClient()
+  const savedLink = useMaps(!!me?.organiser).data?.maps.find((m) => m.id === now.id)?.link
+  const saving = useMutation({
+    mutationFn: async (map: Working) => {
+      const put = (mapId: string) => answer<SavedMap>(api.maps[':mapId'].$put({ param: { mapId }, json: { link: writeLink(map) } }))
+      try {
+        return await put(map.id)
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 404) throw error
+        const id = crypto.randomUUID()
+        const saved = await put(id)
+        editor.amend((now) => (now.id === map.id ? { ...now, id } : now))
+        return saved
+      }
+    },
+    onSuccess: (saved) => {
+      client.setQueryData<{ maps: SavedMap[] }>(keys.maps, (old) => ({ maps: [saved, ...(old?.maps ?? []).filter((m) => m.id !== saved.id)] }))
+      void client.invalidateQueries({ queryKey: keys.maps })
+      if (!editing) keep()
+    },
+    onError: (error) => {
+      if (!(error instanceof ApiError) || error.status !== 403) return
+      void client.invalidateQueries({ queryKey: keys.me })
+      setDialog('signIn')
+    },
+  })
+  const keep = () => {
+    editor.begin()
+    onEdit()
+  }
 
   const balance = useBalance(now, editor.rev, editor.change, editor.amend)
 
@@ -157,6 +196,17 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
     setMessage(short ? words.short(short) : null)
     selection.select(null)
   }
+  const startSaving = () => {
+    saving.reset()
+    if (me && !me.organiser) setDialog('signIn')
+    else if (now.name) saving.mutate(now)
+    else setDialog('name')
+  }
+  const saveNamed = (name: string, id: string) => {
+    const next = { ...now, name: tidyName(name), id }
+    editor.change(() => next)
+    saving.mutate(next)
+  }
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/map${link}`)
@@ -187,22 +237,25 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
             <Button variant="outlined" onClick={() => dealt('placed')}>{words.fill}</Button>
             <Button variant="outlined" onClick={balance.toggle}>{balance.running ? words.balancing : words.balance}</Button>
             <Button variant="outlined" onClick={editor.undo} disabled={!editor.canUndo}>{words.undo}</Button>
-            <Button variant="outlined" onClick={() => shapeLayout(true)}>{words.changeLayout}</Button>
           </>
         ) : (
-          <Button variant="contained" onClick={() => { editor.begin(); onEdit() }}>{words.edit}</Button>
+          <Button variant="contained" onClick={keep}>{words.edit}</Button>
         )}
+        {!shaping && <Button variant="outlined" disabled={saving.isPending} onClick={startSaving}>{saving.isPending ? words.saving : savedLink === link ? words.saved : words.save}</Button>}
         {!shaping && <Button variant="outlined" onClick={() => void copyLink()}>{copied === link ? words.copied : words.copyLink}</Button>}
         {!shaping && <Button variant="outlined" aria-haspopup="menu" onClick={(event) => setMenu(event.currentTarget)}>{words.more}</Button>}
         <Menu open={menu !== null} anchorEl={menu} onClose={() => setMenu(null)}>
-          <MenuItem onClick={() => pick(() => setDialog('strings'))}>{words.strings}</MenuItem>
-          {editing && <MenuItem onClick={() => pick(() => setDialog('options'))}>{words.options}</MenuItem>}
-          {editing && <MenuItem onClick={() => pick(editor.clear)}>{words.clear}</MenuItem>}
+          {savedLink && <MenuItem onClick={() => pick(() => setDialog('copy'))}>{words.saveAsNew}</MenuItem>}
+          {editing && <MenuItem onClick={() => pick(() => shapeLayout(true))}>{words.changeLayout}</MenuItem>}
           {editing && <MenuItem component={RouterLink} to="/boards">{words.anotherLayout}</MenuItem>}
+          {editing && <MenuItem onClick={() => pick(() => setDialog('options'))}>{words.options}</MenuItem>}
+          <MenuItem onClick={() => pick(() => setDialog('strings'))}>{words.strings}</MenuItem>
+          {editing && <MenuItem onClick={() => pick(editor.clear)}>{words.clear}</MenuItem>}
         </Menu>
         <ColouringSelect value={colouring} onChange={setColouring} />
       </Stack>
       {!buildable && <Alert severity="warning" sx={{ mb: 2 }}>{copy.map.string.unbuildable}</Alert>}
+      {saving.error && dialog !== 'signIn' && <Alert severity="error" onClose={() => saving.reset()} sx={{ mb: 2 }}>{saving.error.message}</Alert>}
       {message && <Alert severity="info" onClose={() => setMessage(null)} sx={{ mb: 2 }}>{message}</Alert>}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, height: { xs: '78vh', md: 'min(92vh, 920px)' }, minHeight: 420, gap: 1 }}>
         <Box sx={{ flex: 1, minHeight: 0, minWidth: 0 }}>
@@ -256,6 +309,18 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
       </Accordion>}
       {dialog === 'picker' && selected && (
         <TilePicker expansions={expansions} used={Object.values(map.tiles)} onPick={(id) => { editor.place(selected, id); setDialog(null) }} onClose={() => setDialog(null)} />
+      )}
+      {dialog === 'name' && <NameDialog initial="" required onSave={(name) => saveNamed(name, now.id)} onClose={() => setDialog(null)} />}
+      {dialog === 'copy' && <NameDialog initial={now.name ?? ''} required onSave={(name) => saveNamed(name, crypto.randomUUID())} onClose={() => setDialog(null)} />}
+      {dialog === 'signIn' && (
+        <Dialog open onClose={() => setDialog(null)} aria-labelledby="sign-in-to-save">
+          <DialogTitle id="sign-in-to-save">{words.signIn.title}</DialogTitle>
+          <DialogContent>
+            <Typography sx={{ mb: 2 }}>{words.signIn.body}</Typography>
+            <SignInButtons toMap onLeave={editing ? undefined : keep} />
+          </DialogContent>
+          <DialogActions><Button onClick={() => setDialog(null)}>{words.signIn.cancel}</Button></DialogActions>
+        </Dialog>
       )}
       {dialog === 'options' && <MapOptions now={now} onChange={editor.change} onClose={() => setDialog(null)} />}
       {dialog === 'strings' && (

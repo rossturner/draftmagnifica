@@ -8,6 +8,7 @@ import { Home } from './pages/Home.tsx'
 import { ScrollToTop } from './ScrollToTop.tsx'
 import { BoardPage, Boards } from './pages/Boards.tsx'
 import { MapPage } from './pages/MapPage.tsx'
+import { Maps } from './pages/Maps.tsx'
 import { NotFound, Privacy, Terms } from './pages/Static.tsx'
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/game/:gameId/edit" element={<EditGame />} />
         <Route path="/boards" element={<Boards />} />
         <Route path="/boards/:slug" element={<BoardPage />} />
+        <Route path="/maps" element={<Maps />} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />

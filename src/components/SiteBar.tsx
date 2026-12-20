@@ -29,6 +29,11 @@ export function SiteBar({ playingAs }: { playingAs?: string }) {
             {copy.site.rules}
           </Button>
           {organiser && (
+            <Button color="inherit" size="small" component={RouterLink} to="/maps">
+              {copy.site.myMaps}
+            </Button>
+          )}
+          {organiser && (
             <Button color="inherit" size="small" component={RouterLink} to="/games">
               {copy.site.myGames}
             </Button>

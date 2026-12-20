@@ -14,6 +14,7 @@ export type Me = InferResponseType<typeof api.auth.me.$get, 200>
 export const keys = {
   me: ['me'] as const,
   games: ['games'] as const,
+  maps: ['maps'] as const,
   catalogue: ['catalogue'] as const,
   game: (id: string) => ['game', id] as const,
   assigning: (id: string) => ['assigning', id] as const,
@@ -32,6 +33,11 @@ export type ListedGame = InferResponseType<typeof api.games.$get, 200>['games'][
 
 export const useGames = (enabled = true) =>
   useQuery({ queryKey: keys.games, queryFn: () => answer<{ games: ListedGame[] }>(api.games.$get()), enabled })
+
+export type SavedMap = InferResponseType<typeof api.maps.$get, 200>['maps'][number]
+
+export const useMaps = (enabled: boolean) =>
+  useQuery({ queryKey: keys.maps, queryFn: () => answer<{ maps: SavedMap[] }>(api.maps.$get()), enabled })
 
 export const useGame = (id: string, enabled = true) =>
   useQuery({

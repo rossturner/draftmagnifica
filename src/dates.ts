@@ -1,6 +1,10 @@
 const exact = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const month = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' })
 
+const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+
+export const formatDay = (timestamp: string) => day.format(new Date(timestamp))
+
 function parts(date: string): [number, number, number | undefined] {
   const [y, m, d] = date.split('-').map(Number)
   return [y!, m!, d]

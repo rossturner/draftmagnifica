@@ -133,6 +133,34 @@ export interface Ranking {
   player_id: string;
 }
 
+export interface SavedMap {
+  id: string;
+  name: string;
+  organiser_id: string;
+  saved_at: string;
+}
+
+export interface SavedMapExpansion {
+  expansion_id: string;
+  map_id: string;
+}
+
+export interface SavedMapSpace {
+  kind: 'system' | 'home' | 'lane';
+  map_id: string;
+  q: number;
+  r: number;
+  seat: number | null;
+  tile: string | null;
+  turn: number | null;
+}
+
+export interface SavedMapWeight {
+  map_id: string;
+  value: number;
+  weight: string;
+}
+
 export interface DB {
   assignment: Assignment;
   ban: Ban;
@@ -151,4 +179,8 @@ export interface DB {
   player: Player;
   preference: Preference;
   ranking: Ranking;
+  saved_map: SavedMap;
+  saved_map_expansion: SavedMapExpansion;
+  saved_map_space: SavedMapSpace;
+  saved_map_weight: SavedMapWeight;
 }

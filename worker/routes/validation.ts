@@ -55,6 +55,7 @@ export const schemas = {
   ban: z.object({ factionId: id.nullable() }),
   ranking: z.object({ factionIds: ids, colourIds: ids }),
   pick: z.object({ factionId: id, colourIds: ids }),
+  savedMap: z.object({ link: z.string().max(5000) }),
 }
 
 z.config({ customError: () => 'The page sent something the site cannot accept. Reload the page and try again.' })

@@ -37,6 +37,15 @@ describe('organiser sign-in', () => {
     expect((await me(browser)).organiser).toEqual({ displayName: 'Olive', email: null })
   })
 
+  it('returns to the map builder when that is where signing in started', async () => {
+    const browser = new Browser()
+    const response = await browser.send('GET', '/auth/discord/start?to=map')
+    const state = new URL(response.headers.get('Location')!).searchParams.get('state')
+    replyWith({ id: '1', username: 'olive' })
+    const back = await browser.send('GET', `/auth/discord/callback?code=c&state=${state}`)
+    expect(back.headers.get('Location')).toBe('/map')
+  })
+
   it('rejects a callback that this browser did not start', async () => {
     const fetched = replyWith({ id: '1' })
     const browser = new Browser()

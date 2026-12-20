@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { usualWeights } from '../../worker/map/value.ts'
-import { readLink, writeLink } from './link.ts'
+import { readLink, writeLink } from '../../worker/map/link.ts'
 
 const base = 'spaces=27,_,39,_,43,26,H0,_,_,_,_,_,H1,_,_,_,_,_&sets=pok'
 
