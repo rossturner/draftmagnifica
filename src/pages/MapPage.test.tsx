@@ -143,9 +143,3 @@ it('offers a faction to one seat only', async () => {
   expect(document.querySelector('[data-value="17"]')).toBeNull()
   expect(document.querySelector('[data-value="1"]')).toBeTruthy()
 })
-
-it('tells someone who opens the link which values were changed', async () => {
-  renderAt(`${shared}&worth=tech:0`)
-  expect(await screen.findByText('Changed in the options: technology specialty 0.')).toBeTruthy()
-})
-

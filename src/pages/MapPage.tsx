@@ -19,6 +19,7 @@ import { MapName, NameDialog } from '../map/MapName.tsx'
 import { MapOptions } from '../map/MapOptions.tsx'
 import { MapStrings } from '../map/MapStrings.tsx'
 import { asides, type Colouring, seatColours, tileFinder } from '../map/scene.ts'
+import { SeatScoring } from '../map/SeatScoring.tsx'
 import { SeatsTable } from '../map/SeatsTable.tsx'
 import { ShapePanel, type Tool } from '../map/ShapePanel.tsx'
 import { SystemInfo } from '../map/SystemInfo.tsx'
@@ -88,7 +89,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   const { map, expansions, weights, locked } = now
   const [seat, setSeat] = useState<number | null>(null)
   const [colouring, setColouring] = useState<Colouring>('none')
-  const [dialog, setDialog] = useState<'picker' | 'options' | 'strings' | 'name' | 'copy' | 'signIn' | null>(null)
+  const [dialog, setDialog] = useState<'picker' | 'options' | 'scoring' | 'strings' | 'name' | 'copy' | 'signIn' | null>(null)
   const [note, setNote] = useState<{ text: string; rev: number | null } | null>(null)
   const message = note && (note.rev === null || note.rev === editor.rev) ? note.text : null
   const setMessage = useCallback((text: string | null) => setNote(text === null ? null : { text, rev: null }), [])
@@ -253,6 +254,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
           {editing && <MenuItem onClick={() => pick(() => shapeLayout(true))}>{words.changeLayout}</MenuItem>}
           {editing && <MenuItem component={RouterLink} to="/boards">{words.anotherLayout}</MenuItem>}
           {editing && <MenuItem onClick={() => pick(() => setDialog('options'))}>{words.options}</MenuItem>}
+          {editing && <MenuItem onClick={() => pick(() => setDialog('scoring'))}>{words.scoring.title}</MenuItem>}
           <MenuItem onClick={() => pick(() => setDialog('strings'))}>{words.strings}</MenuItem>
           {editing && <MenuItem onClick={() => pick(editor.clear)}>{words.clear}</MenuItem>}
         </Menu>
@@ -309,7 +311,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
       )}
       {shaping ? <Box sx={{ mt: 3 }}><BoardTable spaces={spaces} /></Box> : <Accordion expanded={seatsOpen} onChange={(_, open) => setSeatsOpen(open)} slotProps={{ heading: { component: 'h2' } }} sx={{ mt: 2 }}>
         <AccordionSummary expandIcon={copy.symbols.expand}><Typography component="span" sx={{ fontWeight: 600 }}>{`${words.seats.title}. ${words.seats.gap(gapOf(reports.map((r) => r.value)))}`}</Typography></AccordionSummary>
-        <AccordionDetails><SeatsTable reports={reports} weights={weights} chosen={seat} onChoose={(s) => setSeat(s === seat ? null : s)} /></AccordionDetails>
+        <AccordionDetails><SeatsTable reports={reports} weights={weights} chosen={seat} onChoose={(s) => setSeat(s === seat ? null : s)} onEdit={editing ? () => setDialog('scoring') : null} /></AccordionDetails>
       </Accordion>}
       {dialog === 'picker' && selected && (
         <TilePicker expansions={expansions} used={Object.values(map.tiles)} onPick={(id) => { editor.place(selected, id); setDialog(null) }} onClose={() => setDialog(null)} />
@@ -327,6 +329,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
         </Dialog>
       )}
       {dialog === 'options' && <MapOptions now={now} onChange={editor.change} onClose={() => setDialog(null)} />}
+      {dialog === 'scoring' && <SeatScoring now={now} onChange={editor.change} onClose={() => setDialog(null)} />}
       {dialog === 'strings' && (
         <MapStrings
           shared={now}

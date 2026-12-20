@@ -1,4 +1,4 @@
-import { Box, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { anomalyWeights, type Ingredient, type Listed, type SeatReport, type Weights } from '../../worker/map/value.ts'
 import type { ReactNode } from 'react'
 import { amount, copy } from '../copy.ts'
@@ -19,7 +19,7 @@ function Points({ worth }: { worth: number }) {
 
 const spend = (kind: 'res' | 'inf', n: number) => <Box component="span" sx={{ color: SPEND[kind], fontWeight: 600 }}>{amount(n)}</Box>
 
-export function SeatsTable({ reports, weights, chosen, onChoose }: { reports: SeatReport[]; weights: Weights; chosen: number | null; onChoose: (seat: number) => void }) {
+export function SeatsTable({ reports, weights, chosen, onChoose, onEdit }: { reports: SeatReport[]; weights: Weights; chosen: number | null; onChoose: (seat: number) => void; onEdit: (() => void) | null }) {
   const anomalies = (r: SeatReport) => {
     const found = Object.entries(r.anomalies)
     if (!found.length) return words.none
@@ -44,7 +44,8 @@ export function SeatsTable({ reports, weights, chosen, onChoose }: { reports: Se
   return (
     <Box>
       {[words.points, words.help, words.start].map((text) => <Typography key={text} variant="body2" color="text.secondary" sx={{ mb: 1 }}>{text}</Typography>)}
-      {changed.length > 0 && <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.changed(changed.map((name) => [copy.map.option.weight[name], weights[name]]))}</Typography>}
+      {changed.length > 0 && <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.changed(changed.map((name) => [copy.map.scoring.weight[name], weights[name]]))}</Typography>}
+      {onEdit && <Button variant="outlined" size="small" onClick={onEdit} sx={{ mb: 1 }}>{copy.map.scoring.edit}</Button>}
       <Box sx={{ overflowX: 'auto' }}>
         <Table size="small" sx={{ '& .MuiTableCell-root': { px: 1, verticalAlign: 'top' } }}>
           <TableHead>
