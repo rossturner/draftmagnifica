@@ -169,7 +169,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
       </Stack>
       {!buildable && <Alert severity="warning" sx={{ mb: 2 }}>{copy.map.string.unbuildable}</Alert>}
       {message && <Alert severity="info" onClose={() => setMessage(null)} sx={{ mb: 2 }}>{message}</Alert>}
-      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, height: { xs: '78vh', md: '74vh' }, minHeight: 420, gap: 1 }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, height: { xs: '78vh', md: '92vh' }, minHeight: 420, gap: 1 }}>
         <Box sx={{ flex: 1, minHeight: 0, minWidth: 0 }}>
           <BoardView
             map={map}
