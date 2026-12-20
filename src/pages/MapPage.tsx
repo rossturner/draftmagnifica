@@ -1,7 +1,7 @@
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Menu, MenuItem, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Link, Menu, MenuItem, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
-import { boardBySlug } from '../../worker/map/boards.ts'
+import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router'
+import { type Board, boardBySlug, boardOf } from '../../worker/map/boards.ts'
 import { fitPrintedLanes, spaceKey } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
 import { gapOf, measure, problemsIn, seatReports } from '../../worker/map/value.ts'
@@ -22,14 +22,17 @@ import { useSelection } from '../map/useSelection.ts'
 
 const words = copy.map
 
-type Opened = { session: Session; editing: boolean } | 'unreadable'
+type Opened = { session: Session; editing: boolean } | 'unreadable' | 'none'
 
 function open(search: string): Opened {
   const params = new URLSearchParams(search)
   const kept = remembered()
-  const fresh = (slug: string | null): Opened => ({ session: beforeNew(kept, working(starting(slug))), editing: true })
-  if (params.has('board')) return boardBySlug.has(params.get('board')!) ? fresh(params.get('board')) : 'unreadable'
-  if (!params.has('spaces')) return kept ? { session: kept, editing: true } : fresh(null)
+  const fresh = (board: Board): Opened => ({ session: beforeNew(kept, working(starting(board))), editing: true })
+  if (params.has('board')) {
+    const board = boardBySlug.get(params.get('board')!)
+    return board ? fresh(board) : 'unreadable'
+  }
+  if (!params.has('spaces')) return kept ? { session: kept, editing: true } : 'none'
   const shared = readLink(search)
   if (!shared) return 'unreadable'
   if (kept && writeLink(kept.now) === writeLink(shared)) return { session: kept, editing: true }
@@ -43,7 +46,7 @@ export function MapPage() {
   const navigate = useNavigate()
   const [written, setWritten] = useState<string | null>(null)
   const [visit, setVisit] = useState(() => ({ id: 0, search, opened: open(search) }))
-  const editing = visit.opened !== 'unreadable' && visit.opened.editing
+  const editing = typeof visit.opened === 'object' && visit.opened.editing
   if (search !== (written ?? visit.search) && (namesMap(search) || !editing)) {
     setVisit({ id: visit.id + 1, search, opened: open(search) })
     setWritten(null)
@@ -52,11 +55,12 @@ export function MapPage() {
     setWritten(next)
     void navigate({ search: next }, { replace: true })
   }, [navigate])
+  if (visit.opened === 'none') return <Navigate to="/boards" replace />
   if (visit.opened === 'unreadable') {
     return (
       <Layout>
         <Alert severity="error" sx={{ mb: 2 }}><strong>{words.unreadable.title}.</strong> {words.unreadable.body}</Alert>
-        <Button variant="contained" onClick={() => void navigate('/map?board=6-standard', { replace: true })}>{words.startAgain}</Button>
+        <Button variant="contained" component={RouterLink} to="/boards">{words.chooseLayout}</Button>
       </Layout>
     )
   }
@@ -90,6 +94,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   const balance = useBalance(now, editor.rev, editor.change, editor.amend)
 
   const { spaces } = map
+  const board = useMemo(() => boardOf(spaces), [spaces])
   const measured = useMemo(() => measure({ spaces, tiles: {}, homes: {} }), [spaces])
   const reports = useMemo(() => seatReports(map, new Set(off)), [map, off])
   const problems = useMemo(() => problemsIn(map.tiles, measured.near), [map.tiles, measured])
@@ -134,18 +139,13 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
     setMenu(null)
     action()
   }
-  const startAgain = () => {
-    editor.change(() => working(starting(null)))
-    selection.select(null)
-    setSeat(null)
-    setMessage(null)
-  }
   const shown = reports.find((r) => r.seat === seat)
 
   return (
     <Layout>
       <Typography variant="h4" component="h1">{editing ? words.title : words.sharedTitle}</Typography>
-      {!editing && <Typography color="text.secondary" sx={{ mt: 1 }}>{words.sharedHelp}</Typography>}
+      <Typography color="text.secondary" sx={{ mt: 1 }}>{editing ? words.help : words.sharedHelp}</Typography>
+      {board && <Typography sx={{ mt: 1 }}>{words.layout}<Link component={RouterLink} to={`/boards/${board.slug}`}>{copy.boards.name(board)}</Link></Typography>}
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, my: 2, alignItems: 'start' }}>
         {editing ? (
           <>
@@ -163,7 +163,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
           <MenuItem onClick={() => pick(() => setDialog('strings'))}>{words.strings}</MenuItem>
           {editing && <MenuItem onClick={() => pick(() => setDialog('options'))}>{words.options}</MenuItem>}
           {editing && <MenuItem onClick={() => pick(editor.clear)}>{words.clear}</MenuItem>}
-          {editing && <MenuItem onClick={() => pick(startAgain)}>{words.startAgain}</MenuItem>}
+          {editing && <MenuItem component={RouterLink} to="/boards">{words.anotherLayout}</MenuItem>}
         </Menu>
         <ColouringSelect value={colouring} onChange={setColouring} />
       </Stack>

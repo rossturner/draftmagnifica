@@ -10,6 +10,9 @@ const boardNames: Record<string, string> = {
   '4-trimmed': 'Standard, trimmed', '7-no-hyperlanes': 'Without hyperlanes', '9-six-each': 'Six systems each', '9-seven-each': 'Seven systems each',
 }
 
+type NamedBoard = { slug: string; seats: number }
+const boardName = ({ slug, seats }: NamedBoard) => `${seats} players, ${boardNames[slug]!.toLowerCase()}`
+
 export const copy = {
   expansions,
   site: {
@@ -17,7 +20,6 @@ export const copy = {
     rules: 'Rules',
     rulesReferences: 'Rules references',
     myGames: 'My games',
-    boards: 'Boards',
     map: 'Map builder',
     signIn: 'Sign in',
     privacy: 'Privacy',
@@ -66,7 +68,7 @@ export const copy = {
     alsoItems: [
       'Base game, Prophecy of Kings, Thunder’s Edge, Discordant Stars and Uncharted Space',
       '3 to 8 players, or 9 with house rules',
-      'Boards for 3 to 9 players and a map builder, which anyone can use without signing in',
+      'A map builder with board layouts for 3 to 9 players',
       'Every faction links to a reference for its abilities, units and technology',
       'Free to use',
     ],
@@ -509,14 +511,18 @@ export const copy = {
     readAbout: 'Select a faction’s icon to read about it.',
   },
   boards: {
-    title: 'Boards',
+    title: 'Board layouts',
     names: boardNames,
-    intro: 'A board decides which spaces a map has: Mecatol Rex, the home systems, the spaces for system tiles and any hyperlanes. Choose a board to see how its seats compare, then make a map on it.',
+    name: boardName,
+    about: (board: NamedBoard) => `Board layout: ${boardName(board)}`,
+    intro: 'Choose a board layout to start a map on it. The layout decides which spaces the map has: Mecatol Rex, the home systems, the spaces for system tiles and any hyperlanes.',
     players: (n: number) => `${n} players`,
     systems: (total: number, seats: number) => `${total} systems, ${amount(total / seats)} for each player`,
     needs: (names: string[]) => `Hyperlanes from ${joined(names)}`,
-    makeMap: 'Make a map on this board',
-    all: 'All boards',
+    makeMap: 'Start a map on this board layout',
+    all: 'All board layouts',
+    carryOn: 'Continue your map',
+    carryOnWith: (seats: number, board: NamedBoard | null) => `Continue your map: ${board ? boardName(board) : `${seats} players`}`,
     table: 'Seats compared',
     tableHelp: 'Distances are moves, counting hyperlanes. A system nearest to two or more homes is shared equally between them.',
     facts: {
@@ -531,8 +537,10 @@ export const copy = {
   },
   map: {
     title: 'Map builder',
+    help: 'Select a space to choose its system tile.',
+    layout: 'Board layout: ',
     sharedTitle: 'Shared map',
-    sharedHelp: 'Select a system to see what is in it. To change the map, edit a copy. The link you opened keeps showing the original.',
+    sharedHelp: 'Select a system to see what is in it. To change the map, edit a copy.',
     board: 'Map',
     seat: (n: number) => `Seat ${n}`,
     zoomIn: 'Zoom in',
@@ -557,7 +565,8 @@ export const copy = {
     balance: 'Balance',
     balancing: 'Balancing…',
     clear: 'Clear tiles',
-    startAgain: 'Start again',
+    chooseLayout: 'Choose a board layout',
+    anotherLayout: 'Choose another board layout',
     options: 'Options',
     strings: 'Import and export',
     short: (n: number) => `The chosen expansions do not have enough system tiles. ${n === 1 ? 'One space is' : `${n} spaces are`} still empty.`,
@@ -649,10 +658,10 @@ export const copy = {
       open: 'Open this map',
       bad: 'This map string cannot be read.',
       unread: (tokens: string[]) => `These parts could not be read, and their spaces are empty: ${tokens.join(', ')}.`,
-      unbuildable: 'This board needs more hyperlane tiles than the game has.',
+      unbuildable: 'This board layout needs more hyperlane tiles than the game has.',
       export: 'Export',
       form: { lab: 'TI4 Lab', tabletop: 'Tabletop Simulator and Tabletop Playground', async: 'AsyncTI4' },
-      blocked: { empty: 'Every space needs a system tile before this map string can be made.', lanes: 'This board uses hyperlanes that TI4 Lab does not have.' },
+      blocked: { empty: 'Every space needs a system tile before this map string can be made.', lanes: 'This board layout uses hyperlanes that TI4 Lab does not have.' },
       copy: (form: string) => `Copy for ${form}`,
       copied: (form: string) => `Copied for ${form}`,
       notCopied: 'The browser did not allow the map string to be copied. Copy the text in the field beside the button.',

@@ -5,6 +5,7 @@ import { GamePage } from './game/GamePage.tsx'
 import { EditGame, NewGame } from './pages/GameForm.tsx'
 import { Games } from './pages/Games.tsx'
 import { Home } from './pages/Home.tsx'
+import { ScrollToTop } from './ScrollToTop.tsx'
 import { BoardPage, Boards } from './pages/Boards.tsx'
 import { MapPage } from './pages/MapPage.tsx'
 import { NotFound, Privacy, Terms } from './pages/Static.tsx'
@@ -12,6 +13,7 @@ import { NotFound, Privacy, Terms } from './pages/Static.tsx'
 export default function App() {
   return (
     <FactionInfo>
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/games" element={<Games />} />

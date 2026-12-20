@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { explorerBoards, ringBoards, templateBoards } from './board-sources.ts'
-import { boardBySlug, boards } from '../../worker/map/boards.ts'
+import { boardBySlug, boardOf, boards } from '../../worker/map/boards.ts'
 import { movesFrom, nearestSeats, neighbours, seatFacts } from '../../worker/map/moves.ts'
 import { fitPrintedLanes, ringOrder, sameLanes, type Space, spaceKey, turned } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
@@ -145,4 +145,10 @@ it('writes and reads every board without change', () => {
     const text = writeMap({ spaces: board.spaces, tiles: {} })
     expect(readMap(text)!.map.spaces, board.slug).toEqual(board.spaces)
   }
+})
+
+it('recognises the board under a map', () => {
+  for (const board of boards) expect(boardOf(readMap(writeMap({ spaces: board.spaces, tiles: { '0,-1': '27' } }))!.map.spaces)?.slug).toBe(board.slug)
+  expect(boardOf(readMap('_,_,_,_,_,_')!.map.spaces)).toBeNull()
+  expect(boardOf([])).toBeNull()
 })

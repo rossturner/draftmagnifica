@@ -23,9 +23,6 @@ export function SiteBar({ playingAs }: { playingAs?: string }) {
             {copy.site.name}
           </Link>
           <Button color="inherit" size="small" component={RouterLink} to="/boards">
-            {copy.site.boards}
-          </Button>
-          <Button color="inherit" size="small" component={RouterLink} to="/map">
             {copy.site.map}
           </Button>
           <Button color="inherit" size="small" href={rulesSummaryUrl} target="_blank" rel="noreferrer">

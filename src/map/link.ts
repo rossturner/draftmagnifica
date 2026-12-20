@@ -1,4 +1,4 @@
-import { boardBySlug } from '../../worker/map/boards.ts'
+import type { Board } from '../../worker/map/boards.ts'
 import type { GameMap } from '../../worker/map/spaces.ts'
 import { expansionsOf, readMap, writeMap } from '../../worker/map/strings.ts'
 import { type Expansion, homeOf, tileById } from '../../worker/map/tiles.ts'
@@ -37,8 +37,7 @@ export function readLink(search: string): Shared | null {
   return { map: { ...read.map, homes }, expansions: chosenExpansions(sets as Expansion[]), off: ingredients.filter((i) => list(params.get('off')).includes(i)) }
 }
 
-export function starting(slug: string | null): Shared {
-  const board = boardBySlug.get(slug ?? '') ?? boardBySlug.get('6-standard')!
+export function starting(board: Board): Shared {
   const map: GameMap = { spaces: board.spaces, tiles: {}, homes: {} }
-  return { map, expansions: chosenExpansions(['pok', ...expansionsOf(map)]), off: [] }
+  return { map, expansions: chosenExpansions(['pok', 'te', ...expansionsOf(map)]), off: [] }
 }

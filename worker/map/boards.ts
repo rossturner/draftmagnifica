@@ -1,5 +1,5 @@
 import type { Space } from './spaces.ts'
-import { readMap } from './strings.ts'
+import { readMap, writeMap } from './strings.ts'
 
 export type Board = { slug: string; seats: number; spaces: Space[] }
 
@@ -26,3 +26,7 @@ export const boards: Board[] = listed.map(([slug, text]) => {
 })
 
 export const boardBySlug = new Map(boards.map((b) => [b.slug, b]))
+
+const bare = (spaces: Space[]) => writeMap({ spaces, tiles: {} })
+const boardBySpaces = new Map(boards.map((b) => [bare(b.spaces), b]))
+export const boardOf = (spaces: Space[]) => boardBySpaces.get(bare(spaces)) ?? null

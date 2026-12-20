@@ -125,11 +125,11 @@ it('lists placement problems without refusing them', async () => {
   expect(screen.getByText('Two anomalies are adjacent: 41, 43')).toBeTruthy()
 })
 
-it('says when a link cannot be read and offers a new map', async () => {
+it('says when a link cannot be read and offers the board layouts', async () => {
   const { user } = renderAt('/map?spaces=27,nonsense')
   expect(await screen.findByText(/This map link cannot be read/)).toBeTruthy()
-  await user.click(button('Start again'))
-  expect(await screen.findByRole('heading', { name: 'Map builder' })).toBeTruthy()
+  await user.click(screen.getByRole('link', { name: 'Choose a board layout' }))
+  expect(await screen.findByRole('heading', { name: 'Board layouts' })).toBeTruthy()
 })
 
 it('carries on with the locks after the page is loaded again', async () => {
@@ -227,8 +227,8 @@ it('starts afresh when what the browser remembers is damaged', async () => {
   for (const damaged of damagedSessions) {
     localStorage.setItem('map-in-progress', damaged)
     const page = renderAt('/map')
-    expect(await screen.findByRole('heading', { name: 'Map builder' })).toBeTruthy()
-    await waitFor(() => expect(address()).toContain('H5'))
+    expect(await screen.findByRole('heading', { name: 'Board layouts' })).toBeTruthy()
+    expect(address()).toBe('/boards')
     page.unmount()
   }
 })
@@ -249,10 +249,10 @@ it('lists every home system by something when faction names are not available', 
   expect(document.querySelector('[data-value="17"]')!.textContent).toBe('System 17')
 })
 
-it('opens a board that needs Thunder’s Edge with Thunder’s Edge chosen', async () => {
-  renderAt('/map?board=9-six-each')
+it('starts a map with Prophecy of Kings and Thunder’s Edge on every board', async () => {
+  renderAt('/map?board=6-standard')
   await screen.findByRole('heading', { name: 'Map builder' })
-  await waitFor(() => expect(address()).toContain('sets=pok,te'))
+  await waitFor(() => expect(address()).toMatch(/sets=pok,te$/))
   expect(place('0,0').getAttribute('aria-label')).toContain('System 112')
 })
 
@@ -324,12 +324,49 @@ it('ends a started swap when a map is imported', async () => {
   expect(address()).toContain('spaces=27,28,29,30,31,32')
 })
 
-it('keeps the address holding the map while editing, also after the site bar is used', async () => {
-  const { user } = renderAt('/map')
+it('asks for a board layout when there is no map to continue', async () => {
+  renderAt('/map')
+  expect(await screen.findByRole('heading', { name: 'Board layouts' })).toBeTruthy()
+  expect(address()).toBe('/boards')
+  expect(screen.queryByRole('link', { name: /Continue your map/ })).toBeNull()
+})
+
+it('continues the map in progress from the board layouts, with its Undo steps', async () => {
+  const { user } = renderAt('/map?board=6-standard')
   await user.click(await screen.findByRole('button', { name: 'Randomise' }))
   await waitFor(() => expect(address()).toMatch(/spaces=\d/))
+  const before = address()
   await user.click(screen.getByRole('link', { name: 'Map builder' }))
+  await screen.findByRole('heading', { name: 'Board layouts' })
+  await user.click(screen.getByRole('link', { name: 'Continue your map: 6 players, standard' }))
+  await screen.findByRole('heading', { name: 'Map builder' })
+  await waitFor(() => expect(address()).toBe(before))
+  await user.click(button('Undo'))
+  await waitFor(() => expect(address()).toContain('spaces=_,'))
+})
+
+it('does not offer to continue a map with nothing on it', async () => {
+  const { user } = renderAt('/map?board=6-standard')
+  await screen.findByRole('heading', { name: 'Map builder' })
+  await user.click(screen.getByRole('link', { name: 'Map builder' }))
+  await screen.findByRole('heading', { name: 'Board layouts' })
+  expect(screen.queryByRole('link', { name: /Continue your map/ })).toBeNull()
+})
+
+it('names the board layout of a map with tiles on it and links to its information', async () => {
+  const { user } = renderAt('/map?board=7-hyperlanes')
+  await user.click(await screen.findByRole('button', { name: 'Randomise' }))
   await waitFor(() => expect(address()).toContain('spaces='))
+  await user.click(screen.getByRole('link', { name: '7 players, with hyperlanes' }))
+  expect(await screen.findByRole('heading', { name: 'Board layout: 7 players, with hyperlanes' })).toBeTruthy()
+  await user.click(screen.getByRole('link', { name: 'Continue your map' }))
+  expect(await screen.findByRole('heading', { name: 'Map builder' })).toBeTruthy()
+})
+
+it('names no board layout for a map whose spaces match none', async () => {
+  renderAt(shared)
+  await screen.findByRole('heading', { name: 'Shared map' })
+  expect(screen.queryByText(/Board layout:/)).toBeNull()
 })
 
 it('writes the switched off ingredients in a fixed order and opens its own link as an editor', async () => {
@@ -385,20 +422,16 @@ it('lists the tiles to find with the tiles beside the board', async () => {
 
 it('reports a board that is not known as a link that cannot be read and leaves the remembered map alone', async () => {
   localStorage.setItem('map-in-progress', 'kept')
-  const { user } = renderAt('/map?board=nonsense')
+  renderAt('/map?board=nonsense')
   expect(await screen.findByText(/This map link cannot be read/)).toBeTruthy()
   expect(localStorage.getItem('map-in-progress')).toBe('kept')
-  await user.click(button('Start again'))
-  expect(await screen.findByRole('heading', { name: 'Map builder' })).toBeTruthy()
 })
 
-it('starts a new standard map with Start again, in one step for Undo', async () => {
-  const { user } = await edit('/map?spaces=27,_,39,_,43,26,H0,_,_,_,_,_,H1,_,_,_,_,_&sets=pok,te,us')
-  await more(user, 'Start again')
+it('chooses another board layout from the menu and brings the last map back with one Undo', async () => {
+  const { user } = await edit(`${shared},te,us`)
+  await more(user, 'Choose another board layout')
+  await user.click(await screen.findByRole('link', { name: /^Standard 30 systems/ }))
   await waitFor(() => expect(address()).toContain('H5'))
-  expect(address()).not.toContain('27')
-  expect(address()).toContain('sets=pok')
-  expect(address()).not.toContain('sets=pok,')
   await user.click(button('Undo'))
   await waitFor(() => expect(address()).toContain('spaces=27,_,39'))
 })
@@ -419,13 +452,13 @@ it('offers a faction to one seat only', async () => {
 
 it('says on the page that a board needs more hyperlane tiles than the game has', async () => {
   renderAt('/map?spaces=84A,84A,84A,84A,84A,_&sets=pok')
-  expect(await screen.findByText('This board needs more hyperlane tiles than the game has.')).toBeTruthy()
+  expect(await screen.findByText('This board layout needs more hyperlane tiles than the game has.')).toBeTruthy()
 })
 
 it('says so on the page after such a board is imported', async () => {
   const { user } = await edit()
   await importString(user, '84A 84A 84A 84A 84A _')
-  expect(await screen.findByText('This board needs more hyperlane tiles than the game has.')).toBeTruthy()
+  expect(await screen.findByText('This board layout needs more hyperlane tiles than the game has.')).toBeTruthy()
 })
 
 it('stops a balance when the options change, so the map stays as it was', async () => {
@@ -588,16 +621,6 @@ it('brings the map in progress back with one Undo after a shared map is copied',
   expect(JSON.parse(localStorage.getItem('map-in-progress')!).now.locked).toEqual(['0,-1'])
 })
 
-it('brings the map in progress back with one Undo after Start again on a link that cannot be read', async () => {
-  keptSession({ '0,-1': '27' })
-  const { user } = renderAt('/map?spaces=nonsense')
-  await user.click(await screen.findByRole('button', { name: 'Start again' }))
-  await screen.findByRole('heading', { name: 'Map builder' })
-  await waitFor(() => expect(JSON.parse(localStorage.getItem('map-in-progress')!).past).toHaveLength(1))
-  await user.click(button('Undo'))
-  await waitFor(() => expect(JSON.parse(localStorage.getItem('map-in-progress')!).now.locked).toEqual(['0,-1']))
-})
-
 it('adds no step for a new map when nothing was remembered or nothing was placed', async () => {
   for (const setup of [() => localStorage.clear(), () => void keptSession()]) {
     setup()
@@ -706,18 +729,6 @@ it('keeps the filled map behind Undo when another board is made after the first'
   expect(storedPast()).toHaveLength(1)
 })
 
-it('keeps the filled map behind Undo when a board is made after Start again', async () => {
-  const at = firstSystem()
-  keptSession({ [at]: '27' })
-  const page = renderAt('/map')
-  await screen.findByRole('heading', { name: 'Map builder' })
-  await more(page.user, 'Start again')
-  await waitFor(() => expect(address()).toContain('H5'))
-  page.navigate('/map?board=4-standard')
-  await waitFor(() => expect(address()).not.toContain('H5'))
-  await waitFor(() => expect(holdsFilled(at)).toBe(true))
-})
-
 it('keeps the filled map behind Undo when a board is made after Clear tiles', async () => {
   const at = firstSystem()
   const other = key(boardBySlug.get('6-standard')!.spaces.filter((s) => s.kind === 'system')[1]!)
@@ -744,18 +755,6 @@ it('keeps the filled map behind Undo when a shared link is copied after a board 
   await waitFor(() => expect(holdsFilled(at)).toBe(true))
 })
 
-it('keeps the filled map behind Undo after Start again on a link that cannot be read, twice', async () => {
-  const at = firstSystem()
-  keptSession({ [at]: '27' })
-  const page = renderAt('/map?spaces=nonsense')
-  await page.user.click(await screen.findByRole('button', { name: 'Start again' }))
-  await screen.findByRole('heading', { name: 'Map builder' })
-  page.navigate('/map?spaces=nonsense')
-  await page.user.click(await screen.findByRole('button', { name: 'Start again' }))
-  await screen.findByRole('heading', { name: 'Map builder' })
-  expect(holdsFilled(at)).toBe(true)
-})
-
 it('keeps the filled map behind Undo when the old map is opened again and copied', async () => {
   const at = firstSystem()
   keptSession({ [at]: '27' })
@@ -778,64 +777,40 @@ it('reads what is remembered when editing begins, not when the link was opened',
 
 it('shows the map its address holds after Back and Forward', async () => {
   const page = renderAt('/map?board=4-standard')
-  await screen.findByRole('heading', { name: 'Map builder' })
-  await waitFor(() => expect(address()).toContain('spaces='))
-  await page.user.click(screen.getByRole('link', { name: 'Map builder' }))
   await page.user.click(await screen.findByRole('button', { name: 'Randomise' }))
   await waitFor(() => expect(address()).not.toContain('_'))
-  const dealt = address()
+  const first = address()
+  await page.user.click(screen.getByRole('link', { name: 'Map builder' }))
+  await page.user.click(await screen.findByRole('link', { name: /^Standard 30 systems/ }))
+  await waitFor(() => expect(address()).toContain('H5'))
+  const second = address()
+  page.go(-1)
+  await screen.findByRole('heading', { name: 'Board layouts' })
   page.go(-1)
   await screen.findByRole('heading', { name: 'Shared map' })
-  expect(address()).not.toBe(dealt)
-  page.go(1)
+  expect(address()).toBe(first)
+  page.go(2)
   await screen.findByRole('heading', { name: 'Map builder' })
-  expect(address()).toBe(dealt)
-  expect(document.querySelector('[data-space="0,-1"]')!.getAttribute('aria-label')).not.toContain('Empty')
+  expect(address()).toBe(second)
 })
 
-it('shows the map of an older entry of the same address after a reload and an edit', async () => {
+it('shows the map of an older entry of the same address after an edit', async () => {
   const page = renderAt('/map?board=6-standard')
   await page.user.click(await screen.findByRole('button', { name: 'Randomise' }))
   await waitFor(() => expect(address()).not.toContain('_'))
   const old = address()!
   await page.user.click(screen.getByRole('link', { name: 'Map builder' }))
+  await page.user.click(await screen.findByRole('link', { name: /Continue your map/ }))
   await waitFor(() => expect(address()).toBe(old))
-  page.navigate('/boards')
-  page.go(-1)
-  await screen.findByRole('heading', { name: 'Map builder' })
   await page.user.click(await screen.findByRole('button', { name: 'Randomise' }))
   await waitFor(() => expect(address()).not.toBe(old))
   const newer = address()
-  page.go(-1)
+  page.go(-2)
   await screen.findByRole('heading', { name: 'Shared map' })
   expect(address()).toBe(old)
-  page.go(1)
+  page.go(2)
   await screen.findByRole('heading', { name: 'Map builder' })
   expect(address()).toBe(newer)
-})
-
-it('shows each entry its own map when going back and forward between the site bar link and Boards', async () => {
-  const page = renderAt('/boards')
-  await page.user.click(await screen.findByRole('link', { name: 'Map builder' }))
-  await page.user.click(await screen.findByRole('button', { name: 'Randomise' }))
-  await waitFor(() => expect(address()).not.toContain('_'))
-  const second = address()!
-  await page.user.click(screen.getByRole('link', { name: 'Map builder' }))
-  await waitFor(() => expect(address()).toBe(second))
-  page.go(-1)
-  await waitFor(() => expect(address()).toBe(second))
-  page.go(-1)
-  await waitFor(() => expect(address()).toBe('/boards'))
-  page.go(1)
-  await page.user.click(await screen.findByRole('button', { name: 'Randomise' }))
-  await waitFor(() => expect(address()).not.toBe(second))
-  const third = address()
-  page.go(1)
-  await screen.findByRole('heading', { name: 'Shared map' })
-  expect(address()).toBe(second)
-  page.go(-1)
-  await screen.findByRole('heading', { name: 'Map builder' })
-  expect(address()).toBe(third)
 })
 
 it('carries on with the locks set in another tab when editing begins on the same map', async () => {
@@ -847,46 +822,4 @@ it('carries on with the locks set in another tab when editing begins on the same
   await page.user.click(place('0,-1'))
   expect(button('Unlock')).toBeTruthy()
   expect(JSON.parse(localStorage.getItem('map-in-progress')!).now.locked).toEqual(['0,-1'])
-})
-
-const blockStorage = () => {
-  const blocked = () => { throw new DOMException('blocked', 'SecurityError') }
-  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
-}
-
-it('keeps the selected system and the chosen seat when Map builder is pressed while editing', async () => {
-  const { user } = renderAt('/map')
-  await user.click(await screen.findByRole('button', { name: 'Randomise' }))
-  await waitFor(() => expect(address()).toMatch(/spaces=\d/))
-  const before = address()
-  await user.click(place('0,-1'))
-  await user.click(button('Seat 1'))
-  await user.click(screen.getByRole('link', { name: 'Map builder' }))
-  await waitFor(() => expect(address()).toBe(before))
-  expect(place('0,-1').getAttribute('aria-pressed')).toBe('true')
-  expect(button('Seat 1').getAttribute('aria-pressed')).toBe('true')
-  await user.click(button('Undo'))
-  await waitFor(() => expect(address()).toContain('spaces=_,'))
-})
-
-it('keeps the map and its Undo steps when Map builder is pressed and the browser blocks storage', async () => {
-  blockStorage()
-  const { user } = renderAt('/map')
-  await user.click(await screen.findByRole('button', { name: 'Randomise' }))
-  await waitFor(() => expect(address()).toMatch(/spaces=\d/))
-  const before = address()
-  await user.click(screen.getByRole('link', { name: 'Map builder' }))
-  await waitFor(() => expect(address()).toContain('spaces='))
-  expect(address()).toBe(before)
-  await user.click(button('Undo'))
-  await waitFor(() => expect(address()).toContain('spaces=_,'))
-})
-
-it('keeps a copied map that has not been changed when Map builder is pressed and the browser blocks storage', async () => {
-  blockStorage()
-  const { user } = await edit()
-  await user.click(screen.getByRole('link', { name: 'Map builder' }))
-  await waitFor(() => expect(address()).toContain('spaces='))
-  expect(address()).toContain('spaces=27,_,39')
 })
