@@ -85,8 +85,7 @@ function Builder({ opened, address, write }: { opened: Exclude<Opened, 'unreadab
   if (note && note.rev === null) setNote({ ...note, rev: editor.rev })
   else if (note && note.rev !== editor.rev) setNote(null)
 
-  const balanced = useCallback(() => setMessage(words.balanced), [setMessage])
-  const balance = useBalance(now, editor.rev, editor.change, editor.amend, balanced)
+  const balance = useBalance(now, editor.rev, editor.change, editor.amend)
 
   const { spaces } = map
   const measured = useMemo(() => measure({ spaces, tiles: {}, homes: {} }), [spaces])

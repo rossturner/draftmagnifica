@@ -557,7 +557,6 @@ export const copy = {
     fill: 'Fill empty spaces',
     balance: 'Balance',
     balancing: 'Balancing…',
-    balanced: 'No swap of two systems brings the seats closer together.',
     clear: 'Clear tiles',
     startAgain: 'Start again',
     options: 'Options',

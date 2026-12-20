@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { readMap } from '../../worker/map/strings.ts'
 import { useBalance } from './useBalance.ts'
 import { type Working, useMapEditor, working } from './useMapEditor.ts'
@@ -11,7 +11,7 @@ const text = '65 28 29 H0 30 H1'
 const together = (first: Working) =>
   renderHook(() => {
     const editor = useMapEditor(() => ({ now: first, past: [] }), false)
-    const balance = useBalance(editor.now, editor.rev, editor.change, editor.amend, vi.fn())
+    const balance = useBalance(editor.now, editor.rev, editor.change, editor.amend)
     return { editor, balance }
   })
 

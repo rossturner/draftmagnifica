@@ -4,7 +4,7 @@ import type { Working } from './useMapEditor.ts'
 
 type Run = { rev: number; steps: number }
 
-export function useBalance(now: Working, rev: number, change: (update: (now: Working) => Working) => void, amend: (update: (now: Working) => Working) => void, onDone: () => void) {
+export function useBalance(now: Working, rev: number, change: (update: (now: Working) => Working) => void, amend: (update: (now: Working) => Working) => void) {
   const [run, setRun] = useState<Run | null>(null)
   const running = run !== null && run.rev === rev
   useEffect(() => {
@@ -13,7 +13,6 @@ export function useBalance(now: Working, rev: number, change: (update: (now: Wor
       const better = bestSwap(now.map, new Set(now.locked), new Set(now.off))
       if (!better) {
         setRun(null)
-        onDone()
         return
       }
       const next = { ...now, map: better }
@@ -22,7 +21,7 @@ export function useBalance(now: Working, rev: number, change: (update: (now: Wor
       setRun({ rev: rev + 1, steps: run.steps + 1 })
     }, 20)
     return () => clearTimeout(timer)
-  }, [run, running, now, rev, change, amend, onDone])
+  }, [run, running, now, rev, change, amend])
   return {
     running,
     toggle: () => setRun(running ? null : { rev, steps: 0 }),

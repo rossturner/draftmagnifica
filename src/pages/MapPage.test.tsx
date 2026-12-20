@@ -95,11 +95,12 @@ it('fills only the empty spaces when asked', async () => {
   await waitFor(() => expect(address()).toMatch(/spaces=27,\d+,39,\d+,43,26,H0/))
 })
 
-it('stops balancing when nothing more helps and says so', async () => {
+it('stops balancing when nothing more helps, without a message', async () => {
   const { user } = renderAt(shared)
   await user.click(await screen.findByRole('button', { name: 'Edit a copy' }))
   await user.click(button('Balance'))
-  expect(await screen.findByText('No swap of two systems brings the seats closer together.')).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Balance' })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
 })
 
 it('draws a line to each matching wormhole and says how many there are', async () => {
@@ -258,7 +259,7 @@ it('undoes a whole balance with one press', async () => {
   await waitFor(() => expect(address()).not.toContain('_'))
   const before = address()
   await user.click(button('Balance'))
-  expect(await screen.findByText('No swap of two systems brings the seats closer together.')).toBeTruthy()
+  await screen.findByRole('button', { name: 'Balance' })
   expect(address()).not.toBe(before)
   await user.click(button('Undo'))
   await waitFor(() => expect(address()).toBe(before))
@@ -618,35 +619,15 @@ it('adds no step when the map in progress is the map being copied', async () => 
   again.unmount()
 })
 
-const seededRandom = () => {
-  let seed = 7
-  vi.spyOn(Math, 'random').mockImplementation(() => {
-    seed = (seed * 16807) % 2147483647
-    return seed / 2147483647
-  })
-}
-const nothingCloser = 'No swap of two systems brings the seats closer together.'
-
-it('drops a message about the map when the map changes by Undo or by Clear tiles', async () => {
-  seededRandom()
-  const { user } = renderAt('/map?board=6-standard')
-  await user.click(await screen.findByRole('button', { name: 'Randomise' }))
-  await waitFor(() => expect(address()).not.toContain('_'))
-  await user.click(button('Balance'))
-  expect(await screen.findByText(nothingCloser)).toBeTruthy()
-  await user.click(button('Undo'))
-  await waitFor(() => expect(screen.queryByText(nothingCloser)).toBeNull())
-  await user.click(button('Balance'))
-  expect(await screen.findByText(nothingCloser)).toBeTruthy()
-  await more(user, 'Clear tiles')
-  await waitFor(() => expect(screen.queryByText(nothingCloser)).toBeNull())
-})
-
 it('says how many spaces are still empty, and stops saying so once the map changes', async () => {
   const { user } = await edit(`/map?spaces=${writeMap({ spaces: boardBySlug.get('9-six-each')!.spaces, tiles: {} })}&sets=`)
   await user.click(button('Randomise'))
   expect(await screen.findByText(/still empty/)).toBeTruthy()
   await user.click(button('Undo'))
+  await waitFor(() => expect(screen.queryByText(/still empty/)).toBeNull())
+  await user.click(button('Randomise'))
+  expect(await screen.findByText(/still empty/)).toBeTruthy()
+  await more(user, 'Clear tiles')
   await waitFor(() => expect(screen.queryByText(/still empty/)).toBeNull())
 })
 
