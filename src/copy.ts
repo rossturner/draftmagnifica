@@ -17,7 +17,6 @@ export const copy = {
   expansions,
   site: {
     name: 'Draft Magnifica',
-    rules: 'Rules',
     rulesReferences: 'Rules references',
     myGames: 'My games',
     myMaps: 'My maps',

@@ -1,7 +1,7 @@
 import { AppBar, Avatar, Button, Chip, Container, Link, Popover, Toolbar } from '@mui/material'
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router'
-import { copy, rulesSummaryUrl } from '../copy.ts'
+import { copy } from '../copy.ts'
 import { useMe } from '../queries.ts'
 import { SignInButtons } from './SignInButtons.tsx'
 
@@ -24,9 +24,6 @@ export function SiteBar({ playingAs }: { playingAs?: string }) {
           </Link>
           <Button color="inherit" size="small" component={RouterLink} to="/boards">
             {copy.site.map}
-          </Button>
-          <Button color="inherit" size="small" href={rulesSummaryUrl} target="_blank" rel="noreferrer">
-            {copy.site.rules}
           </Button>
           {organiser && (
             <Button color="inherit" size="small" component={RouterLink} to="/maps">
