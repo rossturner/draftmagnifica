@@ -33,7 +33,7 @@ export function SeatsTable({ reports, weights, chosen, onChoose }: { reports: Se
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.help}</Typography>
       {changed.length > 0 && <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.changed(changed.map((name) => [copy.map.option.weight[name], weights[name]]))}</Typography>}
       <Box sx={{ overflowX: 'auto' }}>
-        <Table size="small">
+        <Table size="small" sx={{ '& .MuiTableCell-root': { px: 1 } }}>
           <TableHead>
             <TableRow>
               <TableCell>{words.seat}</TableCell>
