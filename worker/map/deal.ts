@@ -2,9 +2,9 @@ import { type Chance, shuffle } from '../draft/model.ts'
 import { type GameMap, spaceKey } from './spaces.ts'
 import { drawable, type Expansion, type Tile, tileById, tiles as allTiles } from './tiles.ts'
 import type { Neighbours } from './moves.ts'
-import { gapOf, type Ingredient, measure, problemsIn } from './value.ts'
+import { gapOf, measure, problemsIn, type Weights } from './value.ts'
 
-export type DealOptions = { expansions: readonly Expansion[]; pairs: boolean; redShare: number; maxLegendary: number | null }
+export type DealOptions = { expansions: readonly Expansion[]; pairs: boolean; redShare: number; minAlpha: number; minBeta: number; minLegendary: number; maxLegendary: number | null }
 
 export const usualRedShare = (seats: number) => (seats > 6 ? 1 / 3 : 2 / 5)
 
@@ -49,6 +49,17 @@ function pairOne(chosen: Tile[], kept: readonly Tile[], pool: readonly Tile[]): 
   return false
 }
 
+function atLeast(wanted: number, counts: (tile: Tile) => boolean, replaceable: (tile: Tile) => boolean, chosen: Tile[], held: readonly Tile[], pool: readonly Tile[]) {
+  let missing = wanted - [...chosen, ...held].filter(counts).length
+  while (missing-- > 0) {
+    const places = chosen.map((_, i) => i).filter((i) => !counts(chosen[i]!) && replaceable(chosen[i]!))
+    const trades = pool.filter((t) => counts(t) && !chosen.includes(t)).flatMap((t) => places.map((i) => ({ i, t })))
+    const trade = trades.find(({ i, t }) => t.type === chosen[i]!.type) ?? trades[0]
+    if (!trade) return
+    chosen[trade.i] = trade.t
+  }
+}
+
 function choose(count: number, held: readonly Tile[], options: DealOptions, chance: Chance): Tile[] {
   let room = options.maxLegendary === null ? Infinity : Math.max(0, options.maxLegendary - held.filter(legendary).length)
   const pool: Tile[] = []
@@ -63,10 +74,15 @@ function choose(count: number, held: readonly Tile[], options: DealOptions, chan
   const wanted = Math.max(0, Math.round((count + held.length) * options.redShare) - heldReds)
   const reds = Math.min(red.length, count, Math.max(wanted, count - blue.length))
   const chosen = [...red.slice(0, reds), ...blue.slice(0, count - reds)]
+  const free = (tile: Tile) => !sharesPaired(tile)
+  for (const [worm, least] of [['alpha', options.minAlpha], ['beta', options.minBeta]] as const) {
+    atLeast(options.pairs && least === 1 ? 2 : least, (t) => t.worm.includes(worm), free, chosen, held, pool)
+  }
   if (options.pairs) {
     let moved = true
     while (moved) moved = pairOne(chosen, held, pool)
   }
+  atLeast(Math.min(options.minLegendary, options.maxLegendary ?? Infinity), legendary, free, chosen, held, pool.filter(free))
   return chosen
 }
 
@@ -116,12 +132,12 @@ const spread = (values: readonly number[]) => {
   return values.reduce((sum, v) => sum + (v - mean) ** 2, 0)
 }
 
-export function bestSwap(map: GameMap, locked: ReadonlySet<string>, off: ReadonlySet<Ingredient>): GameMap | null {
-  const { near, values } = measure(map)
+export function bestSwap(map: GameMap, locked: ReadonlySet<string>, weights: Weights): GameMap | null {
+  const { near, values } = measure(map, weights)
   const tiles = { ...map.tiles }
   const keys = map.spaces.filter((s) => s.kind === 'system').map(spaceKey).filter((key) => tiles[key] && !locked.has(key))
   const score = () => {
-    const now = values(tiles, off)
+    const now = values(tiles)
     return { gap: gapOf(now), spread: spread(now) }
   }
   const problems = problemsIn(tiles, near).length

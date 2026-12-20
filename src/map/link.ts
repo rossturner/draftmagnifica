@@ -2,22 +2,37 @@ import type { Board } from '../../worker/map/boards.ts'
 import type { GameMap } from '../../worker/map/spaces.ts'
 import { expansionsOf, readMap, writeMap } from '../../worker/map/strings.ts'
 import { type Expansion, homeOf, tileById } from '../../worker/map/tiles.ts'
-import { type Ingredient, ingredients } from '../../worker/map/value.ts'
+import { usualWeights, weightNames, type Weights } from '../../worker/map/value.ts'
 
-export type Shared = { map: GameMap; expansions: Expansion[]; off: Ingredient[] }
+export type Shared = { map: GameMap; expansions: Expansion[]; weights: Weights }
 
 export const optional: Expansion[] = ['pok', 'te', 'us']
 export const chosenExpansions = (given: readonly Expansion[]): Expansion[] => optional.filter((e) => given.includes(e))
 const list = (text: string | null) => (text ? text.split(',') : [])
 
-export function writeLink({ map, expansions, off }: Shared): string {
+export const WORTH_LIMIT = 20
+export const changedWeights = (weights: Weights) => weightNames.filter((name) => weights[name] !== usualWeights[name])
+
+function readWeights(text: string | null): Weights {
+  const weights = { ...usualWeights }
+  for (const part of list(text)) {
+    const [name, number] = part.split(':')
+    const found = weightNames.find((n) => n === name)
+    const worth = number ? Number(number) : NaN
+    if (found && Math.abs(worth) <= WORTH_LIMIT) weights[found] = worth
+  }
+  return weights
+}
+
+export function writeLink({ map, expansions, weights }: Shared): string {
   const seats = map.spaces.filter((s) => s.kind === 'home').length
+  const changed = changedWeights(weights)
   const homes = Array.from({ length: seats }, (_, seat) => map.homes[seat] ?? '').join(',')
   return [
     `?spaces=${writeMap(map)}`,
     `sets=${chosenExpansions(expansions).join(',')}`,
     ...(/\d/.test(homes) ? [`homes=${homes}`] : []),
-    ...(off.length ? [`off=${ingredients.filter((i) => off.includes(i)).join(',')}`] : []),
+    ...(changed.length ? [`worth=${changed.map((name) => `${name}:${weights[name]}`).join(',')}`] : []),
   ].join('&')
 }
 
@@ -34,10 +49,10 @@ export function readLink(search: string): Shared | null {
     if (!Object.values(homes).includes(given[seat]!)) homes[seat] = given[seat]!
   }
   const sets = params.has('sets') ? list(params.get('sets')) : expansionsOf(read.map)
-  return { map: { ...read.map, homes }, expansions: chosenExpansions(sets as Expansion[]), off: ingredients.filter((i) => list(params.get('off')).includes(i)) }
+  return { map: { ...read.map, homes }, expansions: chosenExpansions(sets as Expansion[]), weights: readWeights(params.get('worth')) }
 }
 
 export function starting(board: Board): Shared {
   const map: GameMap = { spaces: board.spaces, tiles: {}, homes: {} }
-  return { map, expansions: chosenExpansions(['pok', 'te', ...expansionsOf(map)]), off: [] }
+  return { map, expansions: chosenExpansions(['pok', 'te', ...expansionsOf(map)]), weights: usualWeights }
 }

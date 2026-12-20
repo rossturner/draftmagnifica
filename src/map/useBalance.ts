@@ -10,7 +10,7 @@ export function useBalance(now: Working, rev: number, change: (update: (now: Wor
   useEffect(() => {
     if (!run || !running) return
     const timer = setTimeout(() => {
-      const better = bestSwap(now.map, new Set(now.locked), new Set(now.off))
+      const better = bestSwap(now.map, new Set(now.locked), now.weights)
       if (!better) {
         setRun(null)
         return

@@ -6,23 +6,32 @@ export const ingredients = ['tech', 'legendary', 'station', 'scar', 'path'] as c
 export type Ingredient = (typeof ingredients)[number]
 export type Parts = { spend: number } & Record<Ingredient, number>
 
-const LEGENDARY: Record<string, number> = { "Hope's End": 2, Industrex: 2, Emelpar: 3 }
+export const usualWeights = { tech: 0.5, legendary: 1, hopesEnd: 2, industrex: 2, emelpar: 3, station: 1, scar: 2, distance: 3, supernova: -2, nebula: -1 }
+export type Weight = keyof typeof usualWeights
+export type Weights = Record<Weight, number>
+export const weightNames = Object.keys(usualWeights) as Weight[]
 
-export function systemParts(tile: Tile): Parts {
-  const parts: Parts = { spend: 0, tech: 0, legendary: 0, station: 0, scar: tile.anom.includes('entropic_scar') ? 2 : 0, path: 0 }
+const NAMED: Record<string, Weight> = { "Hope's End": 'hopesEnd', Industrex: 'industrex', Emelpar: 'emelpar' }
+
+export function systemParts(tile: Tile, weights: Weights = usualWeights): Parts {
+  const parts: Parts = { spend: 0, tech: 0, legendary: 0, station: 0, scar: tile.anom.includes('entropic_scar') ? weights.scar : 0, path: 0 }
   for (const planet of tile.planets) {
     parts.spend += Math.max(planet.res, planet.inf)
-    parts.tech += planet.tech.length * 0.5
-    if (planet.leg) parts.legendary += LEGENDARY[planet.name] ?? 1
-    if (planet.station) parts.station += 1
+    parts.tech += planet.tech.length * weights.tech
+    if (planet.leg) parts.legendary += weights[NAMED[planet.name] ?? 'legendary']
+    if (planet.station) parts.station += weights.station
   }
   return parts
 }
 
-const partsById = new Map(allTiles.map((tile) => [tile.id, systemParts(tile)]))
+const known = new WeakMap<Weights, Map<string, Parts>>()
+function partsBy(weights: Weights) {
+  const found = known.get(weights) ?? new Map(allTiles.map((tile) => [tile.id, systemParts(tile, weights)]))
+  known.set(weights, found)
+  return found
+}
 
-export const total = (parts: Parts, off: ReadonlySet<Ingredient>) =>
-  parts.spend + ingredients.reduce((sum, name) => sum + (off.has(name) ? 0 : parts[name]), 0)
+const total = (parts: Parts) => ingredients.reduce((sum, name) => sum + parts[name], parts.spend)
 
 export type Listed<T> = { name: T; shared: boolean }
 export type SeatReport = {
@@ -42,7 +51,8 @@ export type SeatReport = {
   rex: number
 }
 
-export function measure(map: GameMap) {
+export function measure(map: GameMap, weights: Weights = usualWeights) {
+  const partsById = partsBy(weights)
   const near = neighbours(map.spaces)
   const nearest = nearestSeats(map.spaces, near)
   const homes = homesInOrder(map.spaces)
@@ -57,18 +67,18 @@ export function measure(map: GameMap) {
       const reach = (closed: string[]) => movesFrom(near, spaceKey(home), new Set([...others, ...closed])).get('0,0') ?? Infinity
       const open = reach([])
       if (open === Infinity) return 0
-      return (3 - open) * 3 - (reach(blocked[0]!) > open ? 2 : 0) - (reach(blocked[1]!) > open ? 1 : 0)
+      return (3 - open) * weights.distance + (reach(blocked[0]!) > open ? weights.supernova : 0) + (reach(blocked[1]!) > open ? weights.nebula : 0)
     })
     paths.set(memo, found)
     return found
   }
-  const values = (tiles: Record<string, string>, off: ReadonlySet<Ingredient>) => {
-    const paths = off.has('path') ? homes.map(() => 0) : path(tiles)
+  const values = (tiles: Record<string, string>) => {
+    const paths = path(tiles)
     const seats = new Map(homes.map((home, i) => [home.seat, paths[i]!]))
     for (const [key, owners] of nearest) {
       const tile = tiles[key]
       if (!tile) continue
-      const worth = total(partsById.get(tile)!, off) / owners.length
+      const worth = total(partsById.get(tile)!) / owners.length
       for (const seat of owners) seats.set(seat, seats.get(seat)! + worth)
     }
     return homes.map((home) => seats.get(home.seat)!)
@@ -78,8 +88,9 @@ export function measure(map: GameMap) {
 
 export const gapOf = (values: readonly number[]) => (values.length ? Math.max(...values) - Math.min(...values) : 0)
 
-export function seatReports(map: GameMap, off: ReadonlySet<Ingredient> = new Set()): SeatReport[] {
-  const { near, nearest, homes, path } = measure(map)
+export function seatReports(map: GameMap, weights: Weights = usualWeights): SeatReport[] {
+  const partsById = partsBy(weights)
+  const { near, nearest, homes, path } = measure(map, weights)
   const paths = path(map.tiles)
   return homes.map((home, i) => {
     const report: SeatReport = {
@@ -108,7 +119,7 @@ export function seatReports(map: GameMap, off: ReadonlySet<Ingredient> = new Set
         if (planet.leg) report.legendary.push({ name: planet.name, shared })
       }
     }
-    report.value = total(report.parts, off)
+    report.value = total(report.parts)
     return report
   })
 }

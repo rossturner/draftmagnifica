@@ -74,7 +74,7 @@ export function MapPage() {
 function Builder({ session, editing, onEdit, address, write }: { session: Session; editing: boolean; onEdit: () => void; address: string; write: (search: string) => void }) {
   const editor = useMapEditor(() => session, editing)
   const { now } = editor
-  const { map, expansions, off, locked } = now
+  const { map, expansions, weights, locked } = now
   const [seat, setSeat] = useState<number | null>(null)
   const [colouring, setColouring] = useState<Colouring>('none')
   const [dialog, setDialog] = useState<'picker' | 'options' | 'strings' | null>(null)
@@ -101,7 +101,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
   const { spaces } = map
   const board = useMemo(() => boardOf(spaces), [spaces])
   const measured = useMemo(() => measure({ spaces, tiles: {}, homes: {} }), [spaces])
-  const reports = useMemo(() => seatReports(map, new Set(off)), [map, off])
+  const reports = useMemo(() => seatReports(map, weights), [map, weights])
   const problems = useMemo(() => problemsIn(map.tiles, measured.near), [map.tiles, measured])
   const outside = Object.entries(map.tiles).filter(([, id]) => ![...expansions, 'base'].includes(tileById.get(id)!.expansion))
   const buildable = useMemo(() => fitPrintedLanes(spaces).buildable, [spaces])
@@ -251,7 +251,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
       )}
       {shaping ? <Box sx={{ mt: 3 }}><BoardTable spaces={spaces} /></Box> : <Accordion expanded={seatsOpen} onChange={(_, open) => setSeatsOpen(open)} slotProps={{ heading: { component: 'h2' } }} sx={{ mt: 2 }}>
         <AccordionSummary expandIcon={copy.symbols.expand}><Typography component="span" sx={{ fontWeight: 600 }}>{`${words.seats.title}. ${words.seats.gap(gapOf(reports.map((r) => r.value)))}`}</Typography></AccordionSummary>
-        <AccordionDetails><SeatsTable reports={reports} off={off} chosen={seat} onChoose={(s) => setSeat(s === seat ? null : s)} /></AccordionDetails>
+        <AccordionDetails><SeatsTable reports={reports} weights={weights} chosen={seat} onChoose={(s) => setSeat(s === seat ? null : s)} /></AccordionDetails>
       </Accordion>}
       {dialog === 'picker' && selected && (
         <TilePicker expansions={expansions} used={Object.values(map.tiles)} onPick={(id) => { editor.place(selected, id); setDialog(null) }} onClose={() => setDialog(null)} />
@@ -261,7 +261,7 @@ function Builder({ session, editing, onEdit, address, write }: { session: Sessio
         <MapStrings
           shared={now}
           onClose={() => setDialog(null)}
-          onOpen={editing ? (read, sets) => { editor.change(() => working({ map: read.map, expansions: sets, off })); selection.select(null); setSeat(null); setDialog(null); setMessage(read.unread.length ? words.string.unread(read.unread) : null) } : null}
+          onOpen={editing ? (read, sets) => { editor.change(() => working({ map: read.map, expansions: sets, weights })); selection.select(null); setSeat(null); setDialog(null); setMessage(read.unread.length ? words.string.unread(read.unread) : null) } : null}
         />
       )}
     </Layout>

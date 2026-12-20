@@ -1,6 +1,7 @@
 import { Box, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
-import { type Ingredient, ingredients, type Listed, type SeatReport } from '../../worker/map/value.ts'
+import { type Ingredient, ingredients, type Listed, type SeatReport, type Weight, type Weights } from '../../worker/map/value.ts'
 import { amount, copy } from '../copy.ts'
+import { changedWeights } from './link.ts'
 import { seatColours, seatEdge } from './scene.ts'
 
 const words = copy.map.seats
@@ -9,7 +10,9 @@ const info = copy.map.info
 const counts = (of: Record<string, number>, name: (key: string) => string) => Object.entries(of).map(([key, n]) => `${name(key)} ${amount(n)}`).join(', ') || words.none
 const named = (items: Listed<string>[], name: (key: string) => string) => items.map((i) => (i.shared ? words.shared(name(i.name)) : name(i.name))).join(', ') || words.none
 
-export function SeatsTable({ reports, off, chosen, onChoose }: { reports: SeatReport[]; off: readonly Ingredient[]; chosen: number | null; onChoose: (seat: number) => void }) {
+const behind: Record<Ingredient, Weight[]> = { tech: ['tech'], legendary: ['legendary', 'hopesEnd', 'industrex', 'emelpar'], station: ['station'], scar: ['scar'], path: ['distance', 'supernova', 'nebula'] }
+
+export function SeatsTable({ reports, weights, chosen, onChoose }: { reports: SeatReport[]; weights: Weights; chosen: number | null; onChoose: (seat: number) => void }) {
   const columns: [string, (r: SeatReport) => string][] = [
     [words.value, (r) => amount(r.value)],
     [words.resources, (r) => amount(r.res)],
@@ -23,11 +26,12 @@ export function SeatsTable({ reports, off, chosen, onChoose }: { reports: SeatRe
     [words.traits, (r) => counts(r.traits, (t) => info.trait[t] ?? t)],
     [words.rex, (r) => amount(r.rex)],
   ]
+  const changed = changedWeights(weights)
   const shown = reports.find((r) => r.seat === chosen)
   return (
     <Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.help}</Typography>
-      {off.length > 0 && <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.notCounted(ingredients.filter((i) => off.includes(i)).map((i) => copy.map.option.ingredient[i]))}</Typography>}
+      {changed.length > 0 && <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{words.changed(changed.map((name) => [copy.map.option.weight[name], weights[name]]))}</Typography>}
       <Box sx={{ overflowX: 'auto' }}>
         <Table size="small">
           <TableHead>
@@ -55,7 +59,7 @@ export function SeatsTable({ reports, off, chosen, onChoose }: { reports: SeatRe
         <Box sx={{ mt: 2 }}>
           <Typography sx={{ fontWeight: 600 }}>{words.breakdown(shown.seat + 1)}</Typography>
           <Typography variant="body2">{`${words.spend}: ${amount(shown.parts.spend)}`}</Typography>
-          {ingredients.filter((i) => !off.includes(i)).map((i) => <Typography key={i} variant="body2">{`${copy.map.option.ingredient[i]}: ${amount(shown.parts[i])}`}</Typography>)}
+          {ingredients.filter((i) => behind[i].some((name) => weights[name] !== 0)).map((i) => <Typography key={i} variant="body2">{`${words.ingredient[i]}: ${amount(shown.parts[i])}`}</Typography>)}
         </Box>
       )}
     </Box>

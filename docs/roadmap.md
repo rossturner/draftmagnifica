@@ -106,6 +106,7 @@ One of:
 Boards and maps are separate. A board decides which spaces exist: Mecatol Rex, system spaces, homes and hyperlanes. A map is a board with system tiles on it. They are built in this order:
 - [x] "Board layouts" and the map builder, behind one "Map builder" link: people choose a layout first, and the map builder links to information about it. They need no sign-in and no game: a library of boards for 3 to 9 players, and a map that can be viewed, edited, randomised, balanced, imported, exported and shared by its link. They work on phones and computers.
 - [x] A map shows what each seat has near it and a value for each seat as a guide. A system counts for the home it is nearest in moves, shared equally when tied.
+- [x] Options for dealing tiles at random: the fewest alpha wormholes, beta wormholes and legendary planets, the most legendary planets, and the share of red tiles. Options for the seat value: what each technology specialty, legendary planet, space station, entropic scar and way to Mecatol Rex is worth. The rest of TI4 Lab's draft options belong to Milty draft.
 - [x] Selecting a wormhole draws an animated line to each matching one.
 - [x] People can change the board layout in the map builder: add and remove spaces and whole rings, add, remove and move home systems, and place, turn and remove hyperlanes. The site's own layouts stay as they are. There is no separate board designer: a layout is designed by changing one and placing no tiles.
 - [x] On the pages a board is always called a "board layout".

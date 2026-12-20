@@ -1,10 +1,11 @@
 import { act, renderHook } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { readMap } from '../../worker/map/strings.ts'
+import { usualWeights } from '../../worker/map/value.ts'
 import { useBalance } from './useBalance.ts'
 import { type Working, useMapEditor, working } from './useMapEditor.ts'
 
-const open = (text: string): Working => working({ map: readMap(text)!.map, expansions: ['pok'], off: [] })
+const open = (text: string): Working => working({ map: readMap(text)!.map, expansions: ['pok'], weights: usualWeights })
 const wait = (ms: number) => act(() => new Promise<void>((done) => setTimeout(done, ms)))
 const text = '65 28 29 H0 30 H1'
 

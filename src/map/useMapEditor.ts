@@ -3,10 +3,10 @@ import type { Chance } from '../../worker/draft/model.ts'
 import { deal, type DealOptions, usualRedShare } from '../../worker/map/deal.ts'
 import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
-import { ingredients } from '../../worker/map/value.ts'
+import { weightNames } from '../../worker/map/value.ts'
 import { chosenExpansions, optional, type Shared, writeLink } from './link.ts'
 
-export type Options = Pick<DealOptions, 'pairs' | 'redShare' | 'maxLegendary'>
+export type Options = Pick<DealOptions, 'pairs' | 'redShare' | 'minAlpha' | 'minBeta' | 'minLegendary' | 'maxLegendary'>
 export type Working = Shared & { locked: string[]; options: Options }
 export type Session = { now: Working; past: Working[] }
 
@@ -21,7 +21,7 @@ export const working = (shared: Shared): Working => ({
   ...shared,
   expansions: chosenExpansions(shared.expansions),
   locked: [],
-  options: { pairs: true, redShare: usualRedShare(shared.map.spaces.filter((s) => s.kind === 'home').length), maxLegendary: null },
+  options: { pairs: true, redShare: usualRedShare(shared.map.spaces.filter((s) => s.kind === 'home').length), minAlpha: 2, minBeta: 2, minLegendary: 0, maxLegendary: null },
 })
 
 type Loose = Record<string, unknown>
@@ -36,14 +36,14 @@ const isSpace = (value: unknown) =>
     (value.kind === 'lane' && isTile(value.tile) && typeof value.turn === 'number'))
 
 function isWorking(value: unknown): value is Working {
-  if (!isRecord(value) || !isRecord(value.map) || !isRecord(value.options)) return false
-  const { map, options } = value
+  if (!isRecord(value) || !isRecord(value.map) || !isRecord(value.options) || !isRecord(value.weights)) return false
+  const { map, options, weights } = value
   return (
     Array.isArray(map.spaces) && map.spaces.length > 0 && map.spaces.every(isSpace) && isTileMap(map.tiles) && isTileMap(map.homes) &&
     everyOf(value.expansions, (e) => optional.some((o) => o === e)) &&
-    everyOf(value.off, (i) => ingredients.some((o) => o === i)) &&
+    weightNames.every((name) => typeof weights[name] === 'number') &&
     everyOf(value.locked, (key) => typeof key === 'string') &&
-    typeof options.pairs === 'boolean' && typeof options.redShare === 'number' && (options.maxLegendary === null || typeof options.maxLegendary === 'number')
+    typeof options.pairs === 'boolean' && [options.redShare, options.minAlpha, options.minBeta, options.minLegendary].every((n) => typeof n === 'number') && (options.maxLegendary === null || typeof options.maxLegendary === 'number')
   )
 }
 

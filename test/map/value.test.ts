@@ -5,7 +5,7 @@ import { bestSwap, deal, type DealOptions, usualRedShare } from '../../worker/ma
 import { legendaryAbilities } from '../../worker/map/legendary.ts'
 import type { GameMap } from '../../worker/map/spaces.ts'
 import { tileById, tiles } from '../../worker/map/tiles.ts'
-import { gapOf, type Ingredient, measure, problemsIn, seatReports, systemParts } from '../../worker/map/value.ts'
+import { gapOf, measure, problemsIn, seatReports, systemParts, usualWeights, type Weights } from '../../worker/map/value.ts'
 
 const seeded = (seed: number): Chance => {
   let state = seed
@@ -13,7 +13,8 @@ const seeded = (seed: number): Chance => {
 }
 const none = new Set<never>()
 const map = (slug: string, placed: Record<string, string> = {}): GameMap => ({ spaces: boardBySlug.get(slug)!.spaces, tiles: placed, homes: {} })
-const options = (seats: number, change: Partial<DealOptions> = {}): DealOptions => ({ expansions: ['pok', 'te'], pairs: true, redShare: usualRedShare(seats), maxLegendary: null, ...change })
+const options = (seats: number, change: Partial<DealOptions> = {}): DealOptions => ({ expansions: ['pok', 'te'], pairs: true, redShare: usualRedShare(seats), minAlpha: 0, minBeta: 0, minLegendary: 0, maxLegendary: null, ...change })
+const noTech: Weights = { ...usualWeights, tech: 0 }
 const problems = (m: GameMap) => problemsIn(m.tiles, measure(m).near)
 const carrying = (m: GameMap, worm: string) => Object.values(m.tiles).filter((id) => tileById.get(id)!.worm.includes(worm)).length
 
@@ -47,9 +48,9 @@ it('counts a system for its nearest seat and splits one that is shared', () => {
 
 it('scores each seat the same way in the report and in the balance', () => {
   const dealt = deal(map('6-standard'), none, options(6), seeded(4)).map
-  for (const off of [none, new Set<Ingredient>(['tech'])]) {
-    const reported = seatReports(dealt, off).map((r) => r.value)
-    const balanced = measure(dealt).values(dealt.tiles, off)
+  for (const weights of [usualWeights, noTech, { ...usualWeights, distance: 1.5, supernova: -4, industrex: 5 }]) {
+    const reported = seatReports(dealt, weights).map((r) => r.value)
+    const balanced = measure(dealt, weights).values(dealt.tiles)
     expect(reported).toHaveLength(balanced.length)
     reported.forEach((value, i) => expect(value).toBeCloseTo(balanced[i]!, 9))
   }
@@ -64,11 +65,26 @@ it('takes the way to Mecatol Rex into account', () => {
   expect(seatReports(map('7-standard'))[0]!.parts.path).toBe(-3)
 })
 
-it('leaves out an ingredient that is switched off', () => {
+it('changes the way to Mecatol Rex with the values it is given', () => {
+  const path = (slug: string, placed: Record<string, string>, change: Partial<Weights>) => seatReports(map(slug, placed), { ...usualWeights, ...change })[0]!.parts.path
+  expect(path('6-standard', { '0,-1': '43' }, { supernova: -5 })).toBe(-5)
+  expect(path('6-standard', { '0,-2': '42' }, { nebula: 0 })).toBe(0)
+  expect(path('7-standard', {}, { distance: 1 })).toBe(-1)
+})
+
+it('gives the named legendary planets their own worth', () => {
+  const worth = (name: string, weights: Weights) => systemParts(tiles.find((t) => t.planets.some((p) => p.name === name))!, weights).legendary
+  expect([worth("Hope's End", usualWeights), worth('Emelpar', usualWeights), worth('Industrex', usualWeights), worth('Primor', usualWeights)]).toEqual([2, 3, 2, 1])
+  expect(worth('Emelpar', { ...usualWeights, legendary: 4 })).toBe(3)
+  expect(worth('Primor', { ...usualWeights, legendary: 4 })).toBe(4)
+})
+
+it('counts each thing for as much as it is said to be worth', () => {
   const placed = { '0,-2': '27' }
-  const value = (off: ReadonlySet<'tech'>) => seatReports(map('6-standard', placed), off)[0]!.value
-  expect(value(none)).toBe(4.5)
-  expect(value(new Set(['tech']))).toBe(4)
+  const value = (weights?: Weights) => seatReports(map('6-standard', placed), weights)[0]!.value
+  expect(value()).toBe(4.5)
+  expect(value(noTech)).toBe(4)
+  expect(value({ ...usualWeights, tech: 2 })).toBe(6)
 })
 
 it('finds anomalies and matching wormholes that are adjacent', () => {
@@ -163,9 +179,9 @@ it('brings the seats closer with every swap and stops', () => {
     let now = deal(map(slug), none, options(Number(slug[0])), seeded(9)).map
     const { values } = measure(now)
     const before = Object.values(now.tiles).sort()
-    let gap = gapOf(values(now.tiles, none))
-    for (let next = bestSwap(now, none, none); next; next = bestSwap(now, none, none)) {
-      const closer = gapOf(values(next.tiles, none))
+    let gap = gapOf(values(now.tiles))
+    for (let next = bestSwap(now, none, usualWeights); next; next = bestSwap(now, none, usualWeights)) {
+      const closer = gapOf(values(next.tiles))
       expect(closer).toBeLessThanOrEqual(gap + 1e-9)
       gap = closer
       now = next
@@ -176,14 +192,13 @@ it('brings the seats closer with every swap and stops', () => {
   }
 })
 
-it('balances with an ingredient switched off by the gap measured without it', () => {
-  const off: ReadonlySet<Ingredient> = new Set(['tech'])
+it('balances by the values it is given', () => {
   for (const slug of ['6-standard', '8-hyperlanes']) {
     let now = deal(map(slug), none, options(Number(slug[0])), seeded(7)).map
-    let gap = gapOf(measure(now).values(now.tiles, off))
+    let gap = gapOf(measure(now, noTech).values(now.tiles))
     let swaps = 0
-    for (let next = bestSwap(now, none, off); next; next = bestSwap(now, none, off)) {
-      const closer = gapOf(measure(next).values(next.tiles, off))
+    for (let next = bestSwap(now, none, noTech); next; next = bestSwap(now, none, noTech)) {
+      const closer = gapOf(measure(next, noTech).values(next.tiles))
       expect(closer, slug).toBeLessThanOrEqual(gap + 1e-9)
       gap = closer
       now = next
@@ -198,7 +213,7 @@ it('never moves a locked tile', () => {
   const locked = new Set(Object.keys(start.tiles).slice(0, 12))
   let now = start
   let swaps = 0
-  for (let next = bestSwap(now, locked, none); next; next = bestSwap(now, locked, none)) {
+  for (let next = bestSwap(now, locked, usualWeights); next; next = bestSwap(now, locked, usualWeights)) {
     now = next
     swaps++
   }
@@ -214,4 +229,34 @@ it('keeps the usual share of red tiles exactly while wormholes are paired', () =
       expect([slug, seed, used.filter((t) => t.type === 'red').length]).toEqual([slug, seed, Math.round(open * usualRedShare(seats))])
     }
   }
+})
+
+const legendaries = (m: GameMap) => Object.values(m.tiles).filter((id) => tileById.get(id)!.planets.some((p) => p.leg)).length
+
+it('deals at least the wormholes and legendary planets asked for', () => {
+  for (const slug of ['3-standard', '4-hyperlanes', '6-standard', '8-hyperlanes']) {
+    for (const pairs of [true, false]) {
+      for (let seed = 1; seed <= 25; seed++) {
+        const dealt = deal(map(slug), none, options(Number(slug[0]), { pairs, minAlpha: 3, minBeta: 2, minLegendary: 3, maxLegendary: 4 }), seeded(seed)).map
+        const found = [carrying(dealt, 'alpha') >= 3, carrying(dealt, 'beta') >= 2, legendaries(dealt) >= 3 && legendaries(dealt) <= 4, problems(dealt).length]
+        expect([slug, pairs, seed, ...found]).toEqual([slug, pairs, seed, true, true, true, 0])
+      }
+    }
+  }
+})
+
+it('counts kept tiles towards the least of each', () => {
+  const placed = { '0,-1': '26', '2,-1': '39', '0,2': '65' }
+  const kept = new Set(Object.keys(placed))
+  const alone = Array.from({ length: 60 }, (_, i) => deal(map('6-standard', placed), kept, options(6, { minAlpha: 2, minLegendary: 1, expansions: ['pok'] }), seeded(i + 1)).map)
+  expect(alone.some((m) => carrying(m, 'alpha') === 2)).toBe(true)
+  expect(alone.some((m) => legendaries(m) === 1)).toBe(true)
+})
+
+it('gives what it can when the least cannot be reached', () => {
+  const dealt = deal(map('6-standard'), none, options(6, { expansions: [], minAlpha: 20, minBeta: 20, minLegendary: 20 }), seeded(3))
+  expect(dealt.short).toBe(0)
+  expect(carrying(dealt.map, 'alpha')).toBe(tiles.filter((t) => t.expansion === 'base' && t.type !== 'green' && t.worm.includes('alpha')).length)
+  const limited = deal(map('6-standard'), none, options(6, { minLegendary: 5, maxLegendary: 2 }), seeded(3)).map
+  expect(legendaries(limited)).toBe(2)
 })

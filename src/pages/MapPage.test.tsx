@@ -4,6 +4,7 @@ import { boardBySlug } from '../../worker/map/boards.ts'
 import { nearestSeats, neighbours } from '../../worker/map/moves.ts'
 import { spaceKey } from '../../worker/map/spaces.ts'
 import { writeMap } from '../../worker/map/strings.ts'
+import { usualWeights } from '../../worker/map/value.ts'
 import { readLink, writeLink } from '../map/link.ts'
 import { working } from '../map/useMapEditor.ts'
 import { refuse, renderAt } from '../test/render.tsx'
@@ -182,13 +183,14 @@ it('puts a faction home on a seat and its off-map system beside the board', asyn
   expect(place('#51')).toBeTruthy()
 })
 
-it('changes the values when an ingredient is switched off', async () => {
-  const { user } = renderAt('/map?board=6-standard')
-  await user.click(await screen.findByRole('button', { name: 'More' }))
-  await user.click(await screen.findByRole('menuitem', { name: 'Options' }))
-  await user.click(await screen.findByRole('checkbox', { name: 'Technology specialties' }))
+it('changes the values when something is said to be worth more', async () => {
+  const { user } = await edit('/map?spaces=27,_,39,_,43,26,H0,_,_,_,_,_,H1,_,_,_,_,_&sets=pok')
+  const before = screen.getByRole('table').textContent
+  await more(user, 'Options')
+  await setWorth(user, 'Technology specialty', '2.5')
   await user.click(button('Done'))
-  await waitFor(() => expect(address()).toContain('off=tech'))
+  await waitFor(() => expect(address()).toContain('worth=tech:2.5'))
+  expect(screen.getByRole('table').textContent).not.toBe(before)
 })
 
 it('moves between systems with the arrow keys and selects with Enter', async () => {
@@ -300,6 +302,12 @@ const edit = async (path = shared) => {
   await page.user.click(await screen.findByRole('button', { name: 'Edit' }))
   return page
 }
+const setWorth = async (user: ReturnType<typeof renderAt>['user'], label: string, text: string) => {
+  const field = await screen.findByLabelText(label)
+  await user.clear(field)
+  await user.type(field, text)
+  await user.tab()
+}
 const more = async (user: ReturnType<typeof renderAt>['user'], item: string) => {
   await user.click(await screen.findByRole('button', { name: 'More' }))
   await user.click(await screen.findByRole('menuitem', { name: item }))
@@ -370,13 +378,13 @@ it('calls the board layout of a map whose spaces match none custom', async () =>
   expect(screen.getByText('Board layout: 2 players, custom')).toBeTruthy()
 })
 
-it('writes the switched off ingredients in a fixed order and opens its own link as an editor', async () => {
+it('writes the changed values in a fixed order and opens its own link as an editor', async () => {
   const first = await edit()
   await more(first.user, 'Options')
-  await first.user.click(await screen.findByRole('checkbox', { name: 'Legendary planets' }))
-  await first.user.click(screen.getByRole('checkbox', { name: 'Technology specialties' }))
+  await setWorth(first.user, 'Space station', '3')
+  await setWorth(first.user, 'Technology specialty', '0')
   await first.user.click(button('Done'))
-  await waitFor(() => expect(address()).toContain('off=tech,legendary'))
+  await waitFor(() => expect(address()).toContain('worth=tech:0,station:3'))
   const here = address()!
   first.unmount()
   renderAt(here)
@@ -590,7 +598,7 @@ it('keeps the work in progress after a map with a Discordant Stars home is impor
 
 const keptSession = (tiles: Record<string, string> = {}) => {
   const spaces = boardBySlug.get('6-standard')!.spaces
-  const now = { map: { spaces, tiles, homes: {} }, expansions: ['pok'], off: ['tech'], locked: Object.keys(tiles), options: { pairs: false, redShare: 0.3, maxLegendary: 1 } }
+  const now = { map: { spaces, tiles, homes: {} }, expansions: ['pok'], weights: { ...usualWeights, tech: 0 }, locked: Object.keys(tiles), options: { pairs: false, redShare: 0.3, minAlpha: 0, minBeta: 0, minLegendary: 0, maxLegendary: 1 } }
   localStorage.setItem('map-in-progress', JSON.stringify({ now, past: [] }))
   return spaces.find((s) => s.kind === 'system')!
 }
@@ -700,19 +708,54 @@ it('clears the chosen seat when a map is imported', async () => {
   expect(screen.getByRole('button', { name: 'Seat 1' }).getAttribute('aria-pressed')).toBe('false')
 })
 
-it('names what is not counted in the seat values, and says nothing when everything is', async () => {
+it('names the values that were changed, and says nothing when none were', async () => {
   const { user } = await edit()
-  expect(screen.queryByText(/not counted/)).toBeNull()
+  expect(screen.queryByText(/Changed in the options/)).toBeNull()
   await more(user, 'Options')
-  await user.click(await screen.findByRole('checkbox', { name: 'Legendary planets' }))
-  await user.click(screen.getByRole('checkbox', { name: 'Technology specialties' }))
+  await setWorth(user, 'Supernova on the way to Mecatol Rex', '-4')
+  await setWorth(user, 'Technology specialty', '0')
   await user.click(button('Done'))
-  expect(await screen.findByText('Switched off in the options, so not counted in the values: technology specialties and legendary planets.')).toBeTruthy()
+  expect(await screen.findByText('Changed in the options: technology specialty 0 and supernova on the way to Mecatol Rex -4.')).toBeTruthy()
+  await more(user, 'Options')
+  await user.click(button('Use the usual values'))
+  await user.click(button('Done'))
+  expect(screen.queryByText(/Changed in the options/)).toBeNull()
+  expect(address()).not.toContain('worth')
 })
 
-it('tells someone who opens the link what is not counted', async () => {
-  renderAt(`${shared}&off=tech`)
-  expect(await screen.findByText('Switched off in the options, so not counted in the values: technology specialties.')).toBeTruthy()
+it('tells someone who opens the link which values were changed', async () => {
+  renderAt(`${shared}&worth=tech:0`)
+  expect(await screen.findByText('Changed in the options: technology specialty 0.')).toBeTruthy()
+})
+
+it('keeps the least number of legendary planets from passing the most', async () => {
+  const { user } = await edit()
+  const options = () => JSON.parse(localStorage.getItem('map-in-progress')!).now.options
+  await more(user, 'Options')
+  await setWorth(user, 'Most legendary planets', '2')
+  await setWorth(user, 'Fewest legendary planets', '5')
+  await user.click(button('Done'))
+  await waitFor(() => expect(options()).toMatchObject({ minLegendary: 5, maxLegendary: 5 }))
+})
+
+it('rounds a value to two places and keeps the field in use after Enter', async () => {
+  const { user } = await edit()
+  await more(user, 'Options')
+  const field = await screen.findByLabelText('Entropic scar')
+  await user.clear(field)
+  await user.type(field, '0.0712{Enter}')
+  await waitFor(() => expect(address()).toContain('worth=scar:0.07'))
+  expect(address()).toMatch(/scar:0\.07$/)
+  expect(document.activeElement).toBe(field)
+  expect(field).toHaveProperty('value', '0.07')
+})
+
+it('deals two of each wormhole unless told otherwise', async () => {
+  const { user } = await edit()
+  await more(user, 'Options')
+  expect(await screen.findByLabelText('Fewest alpha wormholes')).toHaveProperty('value', '2')
+  expect(screen.getByLabelText('Fewest beta wormholes')).toHaveProperty('value', '2')
+  expect(screen.getByLabelText('Fewest legendary planets')).toHaveProperty('value', '0')
 })
 
 const storedPast = () => JSON.parse(localStorage.getItem('map-in-progress')!).past as { map: { tiles: Record<string, string> }; locked: string[] }[]

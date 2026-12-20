@@ -1,11 +1,21 @@
 import { expect, it } from 'vitest'
+import { usualWeights } from '../../worker/map/value.ts'
 import { readLink, writeLink } from './link.ts'
 
 const base = 'spaces=27,_,39,_,43,26,H0,_,_,_,_,_,H1,_,_,_,_,_&sets=pok'
 
-it('writes the switched off ingredients in a fixed order', () => {
+it('writes only the values that differ from the usual ones, in a fixed order, and reads them back', () => {
   const shared = readLink(`?${base}`)!
-  expect(writeLink({ ...shared, off: ['legendary', 'tech'] })).toContain('&off=tech,legendary')
+  expect(shared.weights).toEqual(usualWeights)
+  expect(writeLink(shared)).not.toContain('worth')
+  const weights = { ...usualWeights, supernova: -3, tech: 0, legendary: 1.25 }
+  const link = writeLink({ ...shared, weights })
+  expect(link).toContain('&worth=tech:0,legendary:1.25,supernova:-3')
+  expect(readLink(link)!.weights).toEqual(weights)
+})
+
+it('ignores values that are not numbers or are out of range', () => {
+  expect(readLink(`?${base}&worth=tech:lots,scar:99,nothing:2,station:,legendary:2`)!.weights).toEqual({ ...usualWeights, legendary: 2 })
 })
 
 it('keeps a faction in the first seat that has it', () => {

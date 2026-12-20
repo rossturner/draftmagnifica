@@ -2,12 +2,13 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, expect, it } from 'vitest'
 import { boardBySlug } from '../../worker/map/boards.ts'
 import { readMap } from '../../worker/map/strings.ts'
+import { usualWeights } from '../../worker/map/value.ts'
 import { starting } from './link.ts'
 import { beforeNew, remembered, useMapEditor, working } from './useMapEditor.ts'
 
 beforeEach(() => localStorage.clear())
 
-const open = (text: string, expansions: ('pok' | 'te' | 'us' | 'ds')[] = ['pok']) => working({ map: readMap(text)!.map, expansions: expansions as never, off: [] })
+const open = (text: string, expansions: ('pok' | 'te' | 'us' | 'ds')[] = ['pok']) => working({ map: readMap(text)!.map, expansions: expansions as never, weights: usualWeights })
 const first = open('65 28 29 H0 30 H1 _')
 
 const changes: Record<string, (editor: ReturnType<typeof useMapEditor>) => void> = {
@@ -17,7 +18,7 @@ const changes: Record<string, (editor: ReturnType<typeof useMapEditor>) => void>
   deal: (editor) => void editor.deal('placed'),
   faction: (editor) => editor.seatFaction(0, '4'),
   balance: (editor) => editor.amend((now) => ({ ...now, map: { ...now.map, tiles: { ...now.map.tiles, '1,-1': '35' } } })),
-  options: (editor) => editor.change((now) => ({ ...now, off: ['tech'], options: { ...now.options, pairs: false } })),
+  options: (editor) => editor.change((now) => ({ ...now, weights: { ...usualWeights, tech: 0 }, options: { ...now.options, pairs: false } })),
   import: (editor) => editor.change(() => open('45 63 4203 26 75 4205', ['pok', 'ds'])),
   'start again': (editor) => editor.change(() => working(starting(boardBySlug.get('6-standard')!))),
 }
