@@ -3,7 +3,7 @@ import type { Chance } from '../../worker/draft/model.ts'
 import { deal, type DealOptions, usualRedShare } from '../../worker/map/deal.ts'
 import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
 import { tileById } from '../../worker/map/tiles.ts'
-import { weightNames } from '../../worker/map/value.ts'
+import { usualWeights, weightNames } from '../../worker/map/value.ts'
 import { chosenExpansions, optional, type Shared, tidyName, writeLink } from './link.ts'
 
 export type Options = Pick<DealOptions, 'pairs' | 'redShare' | 'minAlpha' | 'minBeta' | 'minLegendary' | 'maxLegendary'>
@@ -48,10 +48,15 @@ function isWorking(value: unknown): value is Working {
   )
 }
 
+const withEveryWeight = (value: unknown) =>
+  isRecord(value) && isRecord(value.weights) && weightNames.some((name) => !(name in (value.weights as Loose))) ? { ...value, weights: usualWeights } : value
+
 export function remembered(): Session | null {
   try {
-    const session: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    if (!isRecord(session) || !isWorking(session.now) || !everyOf(session.past, isWorking)) return null
+    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+    if (!isRecord(stored) || !Array.isArray(stored.past)) return null
+    const session = { now: withEveryWeight(stored.now), past: stored.past.map(withEveryWeight) }
+    if (!isWorking(session.now) || !everyOf(session.past, isWorking)) return null
     return writeLink(session.now) ? (session as Session) : null
   } catch {
     return null

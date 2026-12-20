@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { boardBySlug } from '../../worker/map/boards.ts'
 import { usualWeights } from '../../worker/map/value.ts'
+import { remembered } from '../map/useMapEditor.ts'
 import { address, button, edit, key, more, place, shared } from '../test/map.ts'
 import { renderAt } from '../test/render.tsx'
 
@@ -27,6 +28,15 @@ it('carries on with the locks after the page is loaded again', async () => {
   await screen.findByRole('heading', { name: 'Map builder' })
   await again.user.click(place('0,-1'))
   expect(button('Unlock')).toBeTruthy()
+})
+
+it('keeps the map in progress when the browser remembers it without the newer seat values', async () => {
+  const at = key(keptSession({ '0,-1': '27' }))
+  expect(at).toBeTruthy()
+  const session = JSON.parse(localStorage.getItem('map-in-progress')!)
+  session.now.weights = { tech: 0.5, legendary: 1, hopesEnd: 2, industrex: 2, emelpar: 3, station: 1, scar: 2, distance: 3, supernova: -2, nebula: -1 }
+  localStorage.setItem('map-in-progress', JSON.stringify({ now: session.now, past: [session.now] }))
+  expect(remembered()).toMatchObject({ now: { map: { tiles: { '0,-1': '27' } }, weights: usualWeights }, past: [{ weights: usualWeights }] })
 })
 
 it('starts afresh when what the browser remembers is damaged', async () => {

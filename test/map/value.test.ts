@@ -24,12 +24,13 @@ it('has ability text for every legendary planet and no others', () => {
 })
 
 it('values a system by its best spend and what else it holds', () => {
-  const parts = (name: string) => systemParts(tiles.find((t) => t.planets.some((p) => p.name === name))!)
-  expect(parts('New Albion')).toEqual({ spend: 4, tech: 0.5, legendary: 0, station: 0, scar: 0, path: 0 })
-  expect(parts("Hope's End").legendary).toBe(2)
-  expect(parts('Emelpar').legendary).toBe(3)
-  expect(parts('Primor').legendary).toBe(1)
-  expect(systemParts(tileById.get('46')!).spend).toBe(0)
+  const parts = (id: string) => systemParts(tileById.get(id)!)
+  const nothing = { res: 0, inf: 0, tech: 0, legendary: 0, station: 0, anomalies: 0, wormholes: 0, home: 0, path: 0 }
+  expect(parts('27')).toEqual({ ...nothing, res: 0.8 * 3 + 0.5, inf: 0.5, tech: 1 })
+  expect(parts('26')).toEqual({ ...nothing, res: 0.8 * 3, wormholes: 0.5 })
+  expect(parts('66')).toEqual({ ...nothing, res: 0.8 * 3, legendary: 1.5 })
+  expect(parts('39')).toEqual(nothing)
+  expect(['43', '79', '116', '41'].map((id) => parts(id).anomalies)).toEqual([-1, 0, 1, 0.5])
 })
 
 it('counts a system for its nearest seat and splits one that is shared', () => {
@@ -43,7 +44,7 @@ it('counts a system for its nearest seat and splits one that is shared', () => {
 
 it('scores each seat the same way in the report and in the balance', () => {
   const dealt = deal(map('6-standard'), none, options(6), seeded(4)).map
-  for (const weights of [usualWeights, noTech, { ...usualWeights, distance: 1.5, supernova: -4, industrex: 5 }]) {
+  for (const weights of [usualWeights, noTech, { ...usualWeights, distance: 1.5, supernova: -4, industrex: 5, home: -3, nova: 2, res: 1 }]) {
     const reported = seatReports(dealt, weights).map((r) => r.value)
     const balanced = measure(dealt, weights).values(dealt.tiles)
     expect(reported).toHaveLength(balanced.length)
@@ -68,18 +69,25 @@ it('changes the way to Mecatol Rex with the values it is given', () => {
 })
 
 it('gives the named legendary planets their own worth', () => {
-  const worth = (name: string, weights: Weights) => systemParts(tiles.find((t) => t.planets.some((p) => p.name === name))!, weights).legendary
-  expect([worth("Hope's End", usualWeights), worth('Emelpar', usualWeights), worth('Industrex', usualWeights), worth('Primor', usualWeights)]).toEqual([2, 3, 2, 1])
-  expect(worth('Emelpar', { ...usualWeights, legendary: 4 })).toBe(3)
-  expect(worth('Primor', { ...usualWeights, legendary: 4 })).toBe(4)
+  const worth = (id: string) => systemParts(tileById.get(id)!, { ...usualWeights, legendary: 4, hopesEnd: 5 }).legendary
+  expect([worth('66'), worth('65')]).toEqual([5, 4])
 })
 
 it('counts each thing for as much as it is said to be worth', () => {
-  const placed = { '0,-2': '27' }
-  const value = (weights?: Weights) => seatReports(map('6-standard', placed), weights)[0]!.value
-  expect(value()).toBe(4.5)
-  expect(value(noTech)).toBe(4)
-  expect(value({ ...usualWeights, tech: 2 })).toBe(6)
+  const value = (weights: Weights) => seatReports(map('6-standard', { '0,-2': '27' }), weights)[0]!.value
+  expect(value({ ...usualWeights, tech: 2 }) - value(noTech)).toBeCloseTo(2, 9)
+})
+
+it('takes value from a seat with fewer than two systems beside its home to settle at the start', () => {
+  const beside = (...ids: string[]) => {
+    const keys = ['0,-2', '1,-3', '-1,-2']
+    return seatReports(map('6-standard', Object.fromEntries(ids.map((id, i) => [keys[i]!, id]))))[0]!
+  }
+  expect(beside('27', '26', '43').parts.home).toBe(0)
+  expect(beside('27', '43', '79').parts.home).toBe(-2)
+  expect(beside('43', '115', '46').parts.home).toBe(-4)
+  expect(beside('27', '43', '79').open).toEqual({ systems: 3, open: 1 })
+  expect(beside('43').parts.home).toBe(0)
 })
 
 it('finds anomalies and matching wormholes that are adjacent', () => {
