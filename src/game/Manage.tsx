@@ -82,6 +82,7 @@ export function Manage({ game, change }: { game: Game; change: Change }) {
           title={s.deleteTitle}
           body={[s.deleteBody]}
           confirm={s.delete}
+          phrase={s.deletePhrase}
           danger
           onClose={() => setAsking(null)}
           onConfirm={() => remove.mutate()}

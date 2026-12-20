@@ -449,6 +449,7 @@ export const copy = {
       restartBody: 'Every ban, ranking, choice and assigned faction is cleared, and the game goes back to before the draft started.',
       delete: 'Delete this game',
       deleteTitle: 'Delete this game?',
+      deletePhrase: 'delete this game',
       deleteBody: 'The game and everything in it is deleted. Players’ links stop working. This cannot be undone.',
       manage: 'Manage the game',
     },

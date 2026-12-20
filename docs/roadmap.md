@@ -17,7 +17,7 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] An organiser has an account page where they change their display name, see their email address, sign out and delete their account. The email address cannot be changed there.
 - [x] The organiser's display name is filled in as the first player of a new game.
 - [x] An organiser can have up to 50 games at a time. The site does not mention the limit until an organiser reaches it.
-- [x] An organiser can delete any of their games.
+- [x] An organiser can delete any of their games. They must type a confirmation first.
 - [x] An organiser can delete their account. This deletes every game they have created, including games not yet played and games under way, so they must type a confirmation first.
 
 **Players.**

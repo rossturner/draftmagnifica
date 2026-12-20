@@ -171,12 +171,16 @@ describe('before the draft starts', () => {
     await waitFor(() => expect(did(calls, 'GET', '/api/games/g1')).toHaveLength(2))
   })
 
-  it('deletes the game after confirming and returns to My games', async () => {
+  it('deletes the game only after the organiser types the confirmation, and returns to My games', async () => {
     const { user, calls } = renderAt('/game/g1', organising(asOrganiser, { 'DELETE /api/games/g1': { ok: true }, 'GET /api/games': { games: [] } }))
     await user.click(await screen.findByRole('button', { name: 'Delete this game' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Delete this game?' }))
-    expect(dialog.getByText('The game and everything in it is deleted. Players’ links stop working. This cannot be undone.')).toBeTruthy()
-    await user.click(dialog.getByRole('button', { name: 'Delete this game' }))
+    const confirm = dialog.getByRole('button', { name: 'Delete this game' }) as HTMLButtonElement
+    expect(confirm.disabled).toBe(true)
+    await enter(user, dialog.getByRole('textbox'), 'delete this')
+    expect(confirm.disabled).toBe(true)
+    await enter(user, dialog.getByRole('textbox'), ' game')
+    await user.click(confirm)
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/games'))
     expect(did(calls, 'DELETE', '/api/games/g1')).toHaveLength(1)
   })

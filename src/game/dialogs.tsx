@@ -10,8 +10,9 @@ interface Common {
   onClose: () => void
 }
 
-export function Confirm({ title, body = [], confirm, danger, onClose, onConfirm }: Common & { onConfirm: () => void }) {
+export function Confirm({ title, body = [], confirm, danger, phrase, onClose, onConfirm }: Common & { phrase?: string; onConfirm: () => void }) {
   const id = useId()
+  const [typed, setTyped] = useState('')
   return (
     <Dialog open onClose={onClose} aria-labelledby={id}>
       <DialogTitle id={id}>{title}</DialogTitle>
@@ -21,11 +22,18 @@ export function Confirm({ title, body = [], confirm, danger, onClose, onConfirm 
             {text}
           </Typography>
         ))}
+        {phrase && (
+          <>
+            <Typography sx={{ mb: 1.5 }}>{copy.account.typeToConfirm(phrase)}</Typography>
+            <TextField fullWidth size="small" label={copy.account.confirmLabel} value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" />
+          </>
+        )}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{copy.game.cancel}</Button>
         <Button
           variant="contained"
+          disabled={phrase !== undefined && typed.trim().toLowerCase() !== phrase}
           color={danger ? 'error' : 'primary'}
           onClick={() => {
             onConfirm()
