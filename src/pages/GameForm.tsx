@@ -231,8 +231,8 @@ function Form({
           onChange={() => {}}
           choices={[
             { value: 'steps', ...c.setup.steps, art: 'steps' },
-            { value: 'twilightsFall', ...c.setup.twilightsFall, art: 'twilightsFall', labels: c.setup.twilightsFallLabels, comingLater: true },
             { value: 'milty', ...c.setup.milty, art: 'milty', labels: c.setup.miltyLabels, comingLater: true },
+            { value: 'twilightsFall', ...c.setup.twilightsFall, art: 'twilightsFall', labels: c.setup.twilightsFallLabels, comingLater: true },
           ]}
         />
       </Section>
