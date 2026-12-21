@@ -30,3 +30,8 @@ export function maxSlices(expansions: readonly Expansion[], style: Style = 'milt
   if (style === 'nucleus') return Math.min(Math.floor(blue / 2), t.red.length)
   return Math.min(t.high.length, t.med.length, t.low.length, Math.floor(t.red.length / 2))
 }
+
+export function leftover(expansions: readonly Expansion[], used: Iterable<string>): string[] {
+  const taken = new Set(used)
+  return Object.values(tieredTiles(expansions)).flat().filter((id) => !taken.has(id))
+}

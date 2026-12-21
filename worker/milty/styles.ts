@@ -62,9 +62,16 @@ export const sliceKeys = (style: Style, players: number, seat: number): string[]
 
 const systemKeys = (players: number) => boardBySlug.get(MILTY_LAYOUTS[players]!)!.spaces.filter((s) => s.kind === 'system').map(spaceKey)
 
+const fixedKnown = new Map<string, readonly string[]>()
+
 export function fixedSpaces(style: Style, players: number): string[] {
+  const known = fixedKnown.get(`${style}${players}`)
+  if (known) return [...known]
   const inSlices = new Set(Array.from({ length: players }, (_, seat) => sliceKeys(style, players, seat)).flat())
-  return systemKeys(players).filter((key) => !inSlices.has(key))
+  fixedKnown.set(`${style}${players}`, systemKeys(players).filter((key) => !inSlices.has(key)))
+  return fixedSpaces(style, players)
 }
 
-export const redsWanted = (players: number) => Math.floor((11 * systemKeys(players).length) / 30)
+const spaceCounts = new Map(Object.keys(MILTY_LAYOUTS).map((players) => [Number(players), systemKeys(Number(players)).length]))
+
+export const redsWanted = (players: number) => Math.floor((11 * spaceCounts.get(players)!) / 30)

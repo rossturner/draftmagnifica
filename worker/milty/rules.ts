@@ -2,7 +2,7 @@ import { GameError } from '../draft/model.ts'
 import { tileById } from '../map/tiles.ts'
 import { isOpen } from '../map/value.ts'
 import { FRONT_SLOT, HOME_SLOTS, PATH_SLOTS, slotsOf } from './slots.ts'
-import { spread, type Style, usualRules } from './styles.ts'
+import { redsWanted, spread, type Style, usualRules } from './styles.ts'
 import { tierOf } from './tiers.ts'
 import { optimal, sliceValue } from './value.ts'
 
@@ -90,5 +90,23 @@ export function setFails(slices: readonly string[][], rules: SliceRules, style: 
   if (slices.filter((s) => safePath(s, style)).length < rules.safePath) fails.push('safePath')
   if (slices.filter((s) => frontPlanet(s, style)).length < rules.frontPlanet) fails.push('frontPlanet')
   if (slices.filter((s) => highNext(s, style)).length < rules.highNext) fails.push('highNext')
+  return fails
+}
+
+const red = (id: string) => tile(id).type === 'red'
+
+export const onBoard = (players: number, slices: readonly string[][], style: Style) => slices.map((slice) => ({ slice, value: sliceValue(slice, style) })).sort((a, b) => b.value - a.value).slice(0, players).map(({ slice }) => slice)
+
+export const touchingAnomalies = (fixed: Record<string, string>) => {
+  const placed = Object.entries(fixed)
+  return placed.some(([a, x]) => placed.some(([b, y]) => a < b && near(a, b) && anomaly(x) && anomaly(y)))
+}
+
+export function boardFails(players: number, top: readonly string[][], fixed: Record<string, string>, mostLegendary: number): string[] {
+  const counted = [...top.flat(), ...Object.values(fixed)]
+  const fails: string[] = []
+  if (counted.filter(red).length < redsWanted(players)) fails.push('reds')
+  if (counted.filter(legendary).length > mostLegendary) fails.push('boardLegendary')
+  if (touchingAnomalies(fixed)) fails.push('anomalies')
   return fails
 }
