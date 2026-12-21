@@ -233,7 +233,7 @@ function drawSlices(count: number, owed: Counts, placed: Record<string, string>,
     const musts = [...new Set(owedTiles.filter((_, m) => m % count === i))].filter((id) => pools[tierOf.get(id)!].includes(id))
     const slice = drawSlice(pools, rules, chance, work, 'nucleus', (s) => musts.every((id) => s.includes(id)) && s.filter(legendary).every((id) => musts.includes(id)), musts)
     if (!slice) {
-      work.reached = Math.max(work.reached, i)
+      if (i >= work.enough) work.shortAfterEnough++
       return null
     }
     made.push(slice)

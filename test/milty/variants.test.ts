@@ -143,6 +143,12 @@ it('asks for fewer slices when the rules can be met for every player but not for
   expect(error).toMatchObject({ field: 'count', message: expect.stringMatching(/fewer slices/) })
 })
 
+it('names the rule, not the count, when the rules also fail for one slice per player', () => {
+  const rules = { ...usualRulesFor.milty, maxValue: 8 }
+  const error = (() => { try { makeBoard('milty', 6, 7, ['pok', 'te'], rules, seeded(2)) } catch (e) { return e as GameError } })()
+  expect(error).toMatchObject({ field: 'rules', message: expect.stringMatching(/slice value range/) })
+})
+
 it('keeps the time spent within the budget when the rules cannot be met, and names a rule', () => {
   const impossible = { ...usualRulesFor.eq, minValue: 30, maxValue: 40 }
   expect(() => makeBoard('eq', 6, 7, expansions, impossible, seeded(1))).toThrow(/Loosen the rule/)
