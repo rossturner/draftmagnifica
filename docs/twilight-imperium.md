@@ -453,13 +453,70 @@ Twilight's Fall is an alternative game mode inside TE, "aimed at advanced player
 - El Nen Janovet
 - A Sickening Lurch
 
-Its factions don't fit a normal draft:
-- Setup steps 1-6 are replaced by the mode's own draft. Each player is dealt three normal faction reference cards and keeps them by passing. The revealed cards set the speaker and seating (lowest priority number is speaker), the home system, and the starting units.
-- Kings are chosen counter-clockwise starting right of the speaker.
-- Standard faction sheets, leaders, technologies, promissory notes, strategy cards, action cards, agendas, galactic events and breakthroughs are not used. The mode has its own 8 strategy cards.
-- If a player picks the Keleres home this way, they draw a random unused faction's home instead.
+**Components.** The mode has 8 King faction sheets, each with its own flagship and mech, and 8 strategy cards: Lux, Noctis, Tyrannus, Civitas, Amicus, Calamitas, Magus and Aeterna. It also has these decks:
+- 87 ability cards
+- 31 unit upgrade cards
+- 31 genome cards
+- 31 paradigm cards
+- 16 faction technologies, a wavelength and an antimatter technology for each King
+- 10 edicts
+- 50 Twilight's Fall action cards
 
-So a "Twilight's Fall game" needs a different setup flow from the ban, rank and assign flow. Some fan tools (e.g. rule-one-draft-method) treat it as a separate game type and hide DS factions for it.
+It also uses a benediction token, 3 singularity tokens, colour-based command and control tokens, and 2 Echo cards.
+
+**Not used** in this mode:
+- Standard strategy cards, action cards, agendas, technologies, promissory notes, faction sheets, leaders, mechs, faction command and control tokens, galactic events and breakthroughs.
+- The relics Maw of Worlds, The Prophet's Tears and The Quantumcore.
+- The secret objectives Betray a Friend, Dictate Policy, Drive the Debate and Strengthen Bonds.
+
+**Without Prophecy of Kings** these are also left out, and the Kings are played on the side of the sheet without mechs:
+- the abilities Distant Suns, Fabrication and Dimensional Tear
+- the genomes Curious Genome and Brutal Genome
+- the paradigms Forge Legend and Opening the Eye
+- all 3 mech unit upgrades
+
+**Setup** follows the Complete Setup rules, except that steps 1 to 6 are replaced by a starting draft (Twilight's Fall rulebook, page 6):
+1. **Deal faction cards.** Each player is dealt three faction reference cards. Each player keeps one face down and passes the other two left, then keeps one of those and passes the last one left. Each player ends with three face-down cards.
+2. **Determine seating order.** Each player chooses one of their cards and everyone reveals at once. The lowest priority number (top right of the card) is the speaker, the next lowest sits to the speaker's left, and so on.
+3. **Create the game board.** The board is made as normal. Then, beginning with the speaker and going clockwise, each player places a second card face up, and that faction's home system is theirs.
+   - A player who chooses the Council Keleres card draws a random unused faction card and uses that home system instead.
+   - A player with the Ghosts of Creuss or Crimson Rebellion home also sets up the Creuss Gate or The Sorrow, and takes the matching Echo card, which cannot be lost.
+   - With a premade map, "the lowest priority player claims a home system location, then the next-lowest, and so on, with the speaker choosing last". This contradicts itself, since the speaker holds the lowest priority number.
+4. **Determine King.** Beginning to the right of the speaker and going counter-clockwise, each player chooses a King. The King's colour is the player's colour.
+5. **Place starting units.** Each player's last card gives their starting units.
+
+Later steps change as well:
+- **Step 8:** the Twilight's Fall action cards and the edicts are shuffled.
+- **Step 9:** the benediction and singularity tokens are set aside.
+- **Step 10:** the 8 strategy cards are laid out.
+- **Step 11:** there are no starting technologies.
+
+**The inaugural splice** is the final step of setup:
+- Each player is dealt 3 abilities, 2 unit upgrades and 2 genomes. Each keeps one card face down and passes the rest right, until everyone has 3 abilities, 2 unit upgrades and 2 genomes. Nobody may keep more of a type than that, and a player with no card they may keep passes without keeping one.
+- Each player then keeps 2 abilities, 1 unit upgrade and 1 genome. A player may take one of their faction technologies in place of a card at this point, and the cards not kept go back into their decks.
+- Everyone reveals their kept cards at once.
+
+**In play:**
+- **Splices.** A splice is started by a strategy card or another effect, which names its type and who takes part. The player who started it draws one card more than there are players taking part and keeps one. Then each player taking part, going right, keeps one. A player may take one of their faction technologies in place of a card.
+- **Card types.** Abilities count as technologies of their colour. A unit upgrade replaces the one on the same unit, except for mechs. Genomes are exhausted for an effect and ready in the status phase. Paradigms come mostly from Aeterna and are usually purged once used.
+- **The benediction phase** replaces the agenda phase and happens even before anyone holds Mecatol Rex. The tyrant, who holds the benediction token given by Tyrannus, draws three edicts and resolves one. With no tyrant the phase is skipped.
+- **No technology deck.** Objectives that count technologies are met with ability cards. A planet with a technology specialty may be exhausted to count as one technology of that colour.
+- **Victory points** the mode adds: Aeterna gives 1 for controlling Mecatol Rex (otherwise the player draws a secret objective), and the Unravel action card gives 1 to a player whose relic another player purges.
+- **The Veiled Heart variant** keeps spliced cards and paradigms face down and secret, including those from the inaugural splice. Face-down cards have no effect until their owner reveals them, which they may do at any time.
+
+**Faction reference cards.** Only base, Prophecy of Kings and Thunder's Edge factions have printed reference cards, with priority numbers 1 to 30. The Council Keleres card is 23, and the Firmament and the Obsidian share one card. Discordant Stars factions have none.
+
+**Other tools:**
+- **AsyncTI4** runs the whole mode, including the inaugural splice as a bag draft, splices and the edict phase, and supports Veiled Heart.
+  - Its "Milty + later inaugural splice" setup has players snake-pick a pack of three reference cards, a slice and a King. Each player then assigns their cards to priority, home and starting units in secret, and priority order sets the seats.
+  - Its packs hold one strong, one weak and one random faction by priority number.
+- **TI4 Lab** drafts a King, a slice and a random pack in the snake. Players then choose their priority card and home system at the same time. It has no inaugural splice, and it sends the hidden choices to every browser.
+- **TI Assistant**, a game-day tracker, records each King's home and starting-unit factions, the inaugural splice result, splices, the tyrant and the edict resolved.
+- **The TTPG mod** adds a Twilight's Fall stage to its Milty draft.
+- No other tool chooses Kings in the rulebook's order: all draft them.
+- Some fan tools, such as rule-one-draft-method, treat Twilight's Fall as a separate game type and hide DS factions for it.
+
+**Open point.** The rulebook and AsyncTI4 draw one card more than there are players in a splice, while TI Assistant draws two more. No errata was found.
 
 ## 8. Open questions and unconfirmed points
 

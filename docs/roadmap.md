@@ -148,7 +148,15 @@ System tiles:
   - [ ] Texas style.
   - [ ] Milty EQ on the large board for 7 players.
 - There is no separate speaker draft, because the speaker order follows the seating: the player in seat 1 is the speaker.
-- [ ] **Twilight's Fall** has its own draft.
+- [ ] **Twilight's Fall**: the Thunder's Edge game mode, in which each player is a Mahact King. It needs Thunder's Edge and is for 3 to 8 players. The site runs all of its setup before game day, so that at the table players only take out the cards it names. The rules are in `docs/twilight-imperium.md`, section 7.
+  - [ ] Two versions, chosen as the Setup card:
+    - **Twilight's Fall**, as the rulebook sets it up. Players draft faction reference cards, keeping one and passing the rest left until each holds three. Everyone reveals one card at once, and its priority number sets the seats and the speaker. The board is made in any of the game's usual ways. In turn from the speaker, clockwise, each player chooses a second card for their home system. Each player then picks a King. Their last card gives their starting units.
+    - **Twilight's Fall Milty**: a Milty draft whose snake picks are a slice, a pack of three faction reference cards and a King, as AsyncTI4 and TI4 Lab do it. Each player then assigns their three cards, in secret, to the priority number, the home system and the starting units, and the cards are revealed together. Priority order sets the seats and the speaker.
+  - [ ] Kings are drafted in the snake, or in turn, as the other tools do, not in the rulebook's order from the speaker's right.
+  - [ ] A player who takes the Council Keleres home system draws a random unused faction's home instead.
+  - [ ] The site draws the two stage I public objectives that start face up, and the game day tracker starts with them revealed. Secret objectives are dealt at the table on game day, after the splice: players would otherwise have to find their own in the deck, and could pick a better one unseen.
+  - [ ] The inaugural splice: each player is dealt 3 abilities, 2 unit upgrades and 2 genomes, keeps one and passes the rest right, never keeping more than 3, 2 and 2 of each type. Each then keeps 2 abilities, 1 unit upgrade and 1 genome, any of which may be one of their King's two faction technologies instead, and all kept cards are revealed together. Hands and kept cards are hidden from other players until the reveal.
+  - [ ] Game day: the benediction phase in place of the agenda phase, run by the tyrant and skipped when there is no tyrant; the eight Twilight's Fall strategy cards; edicts; Aeterna's victory point for Mecatol Rex; Unravel's victory point; no Betray a Friend, Dictate Policy, Drive the Debate or Strengthen Bonds; and the cards each player has spliced, gained and lost.
 - There is no separate SCPT option, because it is Milty with custom slices.
 
 ## The game page
