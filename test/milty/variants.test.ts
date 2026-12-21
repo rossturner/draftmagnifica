@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { tileById } from '../../worker/map/tiles.ts'
 import { makeBoard, rerollShared, rerollSliceOn, sharedFails } from '../../worker/milty/shared.ts'
-import { has, near, sliceFails } from '../../worker/milty/rules.ts'
+import { has, legendary, near, sliceFails } from '../../worker/milty/rules.ts'
 import { fixedSpaces, usualRulesFor } from '../../worker/milty/styles.ts'
+import { tieredTiles } from '../../worker/milty/tiers.ts'
+import { sliceValue } from '../../worker/milty/value.ts'
 import { seeded } from '../draft/fixtures.ts'
 
 const expansions = ['base', 'pok', 'te'] as const
 const all = (board: { slices: string[][]; fixed: Record<string, string> }) => [...board.slices.flat(), ...Object.values(board.fixed)]
 const anomaly = (id: string) => tileById.get(id)!.anom.length > 0
+const planets = (slice: readonly string[]) => slice.reduce((n, id) => n + tileById.get(id)!.planets.length, 0)
+
+function plainSlices(count: number, extra: string[] = []) {
+  const tiered = tieredTiles(expansions)
+  const plain = (id: string) => !has('alpha')(id) && !has('beta')(id) && !legendary(id) && !extra.includes(id)
+  const reds = tiered.red.filter(plain)
+  const blues = [...tiered.high, ...tiered.med, ...tiered.low].filter(plain)
+  return Array.from({ length: count }, (_, i) => [reds[2 * i]!, blues[2 * i]!, reds[2 * i + 1]!, blues[2 * i + 1]!])
+}
 
 describe('Milty EQ', () => {
   it('makes 4-system slices that meet the rules and fills each fixed space once, with enough red and no anomalies side by side', () => {
@@ -20,6 +31,23 @@ describe('Milty EQ', () => {
       const fixed = Object.entries(board.fixed)
       expect(fixed.some(([a, x]) => fixed.some(([b, y]) => a !== b && near(a, b) && anomaly(x) && anomaly(y)))).toBe(false)
     }
+  })
+
+  it('counts the fixed systems towards the wormholes the slices must have', () => {
+    const slices = plainSlices(7)
+    slices[0]![1] = '26'
+    const rules = { ...usualRulesFor.eq, minAlpha: 2, minBeta: 0, minLegendary: 0 }
+    const board = makeBoard('eq', 6, 7, expansions, rules, seeded(1), slices)
+    expect(board.slices).toEqual(slices)
+    expect(all(board).filter(has('alpha')).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('counts every slice, not only those on the board, towards the most legendary planets', () => {
+    const slices = plainSlices(7, ['65'])
+    const weakest = slices.reduce((w, s, i) => (sliceValue(s, 'eq') < sliceValue(slices[w]!, 'eq') ? i : w), 0)
+    slices[weakest]![1] = '65'
+    const fixed = Object.fromEntries(fixedSpaces('eq', 6).map((key, i) => [key, i === 0 ? '66' : ['19', '20', '21', '22', '23'][i - 1]!]))
+    expect(sharedFails('eq', 6, { slices, fixed }, { ...usualRulesFor.eq, minLegendary: 0, maxLegendary: 1 })).toContain('legendary')
   })
 
   it('never puts a fixed tile into a rerolled slice', () => {
@@ -36,11 +64,34 @@ describe('Nucleus', () => {
   it('makes 3-system slices and fills the 12 fixed spaces for 6 players, passing the Nucleus checks', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const board = makeBoard('nucleus', 6, 7, expansions, usualRulesFor.nucleus, seeded(seed))
-      expect(board.slices.every((s) => s.length === 3)).toBe(true)
+      expect(board.slices.every((s) => s.length === 3 && sliceFails(s, usualRulesFor.nucleus, 'nucleus').length === 0)).toBe(true)
       expect(Object.keys(board.fixed)).toHaveLength(12)
       expect(new Set(all(board)).size).toBe(all(board).length)
       expect(sharedFails('nucleus', 6, board, usualRulesFor.nucleus)).toEqual([])
     }
+  })
+
+  it('keeps two to five planets in a rerolled slice', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const board = makeBoard('nucleus', 6, 7, expansions, usualRulesFor.nucleus, seeded(seed))
+      for (let again = 1; again <= 40; again++) {
+        const slice = rerollSliceOn('nucleus', 6, board, again % 7, expansions, usualRulesFor.nucleus, seeded(again)).slices[again % 7]!
+        expect(planets(slice)).toBeGreaterThanOrEqual(2)
+        expect(planets(slice)).toBeLessThanOrEqual(5)
+      }
+    }
+  })
+
+  it('takes pasted slices as they are and still meets its own checks', () => {
+    const pasted = plainSlices(7).map((s) => s.slice(0, 3))
+    pasted[0] = ['41', '42', '43']
+    const board = makeBoard('nucleus', 6, 7, expansions, usualRulesFor.nucleus, seeded(2), pasted)
+    expect(board.slices).toEqual(pasted)
+    expect(sharedFails('nucleus', 6, board, usualRulesFor.nucleus)).toEqual([])
+  })
+
+  it('refuses more slices than the expansions allow', () => {
+    expect(() => makeBoard('nucleus', 6, 40, expansions, usualRulesFor.nucleus, seeded(1))).toThrow(/at most/)
   })
 
   it('fills the 16 fixed spaces for 8 players', () => {

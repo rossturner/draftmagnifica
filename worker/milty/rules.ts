@@ -2,7 +2,7 @@ import { GameError } from '../draft/model.ts'
 import { tileById } from '../map/tiles.ts'
 import { isOpen } from '../map/value.ts'
 import { FRONT_SLOT, HOME_SLOTS, PATH_SLOTS, slotsOf } from './slots.ts'
-import { redsWanted, spread, type Style, usualRules } from './styles.ts'
+import { NUCLEUS_FEWEST_PLANETS, NUCLEUS_MOST_LEGENDARY, NUCLEUS_MOST_PLANETS, redsWanted, spread, type Style, usualRules } from './styles.ts'
 import { tierOf } from './tiers.ts'
 import { optimal, sliceValue } from './value.ts'
 
@@ -64,6 +64,8 @@ export function sliceFails(tiles: readonly string[], rules: SliceRules, style: S
   if (resources + flex < rules.minResources) fails.push('resources')
   if (influence + flex < rules.minInfluence) fails.push('influence')
   if (tiles.filter(has('alpha')).length > 1 || tiles.filter(has('beta')).length > 1 || tiles.filter(legendary).length > 1) fails.push('features')
+  const planets = tiles.reduce((n, id) => n + tile(id).planets.length, 0)
+  if (style === 'nucleus' && (planets < NUCLEUS_FEWEST_PLANETS || planets > NUCLEUS_MOST_PLANETS)) fails.push('planets')
   return [...fails, ...placementFails(tiles, rules, style)]
 }
 
@@ -97,16 +99,28 @@ const red = (id: string) => tile(id).type === 'red'
 
 export const onBoard = (players: number, slices: readonly string[][], style: Style) => slices.map((slice) => ({ slice, value: sliceValue(slice, style) })).sort((a, b) => b.value - a.value).slice(0, players).map(({ slice }) => slice)
 
-export const touchingAnomalies = (fixed: Record<string, string>) => {
+const touchingAnomalies = (fixed: Record<string, string>) => {
   const placed = Object.entries(fixed)
   return placed.some(([a, x]) => placed.some(([b, y]) => a < b && near(a, b) && anomaly(x) && anomaly(y)))
 }
 
-export function boardFails(players: number, top: readonly string[][], fixed: Record<string, string>, mostLegendary: number): string[] {
-  const counted = [...top.flat(), ...Object.values(fixed)]
+export function rulesForSlices(style: Style, rules: SliceRules): SliceRules {
+  if (style === 'eq') return { ...rules, minAlpha: 0, minBeta: 0, minLegendary: 0 }
+  if (style === 'nucleus') return { ...rules, minAlpha: 0, minBeta: 0, minLegendary: 0, maxLegendary: 20, safePath: 0, frontPlanet: 0, highNext: 0 }
+  return rules
+}
+
+export function boardFails(players: number, slices: readonly string[][], fixed: Record<string, string>, style: Style, rules: SliceRules, top = onBoard(players, slices, style)): string[] {
+  const all = [...slices.flat(), ...Object.values(fixed)]
   const fails: string[] = []
-  if (counted.filter(red).length < redsWanted(players)) fails.push('reds')
-  if (counted.filter(legendary).length > mostLegendary) fails.push('boardLegendary')
+  if ([...top.flat(), ...Object.values(fixed)].filter(red).length < redsWanted(players)) fails.push('reds')
+  if (style === 'nucleus' && all.filter(legendary).length > NUCLEUS_MOST_LEGENDARY) fails.push('boardLegendary')
+  if (style === 'eq') {
+    if (all.filter(has('alpha')).length < rules.minAlpha) fails.push('alpha')
+    if (all.filter(has('beta')).length < rules.minBeta) fails.push('beta')
+    const legendaries = all.filter(legendary).length
+    if (legendaries < rules.minLegendary || legendaries > rules.maxLegendary) fails.push('legendary')
+  }
   if (touchingAnomalies(fixed)) fails.push('anomalies')
   return fails
 }

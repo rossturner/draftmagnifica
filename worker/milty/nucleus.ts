@@ -1,13 +1,13 @@
 import { type Chance, shuffle } from '../draft/model.ts'
 import { ringOf } from '../map/spaces.ts'
 import { type Expansion, tileById } from '../map/tiles.ts'
-import { blocked, CHEAP, drawSlice, freshPools, impossible, mostFailed, newWork, REPAIRS, slotsFor, tally, weighted, type Work } from './make.ts'
+import { blocked, CHEAP, checkCount, drawSlice, freshPools, impossible, mostFailed, newWork, REPAIRS, slotsFor, tally, weighted, type Work } from './make.ts'
 import { boardFails, has, legendary, near, onBoard, type SliceRules, sliceFails } from './rules.ts'
 import type { Board } from './shared.ts'
 import { slotsOf } from './slots.ts'
 import { fixedSpaces, NUCLEUS_WEDGE_MAX, NUCLEUS_WEDGE_MIN, NUCLEUS_WEDGE_SPREAD, redsWanted, tierChoices } from './styles.ts'
 import { leftover, type Tier, tierOf } from './tiers.ts'
-import { sliceValue, wedgeValue } from './value.ts'
+import { wedgeValue } from './value.ts'
 
 type Kind = 'alpha' | 'beta' | 'legendary'
 type Counts = Record<Kind, number>
@@ -18,7 +18,6 @@ const MAP_LEGENDARIES = [{ weight: 1, value: 0 }, { weight: 1, value: 1 }, { wei
 const ALL_WORMHOLES = [worms(3, 2), worms(2, 3), worms(3, 3)]
 const ALL_LEGENDARIES = [{ weight: 1, value: 1 }, { weight: 2, value: 2 }]
 const TARGETS: Record<Tier, number> = { high: 7, med: 8, low: 7, red: 15 }
-const MOST_LEGENDARY = 4
 const SPREAD_ENOUGH = 3
 const SWAPS = 10
 const APART = 3
@@ -30,8 +29,6 @@ const tile = (id: string) => tileById.get(id)!
 const anomaly = (id: string) => tile(id).anom.length > 0
 const red = (id: string) => tile(id).type === 'red'
 const test: Record<Kind, (id: string) => boolean> = { alpha: has('alpha'), beta: has('beta'), legendary }
-const planets = (slice: readonly string[]) => slice.reduce((n, id) => n + tile(id).planets.length, 0)
-const planetsFit = (slice: readonly string[]) => planets(slice) >= 2 && planets(slice) <= 5
 const held = (tiles: readonly string[]): Counts => ({ alpha: tiles.filter(test.alpha).length, beta: tiles.filter(test.beta).length, legendary: tiles.filter(legendary).length })
 const apart = (a: string, b: string) => {
   const [aq, ar] = a.split(',').map(Number) as [number, number]
@@ -166,7 +163,7 @@ function evenTraits(players: number, slices: string[][], fixed: Record<string, s
     const chosen = options.find((o) => {
       if (o.slice < 0) return fits(o.key, o.into, Object.fromEntries(Object.entries(fixed).filter(([k]) => k !== o.key))) && !wedgesFail(players, { ...fixed, [o.key]: o.into })
       const changed = slices[o.slice]!.map((id, i) => (i === o.at ? o.into : id))
-      return planetsFit(changed) && sliceFails(changed, rules, 'nucleus').length === 0
+      return sliceFails(changed, rules, 'nucleus').length === 0
     })
     if (!chosen) return
     Object.assign(count, after(chosen.id, chosen.into))
@@ -182,19 +179,14 @@ function wedgesFail(players: number, fixed: Record<string, string>): boolean {
   return values.some((v) => !inRange(v)) || (values.length > 0 && Math.max(...values) - Math.min(...values) > NUCLEUS_WEDGE_SPREAD)
 }
 
-function mapFails(players: number, top: readonly string[][], fixed: Record<string, string>): string[] {
+function mapFails(players: number, slices: readonly string[][], fixed: Record<string, string>, rules: SliceRules, top = onBoard(players, slices, 'nucleus')): string[] {
   if (Object.keys(fixed).length < fixedSpaces('nucleus', players).length) return ['count']
-  const fails = boardFails(players, top, fixed, MOST_LEGENDARY)
+  const fails = boardFails(players, slices, fixed, 'nucleus', rules, top)
   if (wedgesFail(players, fixed)) fails.push('wedges')
   return fails
 }
 
-export function nucleusFails(players: number, board: Board, rules: SliceRules): string[] {
-  const fails: string[] = []
-  if (board.slices.some((s) => sliceValue(s, 'nucleus') < rules.minValue || sliceValue(s, 'nucleus') > rules.maxValue)) fails.push('value')
-  if (!board.slices.every(planetsFit)) fails.push('planets')
-  return [...fails, ...mapFails(players, onBoard(players, board.slices, 'nucleus'), board.fixed)]
-}
+export const nucleusFails = (players: number, board: Board, rules: SliceRules): string[] => mapFails(players, board.slices, board.fixed, rules)
 
 function finish(players: number, slicesIn: readonly string[][], placed: Record<string, string>, expansions: readonly Expansion[], rules: SliceRules, chance: Chance, work: Work, inSlices: boolean): Board | null {
   work.left -= TRY
@@ -206,13 +198,13 @@ function finish(players: number, slicesIn: readonly string[][], placed: Record<s
   const f: Filling = { pools, fixed, reds: redsWanted(players) - [...top.flat(), ...Object.values(fixed)].filter(red).length, empty: fixedSpaces('nucleus', players).length - Object.keys(fixed).length }
   fillWedges(players, f, chance)
   fillToTargets(players, slices, f, chance)
-  const before = mapFails(players, top, fixed)
+  const before = mapFails(players, slices, fixed, rules, top)
   if (before.length) {
     tally(work.set, before)
     return null
   }
   evenTraits(players, slices, fixed, pools, rules, inSlices, work)
-  const fails = mapFails(players, inSlices ? onBoard(players, slices, 'nucleus') : top, fixed)
+  const fails = mapFails(players, slices, fixed, rules, inSlices ? undefined : top)
   if (fails.length === 0) return { slices, fixed }
   tally(work.set, fails)
   return null
@@ -244,7 +236,7 @@ function drawSlices(count: number, keep: readonly string[][], owed: Counts, plac
   const made = [...slots]
   for (const [n, i] of fresh.entries()) {
     const present = musts[n]!.filter((id) => pools[tierOf.get(id)!].includes(id))
-    const slice = drawSlice(pools, rules, chance, work, 'nucleus', (s) => planetsFit(s) && present.every((id) => s.includes(id)), present)
+    const slice = drawSlice(pools, rules, chance, work, 'nucleus', (s) => present.every((id) => s.includes(id)), present)
     if (!slice) return null
     made[i] = slice
   }
@@ -252,6 +244,7 @@ function drawSlices(count: number, keep: readonly string[][], owed: Counts, plac
 }
 
 export function nucleusBoard(players: number, count: number, expansions: readonly Expansion[], rules: SliceRules, chance: Chance, keep: readonly string[][]): Board {
+  checkCount(count, expansions, 'nucleus')
   const work = newWork()
   if (keep.length >= count) return nucleusShared(players, keep.slice(0, count), expansions, rules, chance)
   while (work.left > 0) {

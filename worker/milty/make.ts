@@ -25,10 +25,6 @@ const reasons: Record<string, string> = {
   safePath: 'no anomaly on the way to Mecatol Rex',
   frontPlanet: 'a planet system in front of home',
   highNext: 'a high-tier system next to home',
-  reds: 'enough red systems on the board',
-  boardLegendary: 'the legendary planets on the board',
-  wedges: 'a balanced centre',
-  planets: 'two to five planets in each slice',
 }
 
 export interface Work {
@@ -45,8 +41,12 @@ export const newWork = (): Work => ({ left: BUDGET, slice: new Map(), set: new M
 export const tally = (counts: Map<string, number>, fails: readonly string[]) => fails.forEach((fail) => counts.set(fail, (counts.get(fail) ?? 0) + 1))
 const known = (slots: readonly (string[] | null)[]) => slots.filter((s): s is string[] => s !== null)
 
+const BALANCE = ['reds', 'boardLegendary', 'wedges', 'planets']
+
 export const blocked = (rule: string, kept = false) =>
-  new GameError('invalid', `No set of slices meets the slice rules ${kept ? 'and keeps the current slices' : 'with these expansions'}. Loosen the rule for ${reasons[rule] ?? rule}.`, 'rules')
+  BALANCE.includes(rule)
+    ? new GameError('invalid', `The ${kept ? 'shared systems' : 'slices and shared systems'} drawn this time could not be balanced. Try again, and a new set will be drawn.`, 'rules')
+    : new GameError('invalid', `No set of slices meets the slice rules ${kept ? 'and keeps the current slices' : 'with these expansions'}. Loosen the rule for ${reasons[rule] ?? rule}.`, 'rules')
 
 const MOSTLY = 0.8
 
@@ -66,10 +66,14 @@ export function weighted<T extends { weight: number }>(choices: readonly T[], ch
   return choices.find((c) => (at -= c.weight) < 0)!
 }
 
-function checkPossible(count: number, expansions: readonly Expansion[], rules: SliceRules, keep: readonly string[][], work: Work, style: Style, used: ReadonlySet<string>) {
-  work.left -= 1
+export function checkCount(count: number, expansions: readonly Expansion[], style: Style) {
   const most = maxSlices(expansions, style)
   if (count > most) throw new GameError('invalid', `These expansions allow at most ${most} slices.`, 'count')
+}
+
+function checkPossible(count: number, expansions: readonly Expansion[], rules: SliceRules, keep: readonly string[][], work: Work, style: Style, used: ReadonlySet<string>) {
+  work.left -= 1
+  checkCount(count, expansions, style)
   const tiered = tieredTiles(expansions)
   const pool = [...new Set([...Object.values(tiered).flat().filter((id) => !used.has(id)), ...keep.flat()])]
   const holders = (test: (id: string) => boolean) => Math.min(count, pool.filter(test).length)
