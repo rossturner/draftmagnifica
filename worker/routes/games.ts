@@ -26,7 +26,7 @@ import {
   updateSettings,
 } from '../draft/game.ts'
 import { placeSystem, restartBuild, setMap, undoPlacement } from '../draft/map.ts'
-import { pickMilty, rerollSlices, setSliceRules, takeBackPick } from '../milty/draft.ts'
+import { pickMilty, rerollSharedSystems, rerollSlices, setSliceRules, takeBackPick } from '../milty/draft.ts'
 import { type Catalogue, type Game, GameError } from '../draft/model.ts'
 import { handForTurn, viewGame } from '../draft/view.ts'
 import { recordAction, startPlay, undoRecord } from '../play/actions.ts'
@@ -144,6 +144,7 @@ export const gameRoutes = new Hono<AppEnv>()
     const { slice } = c.req.valid('json')
     return manage(c, (game) => rerollSlices(game, slice, chance))
   })
+  .post('/games/:gameId/milty/shared', manager, (c) => manage(c, (game) => rerollSharedSystems(game, chance)))
   .put('/games/:gameId/milty/rules', manager, body(schemas.miltyRules), (c) => {
     const { rules } = c.req.valid('json')
     return manage(c, (game) => setSliceRules(game, rules, chance))

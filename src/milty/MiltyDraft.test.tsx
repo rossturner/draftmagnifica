@@ -12,7 +12,7 @@ const drafting = (changes: object = {}) => view({
   players: names.map((name, i) => player(`p${i + 1}`, name)),
   me: { playerId: 'p5', ban: null, ranking: null, colourRanking: [], set: [], pick: null },
   factionIds: ['naalu-collective', 'federation-of-sol', 'xxcha-kingdom', 'emirates-of-hacan', 'titans-of-ul', 'nomad', 'empyrean', 'winnu', 'arborec'],
-  milty: { sliceCount: 7, poolSize: 9, bans: false, source: 'random', orderMode: 'random', rules: usualRules, slices, pool: ['naalu-collective', 'federation-of-sol', 'xxcha-kingdom', 'emirates-of-hacan', 'titans-of-ul', 'nomad', 'empyrean', 'winnu', 'arborec'], order, picks: [], turn: { playerId: 'p5', position: 0 }, canTakeBack: false, ...changes },
+  milty: { style: 'milty', sliceCount: 7, poolSize: 9, bans: false, source: 'random', orderMode: 'random', rules: usualRules, slices, fixed: {}, pool: ['naalu-collective', 'federation-of-sol', 'xxcha-kingdom', 'emirates-of-hacan', 'titans-of-ul', 'nomad', 'empyrean', 'winnu', 'arborec'], order, picks: [], turn: { playerId: 'p5', position: 0 }, canTakeBack: false, ...changes },
 })
 
 it('takes a slice after the player confirms it', async () => {
@@ -25,7 +25,7 @@ it('takes a slice after the player confirms it', async () => {
 })
 
 it('takes back the last pick', async () => {
-  const picked = drafting({ picks: [{ kind: 'seat', seat: 0, playerId: 'p5', byOrganiser: false }], turn: { playerId: 'p3', position: 1 }, canTakeBack: true })
+  const picked = drafting({ picks: [{ kind: 'seat', seat: 0, playerId: 'p5', madeBy: 'player' }], turn: { playerId: 'p3', position: 1 }, canTakeBack: true })
   const { user, calls } = renderAt('/game/g1', { 'GET /api/games/g1': picked, 'POST /api/games/g1/milty/picks/undo': drafting() })
   await user.click(await screen.findByRole('button', { name: 'Take back pick' }))
   await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ position: 1 }))
@@ -33,7 +33,7 @@ it('takes back the last pick', async () => {
 
 it('sends the pick for the turn the confirmation was opened on', async () => {
   let fetched = 0
-  const moved = { picks: [{ kind: 'slice', slice: 0, playerId: 'p5', byOrganiser: false }], turn: { playerId: 'p3', position: 1 } }
+  const moved = { picks: [{ kind: 'slice', slice: 0, playerId: 'p5', madeBy: 'player' }], turn: { playerId: 'p3', position: 1 } }
   const { user, calls } = renderAt('/game/g1', { ...organiser, 'GET /api/games/g1': () => ({ ...drafting(++fetched > 1 ? moved : {}), version: fetched, isOrganiser: true, me: null }), 'POST /api/games/g1/milty/picks': drafting() })
   const card = await screen.findByRole('region', { name: 'Slice B' })
   await user.click(within(card).getByRole('button', { name: 'Take slice B' }))

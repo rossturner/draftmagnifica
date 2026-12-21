@@ -1,5 +1,6 @@
 import type { Saved } from '../map/link.ts'
 import type { SliceRules } from '../milty/rules.ts'
+import type { Style } from '../milty/styles.ts'
 import type { PlayRecord } from '../play/model.ts'
 
 export type Stage = 'setting_up' | 'banning' | 'ranking' | 'leftover' | 'picking' | 'ready'
@@ -15,6 +16,7 @@ export type SliceSource = 'random' | 'pasted'
 export type OrderMode = 'random' | 'manual'
 
 export interface MiltySettings {
+  style: Style
   sliceCount: number
   poolSize: number
   bans: boolean
@@ -24,10 +26,11 @@ export interface MiltySettings {
 }
 
 export type MiltyPickInput = { kind: 'faction'; factionId: string } | { kind: 'slice'; slice: number } | { kind: 'seat'; seat: number }
-export type MiltyPick = MiltyPickInput & { playerId: string; byOrganiser: boolean }
+export type MiltyPick = MiltyPickInput & { playerId: string; madeBy: 'player' | 'organiser' | 'site' }
 
 export interface Milty {
   slices: string[][]
+  fixed: Record<string, string>
   pool: string[]
   order: string[]
   picks: MiltyPick[]

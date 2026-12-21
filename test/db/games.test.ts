@@ -250,7 +250,7 @@ it('loads one hand for each player when the hands are empty', async () => {
 })
 
 it('saves and loads a Milty draft part-way through', async () => {
-  const input = { ...settings, expansionIds: ['pok', 'te'], setup: 'milty' as const, milty: { sliceCount: 7, poolSize: 9, bans: false, source: 'random' as const, orderMode: 'random' as const, rules: { ...usualRules, minLegendary: 2 } }, title: 'Milty', plannedDate: null, note: '', playerNames: ['Hannah', 'Marcus', 'Priya', 'Rachel', 'Thomas', 'Georgia'] }
+  const input = { ...settings, expansionIds: ['pok', 'te'], setup: 'milty' as const, milty: { style: 'milty' as const, sliceCount: 7, poolSize: 9, bans: false, source: 'random' as const, orderMode: 'random' as const, rules: { ...usualRules, minLegendary: 2 } }, title: 'Milty', plannedDate: null, note: '', playerNames: ['Hannah', 'Marcus', 'Priya', 'Rachel', 'Thomas', 'Georgia'] }
   const created = createGame(input, organiserId, '2026-01-01T00:00:00.000Z', catalogue, chance)
   await insertGame(db, env.DB, created)
   const begun = startDraft(created, catalogue, chance)

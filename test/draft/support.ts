@@ -30,11 +30,11 @@ export function rankAll(game: Game, lists: string[][], chance: Chance = unshuffl
 
 export const factionOf = (game: Game) => game.players.map((p) => p.result?.factionId ?? null)
 
-export function failure(action: () => unknown): { code: string; message: string } {
+export function failure(action: () => unknown): { code: string; message: string; field: string | undefined } {
   try {
     action()
   } catch (error) {
-    if (error instanceof GameError) return { code: error.code, message: error.message }
+    if (error instanceof GameError) return { code: error.code, message: error.message, field: error.field }
     throw error
   }
   throw new Error('Expected a GameError.')

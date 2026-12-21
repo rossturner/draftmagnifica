@@ -7,12 +7,13 @@ import type { Game, MiltySettings, Settings } from '../../worker/draft/model.ts'
 import { viewGame } from '../../worker/draft/view.ts'
 import { viewScreen } from '../../worker/play/view.ts'
 import { mapOf, setMap } from '../../worker/draft/map.ts'
-import { miltySeat, pickMilty, pickTurn, rerollSlices, setSliceRules, takeBackPick } from '../../worker/milty/draft.ts'
+import { miltySeat, pickMilty, pickTurn, rerollSharedSystems, rerollSlices, setSliceRules, takeBackPick } from '../../worker/milty/draft.ts'
 import { usualRules } from '../../worker/milty/rules.ts'
 import { slotsOf } from '../../worker/milty/slots.ts'
+import { fixedSpaces, usualRulesFor } from '../../worker/milty/styles.ts'
 import { as, catalogue, failure, organiser, seeded, settings, unshuffled } from '../draft/support.ts'
 
-const miltySettings = (changes: Partial<MiltySettings> = {}): MiltySettings => ({ sliceCount: 7, poolSize: 9, bans: false, source: 'random', orderMode: 'random', rules: usualRules, ...changes })
+const miltySettings = (changes: Partial<MiltySettings> = {}): MiltySettings => ({ style: 'milty', sliceCount: 7, poolSize: 9, bans: false, source: 'random', orderMode: 'random', rules: usualRules, ...changes })
 
 function milty(count = 6, changes: Partial<MiltySettings> = {}, more: Partial<Settings> = {}, pasted: string | null = null): Game {
   const playerNames = Array.from({ length: count }, (_, i) => `Player ${i + 1}`)
@@ -104,7 +105,7 @@ describe('the draft', () => {
     let g = game
     for (let n = 0; n < 18; n++) {
       turns.push(turnOf(g).playerId)
-      g = { ...g, draftState: { ...g.draftState!, picks: [...g.draftState!.picks, { kind: 'seat', seat: n, playerId: turnOf(g).playerId, byOrganiser: false }] } }
+      g = { ...g, draftState: { ...g.draftState!, picks: [...g.draftState!.picks, { kind: 'seat', seat: n, playerId: turnOf(g).playerId, madeBy: 'player' }] } }
     }
     expect(turns).toEqual([...ids, ...[...ids].reverse(), ...ids])
   })
@@ -144,7 +145,7 @@ describe('the draft', () => {
     const game = started()
     const { playerId } = turnOf(game)
     const after = take(game, { kind: 'slice', slice: 0 }, organiser)
-    expect(after.draftState!.picks[0]).toMatchObject({ playerId, byOrganiser: true, kind: 'slice', slice: 0 })
+    expect(after.draftState!.picks[0]).toMatchObject({ playerId, madeBy: 'organiser', kind: 'slice', slice: 0 })
   })
 
   it('lets a player take back their pick only until the next pick, and the organiser at any time', () => {
@@ -164,7 +165,7 @@ describe('the draft', () => {
     expect(reopened).toMatchObject({ stage: 'picking', speakerPlayerId: null })
     expect(reopened.players.every((p) => p.result === null)).toBe(true)
     expect(turnOf(reopened).playerId).toBe(last.playerId)
-    const { playerId: _, byOrganiser: __, ...pick } = last
+    const { playerId: _, madeBy: __, ...pick } = last
     expect(take(reopened, pick).stage).toBe('ready')
   })
 
@@ -224,5 +225,46 @@ describe('switching a game to Milty', () => {
     expect(sent.own).toBe(false)
     expect(sent.layoutSlug).toBe('6-standard')
     expect(switched.speakerPlayerId).toBeNull()
+  })
+})
+
+describe('variants', () => {
+  it('makes EQ slices and fixed systems, hides the fixed systems from players before the start, and joins them to the map after', () => {
+    const game = milty(6, { style: 'eq', rules: usualRulesFor.eq })
+    expect(game.draftState!.slices.every((s) => s.length === 4)).toBe(true)
+    expect(Object.keys(game.draftState!.fixed)).toHaveLength(6)
+    const player = as(game.players[0]!.id)
+    expect(viewGame(game, player, catalogue).milty!.fixed).toEqual({})
+    expect(viewGame(game, organiser, catalogue).milty!.fixed).toEqual(game.draftState!.fixed)
+    const fixedTile = Object.values(game.draftState!.fixed)[0]!
+    expect(JSON.stringify(viewGame(game, player, catalogue))).not.toContain(`"${fixedTile}"`)
+    const started = startDraft(game, catalogue, seeded(9))
+    expect(mapOf(started).tiles).toMatchObject(game.draftState!.fixed)
+  })
+
+  it('refuses a player change that Nucleus does not fit, and redraws the fixed systems on a change it does', () => {
+    const game = milty(6, { style: 'nucleus', rules: usualRulesFor.nucleus })
+    expect(failure(() => addPlayer(game, 'Georgia', catalogue, seeded(3))).code).toBe('invalid')
+    const eq = milty(5, { style: 'eq', rules: usualRulesFor.eq })
+    const added = addPlayer(eq, 'Georgia', catalogue, seeded(3))
+    expect(Object.keys(added.draftState!.fixed).sort()).toEqual(fixedSpaces('eq', 6).sort())
+    const removed = removePlayer(added, added.players[0]!.id, catalogue, seeded(3))
+    expect(Object.keys(removed.draftState!.fixed).sort()).toEqual(fixedSpaces('eq', 5).sort())
+  })
+
+  it('asks for the slices again when the style changes and the old pasted lines no longer fit', () => {
+    const lines = ['26, 41, 69, 77, 30', '64, 43, 27, 67, 59', '65, 44, 28, 68, 60', '66, 45, 29, 39, 61', '72, 46, 31, 40, 62', '73, 47, 32, 42, 63']
+    const game = milty(6, { source: 'pasted' }, {}, lines.join('\n'))
+    const players = game.players.map((p) => ({ id: p.id, name: p.name }))
+    const error = failure(() => updateGame(game, { ...game, players, pasted: null, milty: { ...game.milty!, style: 'eq', rules: usualRulesFor.eq } }, catalogue, seeded(2)))
+    expect(error).toMatchObject({ code: 'invalid', field: 'pasted' })
+  })
+
+  it('rerolls the shared systems only before the draft and keeps the slices', () => {
+    const game = milty(6, { style: 'eq', rules: usualRulesFor.eq })
+    const after = rerollSharedSystems(game, seeded(4))
+    expect(after.draftState!.slices).toEqual(game.draftState!.slices)
+    const started = startDraft(game, catalogue, seeded(9))
+    expect(failure(() => rerollSharedSystems(started, seeded(4))).code).toBe('conflict')
   })
 })

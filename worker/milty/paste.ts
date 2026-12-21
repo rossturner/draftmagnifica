@@ -1,7 +1,7 @@
 import { numberTables } from '../map/strings.ts'
 import { drawableFrom, type Expansion } from '../map/tiles.ts'
 
-export function readSlices(text: string, expansions: readonly Expansion[]): { slices: string[][] } | { line: number; message: string } {
+export function readSlices(text: string, expansions: readonly Expansion[], size = 5): { slices: string[][] } | { line: number; message: string } {
   const allowed = new Set(drawableFrom(expansions).map((t) => t.id))
   const seen = new Set<string>()
   const slices: string[][] = []
@@ -10,7 +10,7 @@ export function readSlices(text: string, expansions: readonly Expansion[]): { sl
     if (!line) continue
     const tiles = line.split(',').map((t) => t.trim().replace(/^0+(?=\d)/, '')).map((t) => numberTables.milty[t] ?? t)
     const line1 = i + 1
-    if (tiles.length !== 5) return { line: line1, message: `Line ${line1} has ${tiles.length} systems. A slice has 5.` }
+    if (tiles.length !== size) return { line: line1, message: `Line ${line1} has ${tiles.length} systems. A slice has ${size}.` }
     const wrong = tiles.find((t) => !allowed.has(t))
     if (wrong) return { line: line1, message: `Line ${line1}: system ${wrong} cannot be in a slice with the chosen expansions.` }
     const twice = tiles.find((t, n) => seen.has(t) || tiles.indexOf(t) !== n)

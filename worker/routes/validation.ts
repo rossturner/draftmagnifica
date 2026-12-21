@@ -36,6 +36,7 @@ const settings = {
   handMode: z.enum(['kept', 'passed']).default('kept'),
   setup: z.enum(['standard', 'milty']).default('standard'),
   milty: z.object({
+    style: z.enum(['milty', 'eq', 'nucleus']).default('milty'),
     sliceCount: z.number().int(), poolSize: z.number().int(), bans: z.boolean(),
     source: z.enum(['random', 'pasted']), orderMode: z.enum(['random', 'manual']),
     rules: miltyRules,

@@ -46,6 +46,7 @@ function viewMilty(game: Game, actor: Actor) {
   return {
     ...game.milty!,
     slices: shown ? state.slices : [],
+    fixed: shown ? state.fixed : {},
     pool: state.pool,
     order: state.order,
     picks: state.picks,

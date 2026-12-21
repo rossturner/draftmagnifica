@@ -9,7 +9,7 @@ const checking = view({
   isOrganiser: true,
   setup: 'milty', stage: 'setting_up', expansionIds: ['pok', 'te'],
   players: names.map((name, i) => player(`p${i + 1}`, name)),
-  milty: { sliceCount: 7, poolSize: 9, bans: false, source: 'random', orderMode: 'random', rules: usualRules, slices, pool: [], order: [], picks: [], turn: null, canTakeBack: false },
+  milty: { style: 'milty', sliceCount: 7, poolSize: 9, bans: false, source: 'random', orderMode: 'random', rules: usualRules, slices, fixed: {}, pool: [], order: [], picks: [], turn: null, canTakeBack: false },
 })
 
 it('rerolls the chosen slice', async () => {

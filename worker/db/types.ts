@@ -87,6 +87,7 @@ export interface Game {
   milty_pool_size: number | null;
   milty_slice_count: number | null;
   milty_source: 'random' | 'pasted' | null;
+  milty_style: 'milty' | 'eq' | 'nucleus' | null;
   note: Generated<string>;
   organiser_id: string;
   planned_date: string | null;
@@ -144,11 +145,18 @@ export interface HandTile {
   tile: string;
 }
 
+export interface MiltyFixedSystem {
+  game_id: string;
+  q: number;
+  r: number;
+  tile: string;
+}
+
 export interface MiltyPick {
-  by_organiser: number;
   faction_id: string | null;
   game_id: string;
   kind: 'faction' | 'slice' | 'seat';
+  made_by: 'player' | 'organiser' | 'site';
   player_id: string;
   position: number;
   seat: number | null;
@@ -300,6 +308,7 @@ export interface DB {
   game_map_space: GameMapSpace;
   game_map_weight: GameMapWeight;
   hand_tile: HandTile;
+  milty_fixed_system: MiltyFixedSystem;
   milty_pick: MiltyPick;
   milty_pool: MiltyPool;
   milty_rule: MiltyRule;

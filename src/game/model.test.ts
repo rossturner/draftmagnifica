@@ -9,7 +9,7 @@ const milty = (stage: 'picking' | 'ready', turn: string | null) =>
     setup: 'milty', stage, method: 'assigned', systemMode: 'players', isOrganiser: false,
     me: { playerId: 'p1', ban: { factionId: null }, ranking: null, colourRanking: [], set: [], pick: null },
     players: names.map((name, i) => player(`p${i + 1}`, name, { seat: i + 1 })),
-    milty: { sliceCount: 7, poolSize: 9, bans: false, source: 'random', orderMode: 'random', rules: usualRules, slices: [], pool: [], order: [], picks: [], turn: turn ? { playerId: turn, position: 0 } : null, canTakeBack: false },
+    milty: { style: 'milty', sliceCount: 7, poolSize: 9, bans: false, source: 'random', orderMode: 'random', rules: usualRules, slices: [], fixed: {}, pool: [], order: [], picks: [], turn: turn ? { playerId: turn, position: 0 } : null, canTakeBack: false },
   })
 
 it('shows whose turn a Milty draft is on, whatever standard settings are stored', () => {

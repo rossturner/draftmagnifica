@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GameView } from '../../worker/draft/view.ts'
 import { usualRules } from '../../worker/milty/rules.ts'
+import { usualRulesFor } from '../../worker/milty/styles.ts'
 import { setUp } from './game-setup.ts'
 
 const miltyGame = { expansionIds: ['pok', 'te'], method: 'ban_rank', seatMode: 'random', colourMode: 'faction', speakerMode: 'random', setup: 'milty', milty: { sliceCount: 7, poolSize: 9, bans: false, source: 'random', orderMode: 'random', rules: usualRules }, playerNames: ['Hannah', 'Marcus', 'Priya', 'Rachel', 'Thomas', 'Georgia'] }
@@ -24,5 +25,14 @@ describe('a Milty draft', () => {
     const game = await setUp(miltyGame)
     const seen = await game.players[0]!.browser.ok<GameView>('GET', game.path)
     expect(seen.milty!.slices).toEqual([])
+  })
+  it('stores an EQ game’s style, slices and fixed systems and gives them back unchanged', async () => {
+    const game = await setUp({ ...miltyGame, milty: { ...miltyGame.milty, style: 'eq', rules: usualRulesFor.eq } })
+    const first = await game.organiser.ok<GameView>('GET', game.path)
+    expect(first.milty!.style).toBe('eq')
+    expect(first.milty!.slices.every((s) => s.length === 4)).toBe(true)
+    const shared = await game.organiser.ok<GameView>('POST', `${game.path}/milty/shared`, {})
+    expect(shared.milty!.slices).toEqual(first.milty!.slices)
+    expect((await game.organiser.ok<GameView>('GET', game.path)).milty!.fixed).toEqual(shared.milty!.fixed)
   })
 })

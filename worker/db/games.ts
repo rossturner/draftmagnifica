@@ -1,6 +1,7 @@
 import { type Compilable, type InferResult, type Insertable, sql } from 'kysely'
 import { type Game, GameError, type Player } from '../draft/model.ts'
-import { usualRules, ruleNames } from '../milty/rules.ts'
+import { ruleNames } from '../milty/rules.ts'
+import { styleSlots, usualRulesFor } from '../milty/styles.ts'
 import { chosenExpansions } from '../map/link.ts'
 import type { PlayRecord } from '../play/model.ts'
 import { playState } from '../play/state.ts'
@@ -18,7 +19,7 @@ export class StaleGame extends Error {}
 
 function groupSlices(rows: { slice: number; slot: number; tile: string }[]): string[][] {
   const slices: string[][] = []
-  for (const r of rows) (slices[r.slice] ??= [])[r.slot] = r.tile
+  for (const r of [...rows].sort((a, b) => a.slice - b.slice || a.slot - b.slot)) (slices[r.slice] ??= []).push(r.tile)
   return slices
 }
 
@@ -48,12 +49,14 @@ export async function loadGame(db: Db, d1: D1Database, id: string): Promise<Game
     pool: db.selectFrom('milty_pool').selectAll().where('game_id', '=', id).orderBy('position'),
     picks: db.selectFrom('milty_pick').selectAll().where('game_id', '=', id).orderBy('position'),
     rules: db.selectFrom('milty_rule').selectAll().where('game_id', '=', id),
+    fixed: db.selectFrom('milty_fixed_system').selectAll().where('game_id', '=', id),
   }
   const results = await runBatch(d1, Object.values(queries))
   const rows = Object.fromEntries(Object.keys(queries).map((key, i) => [key, results[i]!.results])) as { [K in keyof typeof queries]: InferResult<(typeof queries)[K]> }
   const { game: [game], draft: [draft], ownMap: [ownMap], expansions, players: playerRows, bans, rankings, preferences, colours, dealt, assignments, spaces, weights } = rows
-  const { hands: handRows, placements: placementRows, records: recordRows, recordPlayers: recordPlayerRows, sliceSystems: sliceRows, pool: poolRows, picks: pickRows, rules: ruleRows } = rows
+  const { hands: handRows, placements: placementRows, records: recordRows, recordPlayers: recordPlayerRows, sliceSystems: sliceRows, pool: poolRows, picks: pickRows, rules: ruleRows, fixed: fixedRows } = rows
   if (!game || !draft) return null
+  const style = game.milty_style ?? 'milty'
   const recordPlayers = new Map<number, PlayRecord['players']>()
   for (const p of recordPlayerRows) {
     if (!recordPlayers.has(p.position)) recordPlayers.set(p.position, [])
@@ -79,22 +82,24 @@ export async function loadGame(db: Db, d1: D1Database, id: string): Promise<Game
     setup: game.setup,
     milty: game.setup === 'milty'
       ? {
+          style,
           sliceCount: game.milty_slice_count!,
           poolSize: game.milty_pool_size!,
           bans: game.milty_bans === 1,
           source: game.milty_source!,
           orderMode: game.milty_order!,
-          rules: { ...usualRules, ...Object.fromEntries(ruleRows.map((r) => [r.rule, r.value])) },
+          rules: { ...usualRulesFor[style], ...Object.fromEntries(ruleRows.map((r) => [r.rule, r.value])) },
         }
       : null,
     draftState: game.setup === 'milty'
       ? {
           slices: groupSlices(sliceRows),
+          fixed: Object.fromEntries(fixedRows.map((r) => [`${r.q},${r.r}`, r.tile])),
           pool: poolRows.map((r) => r.faction_id),
           order: playerRows.filter((p) => p.pick_position !== null).sort((a, b) => a.pick_position! - b.pick_position!).map((p) => p.id),
           picks: pickRows.map((r) => ({
             playerId: r.player_id,
-            byOrganiser: r.by_organiser === 1,
+            madeBy: r.made_by,
             ...(r.kind === 'faction' ? { kind: 'faction' as const, factionId: r.faction_id! } : r.kind === 'slice' ? { kind: 'slice' as const, slice: r.slice! } : { kind: 'seat' as const, seat: r.seat! }),
           })),
         }
@@ -382,8 +387,17 @@ function miltyQueries(db: Db, before: Game | null, after: Game): Compilable[] {
   const [old, next] = [before?.draftState ?? null, after.draftState]
   if (old?.slices !== next?.slices) {
     if (old) queries.push(db.deleteFrom('milty_slice_system').where('game_id', '=', id))
-    const rows = (next?.slices ?? []).flatMap((tiles, slice) => tiles.map((tile, slot) => ({ game_id: id, slice, slot, tile })))
+    const slots = styleSlots[after.milty?.style ?? 'milty']
+    const rows = (next?.slices ?? []).flatMap((tiles, slice) => tiles.map((tile, i) => ({ game_id: id, slice, slot: slots[i]!, tile })))
     queries.push(...chunked(rows).map((chunk) => db.insertInto('milty_slice_system').values(chunk)))
+  }
+  if (old?.fixed !== next?.fixed) {
+    if (old) queries.push(db.deleteFrom('milty_fixed_system').where('game_id', '=', id))
+    const rows = Object.entries(next?.fixed ?? {}).map(([key, tile]) => {
+      const [q, r] = key.split(',').map(Number) as [number, number]
+      return { game_id: id, q, r, tile }
+    })
+    queries.push(...chunked(rows).map((chunk) => db.insertInto('milty_fixed_system').values(chunk)))
   }
   if (old?.pool !== next?.pool) {
     if (old) queries.push(db.deleteFrom('milty_pool').where('game_id', '=', id))
@@ -394,10 +408,10 @@ function miltyQueries(db: Db, before: Game | null, after: Game): Compilable[] {
     const differs = has.findIndex((p, i) => p !== had[i])
     const kept = differs < 0 ? has.length : differs
     if (had.length > kept) queries.push(db.deleteFrom('milty_pick').where('game_id', '=', id).where('position', '>=', kept))
-    const rows = has.slice(kept).map((p, i) => ({ game_id: id, position: kept + i, player_id: p.playerId, kind: p.kind, faction_id: p.kind === 'faction' ? p.factionId : null, slice: p.kind === 'slice' ? p.slice : null, seat: p.kind === 'seat' ? p.seat : null, by_organiser: flag(p.byOrganiser) }))
+    const rows = has.slice(kept).map((p, i) => ({ game_id: id, position: kept + i, player_id: p.playerId, kind: p.kind, faction_id: p.kind === 'faction' ? p.factionId : null, slice: p.kind === 'slice' ? p.slice : null, seat: p.kind === 'seat' ? p.seat : null, made_by: p.madeBy }))
     queries.push(...chunked(rows).map((chunk) => db.insertInto('milty_pick').values(chunk)))
   }
-  const rules = (game: Game | null) => (game?.milty ? ruleNames.filter((name) => game.milty!.rules[name] !== usualRules[name]).map((name) => ({ game_id: id, rule: name, value: game.milty!.rules[name] })) : [])
+  const rules = (game: Game | null) => (game?.milty ? ruleNames.filter((name) => game.milty!.rules[name] !== usualRulesFor[game.milty!.style][name]).map((name) => ({ game_id: id, rule: name, value: game.milty!.rules[name] })) : [])
   const [oldRules, newRules] = [rules(before), rules(after)]
   if (JSON.stringify(oldRules) !== JSON.stringify(newRules)) {
     if (oldRules.length) queries.push(db.deleteFrom('milty_rule').where('game_id', '=', id))
@@ -480,6 +494,7 @@ function gameColumns(game: Game) {
     milty_bans: game.milty ? flag(game.milty.bans) : null,
     milty_source: game.milty?.source ?? null,
     milty_order: game.milty?.orderMode ?? null,
+    milty_style: game.milty?.style ?? null,
   }
 }
 

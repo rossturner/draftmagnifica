@@ -431,7 +431,7 @@ export function removePlayer(game: Game, playerId: string, catalogue: Catalogue,
     else if (game.speakerMode === 'draft') speakerPlayerId = lowestChoice(players)
     else speakerPlayerId = null
   }
-  return advance({ ...withoutBuild(game), players, removedPlayersBans, speakerPlayerId, layoutSlug: null }, catalogue, chance)
+  return advance(grownFor({ ...withoutBuild(game), players, removedPlayersBans, speakerPlayerId, layoutSlug: null }, catalogue, chance), catalogue, chance)
 }
 
 function advance(game: Game, catalogue: Catalogue, chance: Chance): Game {
