@@ -8,7 +8,7 @@ Write a test when a plausible mistake would cause one of these, and nobody would
 
 - **A wrong result.** Factions, colours, seats, the speaker, seat values or a dealt map come out wrong.
 - **A leak.** Someone sees a ban, a ranking or an offered faction before its reveal, or reaches a game that is not theirs.
-- **Lost or damaged data.** Two people save at once, a migration meets existing games, or a map loses its Undo steps.
+- **Lost or damaged data.** Two people save at once, or a map loses its Undo steps.
 - **Someone locked out.** A link or a sign-in stops working.
 - **An action that stops working.** A button sends the wrong thing, or nothing.
 
@@ -20,7 +20,7 @@ A bug that reached the owner earns a test only if it is one of these.
 - **Looks.** Styling, sizes, spacing, order and overlap. Look at the page in a browser instead.
 - **Static display.** That a page shows the data it was given, beyond one test for each page.
 - **The absence of something removed.** Once it is gone, it does not need a guard.
-- **A migration that has run in production.** It never changes and never runs there again, so delete its test once it is applied.
+- **Migrations.** Never rebuild old tables in a test to replay a migration. It runs once in production and never changes, and the other tests share the database. Check it by hand against a local database with existing games before it is applied.
 - **Other people's code.** Material UI, the router, the browser, or anything TypeScript already checks.
 - **A second copy.** If the rules prove it, the API and the page do not prove it again. One example of a refusal reaching the page is enough for every refusal.
 - **Every variation.** Pick the ordinary case and the edge that is likely to break, not each combination.
