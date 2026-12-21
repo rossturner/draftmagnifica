@@ -25,18 +25,18 @@ it('keeps existing drafts, and their removal with the game, when the assigned me
 })
 
 it('keeps existing games as standard games when Milty is added', async () => {
-  const milty = MIGRATIONS.find((migration) => migration.name === '0014_milty.sql')!
-  const drops = ['milty_rule', 'milty_pick', 'milty_pool', 'milty_slice_system'].map((table) => `DROP TABLE ${table}`)
-  const columns = [...['setup', 'milty_slice_count', 'milty_pool_size', 'milty_bans', 'milty_source', 'milty_order'].map((c) => `ALTER TABLE game DROP COLUMN ${c}`), 'ALTER TABLE player DROP COLUMN pick_position']
+  const sinceMilty = MIGRATIONS.slice(MIGRATIONS.findIndex((migration) => migration.name === '0014_milty.sql'))
+  const drops = ['milty_fixed_system', 'milty_rule', 'milty_pick', 'milty_pool', 'milty_slice_system'].map((table) => `DROP TABLE ${table}`)
+  const columns = [...['milty_style', 'setup', 'milty_slice_count', 'milty_pool_size', 'milty_bans', 'milty_source', 'milty_order'].map((c) => `ALTER TABLE game DROP COLUMN ${c}`), 'ALTER TABLE player DROP COLUMN pick_position']
   await env.DB.batch([...drops, ...columns].map((statement) => env.DB.prepare(statement)))
 
   await db.insertInto('organiser').values({ id: 'o2', display_name: 'Hannah', created_at: '2026-01-01' }).execute()
   await env.DB.prepare("INSERT INTO game (id, organiser_id, title, seat_mode, colour_mode, speaker_mode, stage, version, created_at) VALUES ('g3', 'o2', 'Game', 'manual', 'faction', 'table', 'setting_up', 1, '2026-01-01')").run()
   await env.DB.prepare("INSERT INTO player (id, game_id, name, seat, link_version, is_organiser, joined_after_bans) VALUES ('p3', 'g3', 'Marcus', 1, 1, 0, 0)").run()
 
-  await applyD1Migrations(env.DB, [milty], 'milty_migrations')
+  await applyD1Migrations(env.DB, sinceMilty, 'milty_migrations')
 
   const row = (await db.selectFrom('game').selectAll().where('id', '=', 'g3').executeTakeFirst())!
-  expect(row).toMatchObject({ setup: 'standard', milty_slice_count: null, milty_pool_size: null, milty_bans: null, milty_source: null, milty_order: null })
+  expect(row).toMatchObject({ setup: 'standard', milty_style: null, milty_slice_count: null, milty_pool_size: null, milty_bans: null, milty_source: null, milty_order: null })
   expect(await db.selectFrom('player').select(['name', 'pick_position']).where('game_id', '=', 'g3').execute()).toEqual([{ name: 'Marcus', pick_position: null }])
 })
