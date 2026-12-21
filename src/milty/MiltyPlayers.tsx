@@ -23,7 +23,7 @@ function Faction({ game, player }: { game: Game; player: GamePlayer }) {
 function Slice({ game, player }: { game: Game; player: GamePlayer }) {
   const slice = sliceOf(game, player.id)
   if (slice === null) return <Typography variant="body2" color="textSecondary">{words.none.slice}</Typography>
-  return <Typography variant="body2">{words.slice(sliceLetter(slice))}{copy.symbols.separator}{sliceValue(game.milty!.slices[slice]!).toFixed(1)}</Typography>
+  return <Typography variant="body2">{words.slice(sliceLetter(slice))}{copy.symbols.separator}{sliceValue(game.milty!.slices[slice]!, game.milty!.style).toFixed(1)}</Typography>
 }
 
 function Seat({ game, player }: { game: Game; player: GamePlayer }) {

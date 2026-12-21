@@ -20,7 +20,7 @@ export function PickOrder({ game }: { game: Game }) {
           return (
             <Box key={position} component="li" sx={{ color: pick || now ? 'text.primary' : 'text.secondary' }}>
               <Typography variant="body2" component="span" sx={{ fontWeight: now ? 700 : 400 }}><PlayerName game={game} playerId={playerId} /></Typography>
-              {pick && <Typography variant="body2" component="span" color="textSecondary">{copy.symbols.separator + text(pick)}</Typography>}
+              {pick && <Typography variant="body2" component="span" color="textSecondary">{copy.symbols.separator + text(pick) + (pick.madeBy === 'site' ? copy.symbols.separator + words.automatic : '')}</Typography>}
               {now && <Chip size="small" color="primary" label={words.pickingNow} sx={{ ml: 1 }} />}
             </Box>
           )

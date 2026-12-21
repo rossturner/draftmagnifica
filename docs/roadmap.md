@@ -141,7 +141,13 @@ System tiles:
   - [x] The end of the draft: seats, factions, colours, speaker (seat 1) and the map are set from the picks, and the game moves to game day.
   - [x] The pick order: drawn at random, or set by the organiser.
   - [x] Four players: a Milty draft for 4 players needs Thunder's Edge, because the 4-player board is built from its hyperlane tiles.
-  - [ ] Milty EQ and Nucleus.
+  - [x] Milty EQ and Nucleus.
+  - [x] Shared systems: the systems outside the slices are placed before the draft, shown on the board, and can be rerolled together.
+  - [x] Automatic picks: a pick with only one possible choice is made by the site.
+  - [ ] Minor factions.
+  - [ ] Texas style.
+  - [ ] Milty EQ on the large board for 7 players.
+- There is no separate speaker draft, because the speaker order follows the seating: the player in seat 1 is the speaker.
 - [ ] **Twilight's Fall** has its own draft.
 - There is no separate SCPT option, because it is Milty with custom slices.
 

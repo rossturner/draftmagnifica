@@ -322,7 +322,11 @@ export const copy = {
       title: 'Check the slices',
       prompt: 'Reroll any slice you want to replace, then start the draft.',
       pastedPrompt: 'Check the slices, then start the draft.',
+      sharedPrompt: 'Reroll any slices or shared systems you want to replace, then start the draft.',
+      pastedSharedPrompt: 'Check the slices and the shared systems, then start the draft.',
       rerollAll: 'Reroll all slices',
+      rerollShared: 'Reroll the shared systems',
+      board: 'Board',
       reroll: 'Reroll slice',
       close: 'Close',
       totals: (alpha: number, beta: number, legendary: number, red: number, low: string, high: string) => `Alpha wormholes ${alpha}, beta wormholes ${beta}, legendary planets ${legendary}, red systems ${red}. Slice values run from ${low} to ${high}.`,
@@ -347,6 +351,7 @@ export const copy = {
     playersTitle: 'Players',
     next: 'Next',
     pickingNow: 'Picking now',
+    automatic: 'Automatic',
     take: { faction: (name: string) => `Take ${name}`, slice: (letter: string) => `Take slice ${letter}`, seat: (n: number) => `Take seat ${n}` },
     takenBy: (name: string) => `Taken by ${name}`,
     seat: (n: number) => `Seat ${n}`,
@@ -599,8 +604,8 @@ export const copy = {
       assigning: 'Organiser assigning factions',
       mapNotStarted: 'Map not started',
     },
-    introMilty:
-      'In this game, players take turns to choose a faction, a slice of the map and a seat at the table, until each player has one of each. The order of turns reverses after every round. The player in seat 1 starts as speaker.',
+    introMilty: (shared: boolean) =>
+      `In this game, players take turns to choose a faction, a slice of the map and a seat at the table, until each player has one of each. The order of turns reverses after every round. The player in seat 1 starts as speaker.${shared ? ' The shared systems, which are in no slice, are placed on the board before the draft.' : ''}`,
     introBanRank:
       'In this game, first players may optionally ban a faction. Then players can choose from all of the factions that remain, with ranked preferences. Not banning a faction means that your choices will have priority over those players who do ban a faction.',
     introAssigned: (placing: boolean) =>

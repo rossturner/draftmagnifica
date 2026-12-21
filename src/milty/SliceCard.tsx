@@ -2,6 +2,7 @@ import { Box, Button, Card, CardContent, Chip, Dialog, DialogActions, DialogCont
 import { type ReactNode, useId, useState } from 'react'
 import { tileById } from '../../worker/map/tiles.ts'
 import { usualWeights } from '../../worker/map/value.ts'
+import type { Style } from '../../worker/milty/styles.ts'
 import { optimal, sliceReport, sliceValue } from '../../worker/milty/value.ts'
 import { copy } from '../copy.ts'
 import type { Game } from '../game/model.ts'
@@ -28,14 +29,14 @@ function Badge({ colour, label, amount }: { colour?: string; label: string; amou
   return <Chip size="small" variant="outlined" label={`${label} ${amount}`} sx={colour ? { borderColor: colour, color: colour } : undefined} />
 }
 
-function ValueDialog({ tiles, letter, onClose }: { tiles: readonly string[]; letter: string; onClose: () => void }) {
+function ValueDialog({ tiles, style, letter, onClose }: { tiles: readonly string[]; style: Style; letter: string; onClose: () => void }) {
   const title = useId()
   return (
     <Dialog open onClose={onClose} aria-labelledby={title} fullWidth maxWidth="lg">
       <DialogTitle id={title}>{words.valueOf(letter)}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>{words.valueHelp}</Typography>
-        <SeatsTable reports={[sliceReport(tiles)]} weights={usualWeights} chosen={null} seats={[{ name: words.slice(letter), colour: SPEND.res }]} explained={false} heading={words.slicePart} onEdit={null} />
+        <SeatsTable reports={[sliceReport(tiles, style)]} weights={usualWeights} chosen={null} seats={[{ name: words.slice(letter), colour: SPEND.res }]} explained={false} heading={words.slicePart} onEdit={null} />
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{words.check.close}</Button>
@@ -47,11 +48,11 @@ function ValueDialog({ tiles, letter, onClose }: { tiles: readonly string[]; let
 export function SliceCard({ game, index, action, onSystem }: { game: Game; index: number; action?: ReactNode; onSystem: (tile: string) => void }) {
   const [open, setOpen] = useState(false)
   const heading = useId()
-  const slices = game.milty!.slices
+  const { slices, style } = game.milty!
   const tiles = slices[index]!
   const letter = sliceLetter(index)
-  const value = sliceValue(tiles)
-  const best = Math.max(...slices.map((s) => sliceValue(s)))
+  const value = sliceValue(tiles, style)
+  const best = Math.max(...slices.map((s) => sliceValue(s, style)))
   const spend = optimal(tiles)
   return (
     <Card component="section" aria-labelledby={heading} variant="outlined">
@@ -66,7 +67,7 @@ export function SliceCard({ game, index, action, onSystem }: { game: Game; index
               </Button>
             </Box>
           </Box>
-          <SlicePicture tiles={tiles} width={300} onSystem={onSystem} />
+          <SlicePicture tiles={tiles} style={style} width={300} onSystem={onSystem} />
           <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
             <Typography variant="body2" color="textSecondary">{words.optimal}</Typography>
             <Badge colour={SPEND.res} label={words.resources} amount={spend.resources} />
@@ -79,7 +80,7 @@ export function SliceCard({ game, index, action, onSystem }: { game: Game; index
           {action}
         </Stack>
       </CardContent>
-      {open && <ValueDialog tiles={tiles} letter={letter} onClose={() => setOpen(false)} />}
+      {open && <ValueDialog tiles={tiles} style={style} letter={letter} onClose={() => setOpen(false)} />}
     </Card>
   )
 }

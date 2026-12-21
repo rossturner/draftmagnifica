@@ -1,5 +1,6 @@
 import { Box, ButtonBase } from '@mui/material'
 import { tileById } from '../../worker/map/tiles.ts'
+import { type Style, styleSlots } from '../../worker/milty/styles.ts'
 import { copy } from '../copy.ts'
 import { systemLabel } from '../map/labels.ts'
 import { hexPoints } from '../map/scene.ts'
@@ -13,7 +14,8 @@ const down = 6 * half
 const place = ([q, r]: readonly [number, number]) => ({ x: 0.75 * q, y: 2 * half * (r + q / 2) })
 const at = (x: number, y: number) => ({ left: `${((x + 1.25 - 0.5) / across) * 100}%`, top: `${((y + 5 * half - half) / down) * 100}%`, width: `${100 / across}%` })
 
-export function SlicePicture({ tiles, width, onSystem }: { tiles: readonly string[]; width: number; onSystem?: (tile: string) => void }) {
+export function SlicePicture({ tiles, style, width, onSystem }: { tiles: readonly string[]; style: Style; width: number; onSystem?: (tile: string) => void }) {
+  const slots = styleSlots[style].map((slot) => AT[slot]!)
   return (
     <Box sx={{ position: 'relative', width: '100%', maxWidth: width, alignSelf: 'center', aspectRatio: `${across} / ${down}` }}>
       <Box sx={{ position: 'absolute', ...at(0, 0), aspectRatio: '200 / 173.2', display: 'grid', placeItems: 'center' }}>
@@ -23,7 +25,7 @@ export function SlicePicture({ tiles, width, onSystem }: { tiles: readonly strin
         <Box component="span" sx={{ position: 'relative', fontSize: '0.75rem', color: 'text.secondary' }}>{copy.milty.home}</Box>
       </Box>
       {tiles.map((id, i) => {
-        const { x, y } = place(AT[i]!)
+        const { x, y } = place(slots[i]!)
         const tile = tileById.get(id)
         const drawn = <SystemTile id={id} size="map" />
         return (

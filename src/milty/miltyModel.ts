@@ -5,7 +5,9 @@ import type { Game, GamePlayer } from '../game/model.ts'
 export type Kind = 'faction' | 'slice' | 'seat'
 export const sliceLetter = (index: number) => String.fromCharCode(65 + index)
 
-const valueOf = (pick: NonNullable<Game['milty']>['picks'][number]) => (pick.kind === 'faction' ? pick.factionId : pick.kind === 'slice' ? pick.slice : pick.seat)
+export type MadePick = NonNullable<Game['milty']>['picks'][number]
+
+const valueOf = (pick: MadePick) => (pick.kind === 'faction' ? pick.factionId : pick.kind === 'slice' ? pick.slice : pick.seat)
 
 export function takenBy(game: Game, kind: Kind, value: string | number): GamePlayer | undefined {
   const pick = game.milty?.picks.find((p) => p.kind === kind && valueOf(p) === value)

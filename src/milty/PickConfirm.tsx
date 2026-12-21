@@ -26,7 +26,7 @@ export function PickConfirm({ game, pick, playerId, onConfirm, onClose }: { game
       <DialogTitle id={title}>{words.confirm.title(thingOf(pick, factionName))}</DialogTitle>
       <DialogContent>
         <Stack spacing={1.5}>
-          {pick.kind === 'slice' && <SlicePicture tiles={game.milty!.slices[pick.slice]!} width={260} />}
+          {pick.kind === 'slice' && <SlicePicture tiles={game.milty!.slices[pick.slice]!} style={game.milty!.style} width={260} />}
           {pick.kind === 'faction' && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <FactionIcon factionId={pick.factionId} size={40} />
