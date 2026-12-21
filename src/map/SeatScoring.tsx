@@ -9,7 +9,7 @@ const words = copy.map.scoring
 const pair = { display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, alignItems: 'start' }
 
 const groups: [keyof typeof words.groups, Weight[]][] = [
-  ['planets', ['res', 'inf', 'resLower', 'infLower', 'either', 'tech', 'hopesEnd', 'industrex', 'emelpar', 'legendary', 'station']],
+  ['planets', ['res', 'inf', 'resLower', 'infLower', 'either', 'planet', 'tech', 'hopesEnd', 'industrex', 'emelpar', 'legendary', 'station']],
   ['systems', ['scar', 'nebulaNear', 'rift', 'asteroidNear', 'nova', 'wormhole']],
   ['route', ['distance', 'nebula', 'riftPath', 'asteroidPath', 'supernova']],
 ]

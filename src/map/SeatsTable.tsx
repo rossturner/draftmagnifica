@@ -30,7 +30,7 @@ export function SeatsTable({ reports, weights, chosen, seats, scored = true, exp
   const columns: [string, (r: SeatReport) => ReactNode, Ingredient?][] = [
     [words.resources, (r) => spend('res', r.res), 'res'],
     [words.influence, (r) => spend('inf', r.inf), 'inf'],
-    [words.planets, (r) => words.stations(r.planets, r.parts.station), 'station'],
+    [words.planets, (r) => <>{words.stations(r.planets, r.parts.station)}{scored && <Box><Points worth={r.parts.planets + r.parts.station} /></Box>}</>],
     [words.beside, (r) => amount(r.beside)],
     [words.open, (r) => words.openOf(r.open.open, r.open.systems)],
     [words.tech, (r) => named(r.tech, (t) => info.tech[t] ?? t), 'tech'],

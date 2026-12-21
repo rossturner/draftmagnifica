@@ -137,14 +137,14 @@ it('draws the most slices it allows for each style', () => {
 })
 
 it('asks for fewer slices when the rules can be met for every player but not for the whole count', () => {
-  const rules = { ...usualRulesFor.nucleus, minValue: 8.5 }
+  const rules = { ...usualRulesFor.nucleus, minValue: 10 }
   expect(makeBoard('nucleus', 6, 6, ['pok', 'te'], rules, seeded(1)).slices).toHaveLength(6)
   const error = (() => { try { makeBoard('nucleus', 6, 12, ['pok', 'te'], rules, seeded(1)) } catch (e) { return e as GameError } })()
   expect(error).toMatchObject({ field: 'count', message: expect.stringMatching(/fewer slices/) })
 })
 
 it('names the rule, not the count, when the rules also fail for one slice per player', () => {
-  const rules = { ...usualRulesFor.milty, maxValue: 8 }
+  const rules = { ...usualRulesFor.milty, maxValue: 7.3 }
   const error = (() => { try { makeBoard('milty', 6, 7, ['pok', 'te'], rules, seeded(2)) } catch (e) { return e as GameError } })()
   expect(error).toMatchObject({ field: 'rules', message: expect.stringMatching(/slice value range/) })
 })

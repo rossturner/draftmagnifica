@@ -102,7 +102,7 @@ const withMap = (spaces: string): Game => ({
   })),
 })
 
-export const game = withMap('31,76,59,30,61,67,79,77,75,50,63,41,25,39,36,65,38,70,H0,74,45,H1,22,44,H2,72,49,H3,71,80,H4,33,46,H5,68,64')
+export const game = withMap('114,99,103,110,40,102,28,38,27,49,43,97,67,50,72,47,42,75,H0,25,101,H1,80,74,H2,108,39,H3,109,41,H4,107,111,H5,105,117')
 export const finished = gameMap(game)!
 export const building = gameMap(withMap('32,75,27,59,34,37,28,41,31,79,35,_,19,_,30,40,65,42,H0,_,_,H1,_,_,H2,_,_,H3,_,_,H4,_,_,H5,_,_'))!
 export const open = ['1,1', '-1,2']

@@ -11,7 +11,7 @@ export type Session = { now: Working; past: Working[] }
 
 const KEY = 'map-in-progress'
 const UNDO = 20
-const chance: Chance = {
+export const chance: Chance = {
   int: (below) => Math.floor(Math.random() * below),
   id: () => crypto.randomUUID(),
 }

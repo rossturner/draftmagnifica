@@ -1,7 +1,7 @@
 import { type Chance, shuffle } from '../draft/model.ts'
 import { type GameMap, spaceKey } from './spaces.ts'
 import { drawableFrom, type Expansion, type Tile, tileById } from './tiles.ts'
-import { isOpen, type Layout, measure, missingStarts, type Problem, problemsIn, type Weights } from './value.ts'
+import { excess, gapOf, isOpen, type Layout, measure, missingStarts, type Problem, problemsIn, type Weights } from './value.ts'
 
 export type DealOptions = { expansions: readonly Expansion[]; pairs: boolean; redShare: number; minAlpha: number; minBeta: number; minLegendary: number; maxLegendary: number | null }
 
@@ -134,32 +134,77 @@ const spread = (values: readonly number[]) => {
   return values.reduce((sum, v) => sum + (v - mean) ** 2, 0)
 }
 
-export function bestSwap(map: GameMap, locked: ReadonlySet<string>, weights: Weights): GameMap | null {
+const CLOSE = 0.3
+const SHUFFLES = 20
+const SHUFFLED = 3
+const TRIES = 30
+const BEYOND = 5
+
+export function* balance(map: GameMap, locked: ReadonlySet<string>, weights: Weights, chance: Chance): Generator<GameMap | null> {
   const layout = measure(map, weights)
-  const { starts, values, unevenness } = layout
-  const tiles = { ...map.tiles }
-  const keys = map.spaces.filter((s) => s.kind === 'system').map(spaceKey).filter((key) => tiles[key] && !locked.has(key))
-  const score = () => {
+  const { starts, values, holdings } = layout
+  const keys = map.spaces.filter((s) => s.kind === 'system').map(spaceKey).filter((key) => map.tiles[key] && !locked.has(key))
+  const score = (tiles: Record<string, string>) => {
     const now = values(tiles)
-    return { missing: missingStarts(tiles, starts), gap: unevenness(tiles, now), spread: spread(now) }
+    const over = excess(holdings(tiles))
+    return { missing: missingStarts(tiles, starts), over, gap: gapOf(now), spread: spread(now) }
   }
-  const clashes = () => problemsIn(tiles, layout).filter((p) => p.kind !== 'start').length
-  const problems = clashes()
-  let best = score()
-  let swap: [string, string] | null = null
-  for (let i = 0; i < keys.length; i++) {
-    for (let j = i + 1; j < keys.length; j++) {
-      exchange(tiles, keys[i]!, keys[j]!)
-      const then = score()
-      const closer = then.gap < best.gap - 1e-9 || (then.gap < best.gap + 1e-9 && then.spread < best.spread - 1e-9)
-      if ((then.missing < best.missing || (then.missing === best.missing && closer)) && clashes() <= problems) {
-        best = then
-        swap = [keys[i]!, keys[j]!]
+  type Score = ReturnType<typeof score>
+  const better = (a: Score, b: Score) => {
+    if (a.missing !== b.missing) return a.missing < b.missing
+    const change = BEYOND * (a.over - b.over) + a.gap - b.gap
+    return change < -1e-9 || (change < 1e-9 && a.spread < b.spread - 1e-9)
+  }
+  const clashes = (tiles: Record<string, string>) => problemsIn(tiles, layout).filter((p) => p.kind !== 'start').length
+  const allowed = clashes(map.tiles)
+
+  const bestSwap = (tiles: Record<string, string>, now: Score) => {
+    let best = now
+    let swap: [string, string] | null = null
+    for (let i = 0; i < keys.length; i++) {
+      for (let j = i + 1; j < keys.length; j++) {
+        exchange(tiles, keys[i]!, keys[j]!)
+        const then = score(tiles)
+        if (better(then, best) && clashes(tiles) <= allowed) {
+          best = then
+          swap = [keys[i]!, keys[j]!]
+        }
+        exchange(tiles, keys[i]!, keys[j]!)
       }
-      exchange(tiles, keys[i]!, keys[j]!)
     }
+    if (swap) exchange(tiles, ...swap)
+    return swap && best
   }
-  if (!swap) return null
-  exchange(tiles, ...swap)
-  return { ...map, tiles }
+
+  const shuffled = (from: Record<string, string>) => {
+    const tiles = { ...from }
+    for (let n = 0; n < SHUFFLED; n++) {
+      for (let attempt = 0; attempt < TRIES; attempt++) {
+        const [a, b] = [keys[chance.int(keys.length)]!, keys[chance.int(keys.length)]!]
+        exchange(tiles, a, b)
+        if (clashes(tiles) <= allowed) break
+        exchange(tiles, a, b)
+      }
+    }
+    return tiles
+  }
+
+  let tiles = { ...map.tiles }
+  let now = score(tiles)
+  for (let next = bestSwap(tiles, now); next; next = bestSwap(tiles, now)) {
+    now = next
+    yield { ...map, tiles: { ...tiles } }
+  }
+  for (let n = 0; n < SHUFFLES && keys.length > 1 && (now.missing || now.over || now.gap > CLOSE); n++) {
+    const trial = shuffled(tiles)
+    let then = score(trial)
+    for (let next = bestSwap(trial, then); next; next = bestSwap(trial, then)) {
+      then = next
+      yield null
+    }
+    if (!better(then, now)) continue
+    tiles = trial
+    now = then
+    yield { ...map, tiles: { ...tiles } }
+  }
 }

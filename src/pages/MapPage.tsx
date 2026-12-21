@@ -6,7 +6,7 @@ import { sameShape } from '../../worker/draft/map.ts'
 import { type Board, boardBySlug, boardOf } from '../../worker/map/boards.ts'
 import { emptyPositions, laneKinds, moveHome, setSpace } from '../../worker/map/reshape.ts'
 import { fitPrintedLanes, type GameMap, spaceKey } from '../../worker/map/spaces.ts'
-import { gapOf, measure, problemsIn, seatReports } from '../../worker/map/value.ts'
+import { gapOf, limitsBroken, measure, problemsIn, seatReports } from '../../worker/map/value.ts'
 import { answer, api, ApiError } from '../api.ts'
 import { Layout } from '../components/Layout.tsx'
 import { SignInButtons } from '../components/SignInButtons.tsx'
@@ -170,6 +170,8 @@ export function Builder({ session, editing = true, onEdit, address, write, game 
   const seats = useMemo(() => seatsOn?.(map), [seatsOn, map])
   const reports = useMemo(() => seatReports(map, weights), [map, weights])
   const problems = useMemo(() => problemsIn(map.tiles, measured), [map.tiles, measured])
+  const uneven = useMemo(() => (map.spaces.every((s) => s.kind !== 'system' || map.tiles[spaceKey(s)]) ? limitsBroken(map) : []), [map])
+  const seatName = (n: number) => seats?.[n]?.name ?? words.seat(n + 1)
   const outside = Object.entries(map.tiles).filter(([, id]) => isOutside(expansions)(id))
   const buildable = useMemo(() => fitPrintedLanes(spaces).buildable, [spaces])
   const positions = useMemo(() => (shaping ? emptyPositions(spaces) : []), [shaping, spaces])
@@ -352,8 +354,15 @@ export function Builder({ session, editing = true, onEdit, address, write, game 
         {problems.length + outside.length > 0 && (
           <Alert severity="warning" sx={{ mt: 2 }}>
             <Typography sx={{ fontWeight: 600 }}>{words.problems.title(problems.length + outside.length)}</Typography>
-            {problems.map((p) => <Box key={p.kind + p.between.join()}><Button size="small" color="inherit" onClick={() => { setMessage(null); selection.show(p.between[0]) }}>{p.kind === 'start' ? words.problems.start(seats?.[p.seat]?.name ?? words.seat(p.seat + 1), p.open) : `${words.problems[p.kind]}: ${p.between.map((key) => find(key)?.id).join(', ')}`}</Button></Box>)}
+            {problems.map((p) => <Box key={p.kind + p.between.join()}><Button size="small" color="inherit" onClick={() => { setMessage(null); selection.show(p.between[0]) }}>{p.kind === 'start' ? words.problems.start(seatName(p.seat), p.open) : `${words.problems[p.kind]}: ${p.between.map((key) => find(key)?.id).join(', ')}`}</Button></Box>)}
             {outside.map(([key, id]) => <Box key={key}><Button size="small" color="inherit" onClick={() => { setMessage(null); selection.show(key) }}>{words.problems.outside(id)}</Button></Box>)}
+          </Alert>
+        )}
+        {!shaping && !balance.running && uneven.length > 0 && (
+          <Alert severity="info" sx={{ mt: 2 }}>
+            <Typography sx={{ fontWeight: 600 }}>{words.seats.uneven.title}</Typography>
+            {uneven.map((l) => <Typography key={l.kind} variant="body2">{words.seats.uneven[l.kind](seatName(l.low), l.least, seatName(l.high), l.most)}</Typography>)}
+            <Typography variant="body2">{editing && locked.length ? `${words.seats.uneven.help} ${words.seats.uneven.locked}` : words.seats.uneven.help}</Typography>
           </Alert>
         )}
         {shaping ? <Box sx={{ mt: 3 }}><BoardTable spaces={spaces} seats={seats} /></Box> : <Accordion expanded={seatsOpen} onChange={(_, open) => setSeatsOpen(open)} slotProps={{ heading: { component: 'h2' } }} sx={{ mt: 2 }}>

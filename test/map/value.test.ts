@@ -1,12 +1,11 @@
 import { expect, it } from 'vitest'
 import type { Chance } from '../../worker/draft/model.ts'
 import { boardBySlug, boards } from '../../worker/map/boards.ts'
-import { bestSwap, deal, type DealOptions, usualRedShare } from '../../worker/map/deal.ts'
+import { balance, deal, type DealOptions, usualRedShare } from '../../worker/map/deal.ts'
 import { legendaryAbilities } from '../../worker/map/legendary.ts'
 import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
-import { readMap } from '../../worker/map/strings.ts'
 import { tileById, tiles } from '../../worker/map/tiles.ts'
-import { gapOf, measure, problemsIn, seatReports, systemParts, usualWeights, type Weights } from '../../worker/map/value.ts'
+import { gapOf, limitsBroken, measure, problemsIn, seatReports, systemParts, usualWeights, type Weights } from '../../worker/map/value.ts'
 
 const seeded = (seed: number): Chance => {
   let state = seed
@@ -35,13 +34,13 @@ it('has ability text for every legendary planet and no others', () => {
 
 it('values a system by its best spend and what else it holds', () => {
   const parts = (id: string) => systemParts(tileById.get(id)!)
-  const nothing = { res: 0, inf: 0, tech: 0, legendary: 0, station: 0, anomalies: 0, wormholes: 0, path: 0 }
-  expect(parts('27')).toEqual({ ...nothing, res: 0.8 * 3 + 0.5, inf: 0.7, tech: 1 })
-  expect(parts('26')).toEqual({ ...nothing, res: 0.8 * 3, inf: 0.2, wormholes: 0.5 })
-  expect(parts('24')).toEqual({ ...nothing, res: 0.1, inf: 0.9 * 3, tech: 1 })
-  expect(parts('66')).toEqual({ ...nothing, res: 0.8 * 3, inf: 0, legendary: 1.5 })
+  const nothing = { res: 0, inf: 0, planets: 0, tech: 0, legendary: 0, station: 0, anomalies: 0, wormholes: 0, path: 0 }
+  expect(parts('27')).toEqual({ ...nothing, res: 0.8 * 3 + 0.5, inf: 0.7, planets: 1, tech: 0.5 })
+  expect(parts('26')).toEqual({ ...nothing, res: 0.8 * 3, inf: 0.2, planets: 0.5 })
+  expect(parts('24')).toEqual({ ...nothing, res: 0.1, inf: 0.9 * 3, planets: 0.5, tech: 0.5 })
+  expect(parts('66')).toEqual({ ...nothing, res: 0.8 * 3, inf: 0, planets: 0.5, legendary: 1.5 })
   expect(parts('39')).toEqual(nothing)
-  expect(['43', '79', '116', '41', '42'].map((id) => parts(id).anomalies)).toEqual([-1, -0.75, 1, -0.25, 0.1])
+  expect(['43', '79', '116', '41', '42'].map((id) => parts(id).anomalies)).toEqual([-1, -0.75, 0.5, -0.25, 0])
 })
 
 it('counts a system for its nearest seat and splits one that is shared', () => {
@@ -60,20 +59,29 @@ it('counts a system for less the further it is from home, and for less again whe
   expect(value('1,-2') / whole).toBeCloseTo(0.125, 9)
 })
 
-it('evens out resources, influence and the planets next to home when balancing', () => {
-  const uneven = '63,70,69,117,49,116,66,113,103,43,104,72,76,37,47,78,75,23,79,28,105,H0,106,110,H1,42,38,H2,36,114,64,H3,26,115,40,H4'
-  let now = readMap(uneven)!.map
-  const gaps = (m: GameMap) => {
-    const reports = seatReports(m)
-    return { res: gapOf(reports.map((r) => r.res)), inf: gapOf(reports.map((r) => r.inf)), beside: gapOf(reports.map((r) => r.beside)), value: gapOf(reports.map((r) => r.value)) }
+const balanced = (start: GameMap, seed: number, locked: ReadonlySet<string> = none, weights = usualWeights) => {
+  let now = start
+  for (const better of balance(start, locked, weights, seeded(seed))) if (better) now = better
+  return now
+}
+const gapIn = (m: GameMap, weights = usualWeights) => gapOf(seatReports(m, weights).map((r) => r.value))
+
+it('balances every even layout to close values with no seat short of planets, resources or influence', () => {
+  for (const slug of ['3-standard', '4-hyperlanes', '5-hyperlanes', '6-standard', '8-hyperlanes']) {
+    const start = deal(map(slug), none, options(Number(slug[0])), seeded(9)).map
+    const now = balanced(start, 1)
+    expect([slug, limitsBroken(now)]).toEqual([slug, []])
+    expect(gapIn(now), slug).toBeLessThanOrEqual(0.5)
+    expect(Object.values(now.tiles).sort()).toEqual(Object.values(start.tiles).sort())
+    expect(problems(now)).toEqual([])
   }
-  expect(gaps(now).value).toBeGreaterThan(3)
-  for (let next = bestSwap(now, none, usualWeights); next; next = bestSwap(now, none, usualWeights)) now = next
-  const after = gaps(now)
-  expect(after.res).toBeLessThan(4)
-  expect(after.inf).toBeLessThan(4)
-  expect(after.beside).toBeLessThanOrEqual(2)
-  expect(after.value).toBeLessThan(2)
+})
+
+it('names the seats furthest apart in what a high value cannot make up for', () => {
+  const uneven = map('6-standard', { '0,-2': '35', '1,-3': '20' })
+  const beside = limitsBroken(uneven).find((l) => l.kind === 'beside')!
+  expect([beside.high, beside.most, beside.least]).toEqual([0, 3, 0])
+  expect(beside.low).not.toBe(0)
 })
 
 it('scores each seat the same way in the report and in the balance', () => {
@@ -89,10 +97,10 @@ it('scores each seat the same way in the report and in the balance', () => {
 it('takes the way to Mecatol Rex into account', () => {
   const value = (placed: Record<string, string>) => seatReports(map('6-standard', placed))[0]!.parts.path
   expect(value({})).toBe(0)
-  expect(value({ '0,-1': '43' })).toBe(-2)
-  expect(value({ '0,-2': '42' })).toBe(-1)
-  expect(value({ '0,-1': '44' })).toBe(-2)
-  expect(value({ '0,-1': '41' })).toBe(-1)
+  expect(value({ '0,-1': '43' })).toBe(-1)
+  expect(value({ '0,-2': '42' })).toBe(-0.5)
+  expect(value({ '0,-1': '44' })).toBe(-1)
+  expect(value({ '0,-1': '41' })).toBe(-0.5)
   expect(value({ '1,-2': '43' })).toBe(0)
   expect(seatReports(map('7-standard'))[0]!.parts.path).toBe(-3)
 })
@@ -104,7 +112,7 @@ it('takes the easiest way to Mecatol Rex when each has something different in it
   }) as GameMap['spaces']
   const [seat] = seatReports({ spaces, tiles: { '0,-1': '43', '1,-1': '42' }, homes: {} })
   expect(seat!.through).toEqual(['nebula'])
-  expect(seat!.parts.path).toBe(3 - 1)
+  expect(seat!.parts.path).toBe(3 - 0.5)
 })
 
 it('changes the way to Mecatol Rex with the values it is given', () => {
@@ -142,8 +150,7 @@ it('gives a seat with too few systems to settle at the start another one before 
     const reds = Object.keys(now.tiles).filter((key) => ['46', '47', '48', '49', '50'].includes(now.tiles[key]!))
     const tiles = { ...now.tiles }
     for (const [i, key] of ['0,-2', '1,-3', '-1,-2'].entries()) if (reds[i]) [tiles[key], tiles[reds[i]!]] = [tiles[reds[i]!]!, tiles[key]!]
-    now = { spaces, tiles, homes: {} }
-    for (let next = bestSwap(now, none, usualWeights); next; next = bestSwap(now, none, usualWeights)) now = next
+    now = balanced({ spaces, tiles, homes: {} }, seed)
     expect([seed, problems(now).filter((p) => p.kind === 'start')]).toEqual([seed, []])
   }
 })
@@ -235,51 +242,17 @@ it('uses the other colour when one runs out and says how many spaces are left', 
   expect([small.short, Object.keys(small.map.tiles).length]).toEqual([22, 32])
 })
 
-it('brings the seats closer with every swap and stops', () => {
-  for (const slug of ['3-standard', '6-standard', '8-hyperlanes']) {
-    let now = deal(map(slug), none, options(Number(slug[0])), seeded(9)).map
-    const { unevenness } = measure(now)
-    const before = Object.values(now.tiles).sort()
-    let gap = unevenness(now.tiles)
-    const started = gap
-    for (let next = bestSwap(now, none, usualWeights); next; next = bestSwap(now, none, usualWeights)) {
-      const closer = unevenness(next.tiles)
-      expect(closer).toBeLessThanOrEqual(gap + 1e-9)
-      gap = closer
-      now = next
-    }
-    expect(gap, slug).toBeLessThan(started / 2)
-    expect(Object.values(now.tiles).sort()).toEqual(before)
-    expect(problems(now)).toEqual([])
-  }
-})
-
 it('balances by the values it is given', () => {
-  for (const slug of ['6-standard', '8-hyperlanes']) {
-    let now = deal(map(slug), none, options(Number(slug[0])), seeded(7)).map
-    let gap = measure(now, noTech).unevenness(now.tiles)
-    let swaps = 0
-    for (let next = bestSwap(now, none, noTech); next; next = bestSwap(now, none, noTech)) {
-      const closer = measure(next, noTech).unevenness(next.tiles)
-      expect(closer, slug).toBeLessThanOrEqual(gap + 1e-9)
-      gap = closer
-      now = next
-      swaps++
-    }
-    expect(swaps, slug).toBeGreaterThan(0)
-  }
+  const start = deal(map('6-standard'), none, options(6), seeded(7)).map
+  const costly: Weights = { ...usualWeights, tech: 3 }
+  expect(gapIn(balanced(start, 1, none, costly), costly)).toBeLessThanOrEqual(0.5)
 })
 
 it('never moves a locked tile', () => {
   const start = deal(map('6-standard'), none, options(6), seeded(3)).map
   const locked = new Set(Object.keys(start.tiles).slice(0, 12))
-  let now = start
-  let swaps = 0
-  for (let next = bestSwap(now, locked, usualWeights); next; next = bestSwap(now, locked, usualWeights)) {
-    now = next
-    swaps++
-  }
-  expect(swaps).toBeGreaterThan(0)
+  const now = balanced(start, 1, locked)
+  expect(now.tiles).not.toEqual(start.tiles)
   for (const key of locked) expect(now.tiles[key]).toBe(start.tiles[key])
 })
 

@@ -2,13 +2,13 @@ import { homesInOrder, homeTilesOf, movesFrom, nearestSeats, neighbours } from '
 import { type GameMap, spaceKey } from './spaces.ts'
 import { type Tile, tileById, tiles as allTiles } from './tiles.ts'
 
-export const ingredients = ['res', 'inf', 'tech', 'legendary', 'station', 'anomalies', 'wormholes', 'path'] as const
+export const ingredients = ['res', 'inf', 'planets', 'tech', 'legendary', 'station', 'anomalies', 'wormholes', 'path'] as const
 export type Ingredient = (typeof ingredients)[number]
 export type Parts = Record<Ingredient, number>
 
 export const usualWeights = {
-  res: 0.8, inf: 0.9, either: 1, resLower: 0.1, infLower: 0.2, tech: 1, legendary: 1.5, hopesEnd: 1.5, industrex: 1.5, emelpar: 1.5, station: 0,
-  scar: 1, nebulaNear: 0.1, rift: -0.25, asteroidNear: -0.75, nova: -1, wormhole: 0.5, distance: 3, supernova: -2, asteroidPath: -2, nebula: -1, riftPath: -1,
+  res: 0.8, inf: 0.9, either: 1, resLower: 0.1, infLower: 0.2, planet: 0.5, tech: 0.5, legendary: 1.5, hopesEnd: 1.5, industrex: 1.5, emelpar: 1.5, station: 0,
+  scar: 0.5, nebulaNear: 0, rift: -0.25, asteroidNear: -0.75, nova: -1, wormhole: 0, distance: 3, supernova: -1, asteroidPath: -1, nebula: -0.5, riftPath: -0.5,
 }
 export type Weight = keyof typeof usualWeights
 export type Weights = Record<Weight, number>
@@ -21,12 +21,15 @@ const pathWeights: Record<string, Weight> = { supernova: 'supernova', asteroid_f
 const CLOSED = ['supernova', 'asteroid_field']
 const WANTED = 2
 
-export type Reach = { near: readonly number[]; shared: number }
-export const byNearness: Reach = { near: [1, 0.5, 0.25], shared: 0.5 }
-export const inFull: Reach = { near: [1], shared: 1 }
-const countedAt = ({ near, shared }: Reach, moves: number, owners: number) => (near[Math.min(moves, near.length) - 1]! / owners) * (owners > 1 ? shared : 1)
+const NEAR = [1, 0.5, 0.25]
+const CONTESTED = 0.5
+export const countedAt = (moves: number, owners: number) => (NEAR[Math.min(moves, NEAR.length) - 1]! / owners) * (owners > 1 ? CONTESTED : 1)
 
-const nothing = (): Parts => ({ res: 0, inf: 0, tech: 0, legendary: 0, station: 0, anomalies: 0, wormholes: 0, path: 0 })
+export const limits = { beside: 1, res: 2, inf: 2 }
+export type Limited = keyof typeof limits
+const limited = Object.keys(limits) as Limited[]
+
+const nothing = (): Parts => ({ res: 0, inf: 0, planets: 0, tech: 0, legendary: 0, station: 0, anomalies: 0, wormholes: 0, path: 0 })
 export const isOpen = (id: string | undefined) => {
   const tile = tileById.get(id ?? '')
   return !!tile && tile.planets.length > 0 && !tile.anom.some((kind) => CLOSED.includes(kind))
@@ -45,6 +48,7 @@ export function systemParts(tile: Tile, weights: Weights = usualWeights): Parts 
       parts.res += (planet.res * weights.either) / 2
       parts.inf += (planet.res * weights.either) / 2
     }
+    parts.planets += weights.planet
     parts.tech += planet.tech.length * weights.tech
     if (planet.leg) parts.legendary += weights[NAMED[planet.name] ?? 'legendary']
     if (planet.station) parts.station += weights.station
@@ -95,14 +99,14 @@ export type SeatReport = {
   through: string[]
 }
 
-export function measure(map: GameMap, weights: Weights = usualWeights, reach: Reach = byNearness) {
+export function measure(map: GameMap, weights: Weights = usualWeights) {
   const near = neighbours(map.spaces)
   const nearest = nearestSeats(map.spaces, near)
   const homes = homesInOrder(map.spaces)
   const systems = new Set(map.spaces.filter((s) => s.kind === 'system').map(spaceKey))
   const starts: Start[] = homes.map((home) => ({ seat: home.seat, home: spaceKey(home), systems: near.get(spaceKey(home))!.filter((key) => systems.has(key)) }))
   const moves = homes.map((home) => movesFrom(near, spaceKey(home)))
-  const counted = homes.map((home, i) => [...nearest].flatMap(([key, owners]) => (owners.includes(home.seat) ? [{ key, owners: owners.length, beside: moves[i]!.get(key) === 1, part: countedAt(reach, moves[i]!.get(key)!, owners.length) }] : [])))
+  const counted = homes.map((home, i) => [...nearest].flatMap(([key, owners]) => (owners.includes(home.seat) ? [{ key, owners: owners.length, beside: moves[i]!.get(key) === 1, part: countedAt(moves[i]!.get(key)!, owners.length) }] : [])))
   const routes = homes.map((home) => {
     const moves = movesFrom(near, spaceKey(home), new Set(homes.filter((h) => h !== home).map(spaceKey)))
     const before = new Map<string, string[]>()
@@ -130,26 +134,24 @@ export function measure(map: GameMap, weights: Weights = usualWeights, reach: Re
     const paths = path(tiles)
     return counted.map((systems, i) => systems.reduce((sum, { key, part }) => sum + (sums.get(tiles[key] ?? '')?.value ?? 0) * part, paths[i]!.worth))
   }
-  const unevenness = (tiles: Record<string, string>, scored = values(tiles)) => {
-    const res: number[] = []
-    const inf: number[] = []
-    const besideHome: number[] = []
+  const holdings = (tiles: Record<string, string>): Record<Limited, number[]> => {
+    const held: Record<Limited, number[]> = { beside: [], res: [], inf: [] }
     for (const systems of counted) {
-      let [r, i, b] = [0, 0, 0]
-      for (const { key, part, beside, owners } of systems) {
-        const tile = sums.get(tiles[key] ?? '')
+      let [res, inf, beside] = [0, 0, 0]
+      for (const system of systems) {
+        const tile = sums.get(tiles[system.key] ?? '')
         if (!tile) continue
-        r += tile.res * part
-        i += tile.inf * part
-        if (beside) b += tile.planets / owners
+        res += tile.res * system.part
+        inf += tile.inf * system.part
+        if (system.beside) beside += tile.planets / system.owners
       }
-      res.push(r)
-      inf.push(i)
-      besideHome.push(b)
+      held.res.push(res)
+      held.inf.push(inf)
+      held.beside.push(beside)
     }
-    return gapOf(scored) + gapOf(res) + gapOf(inf) + gapOf(besideHome)
+    return held
   }
-  return { near, counted, homes, starts, homeTiles: homeTilesOf(map), path, values, unevenness }
+  return { near, counted, homes, starts, homeTiles: homeTilesOf(map), path, values, holdings }
 }
 
 const bothAnomalies = (a: Tile, b: Tile) => a.anom.length > 0 && b.anom.length > 0
@@ -162,9 +164,22 @@ export function clash(a: string, b: string): boolean {
 
 export const gapOf = (values: readonly number[]) => (values.length ? Math.max(...values) - Math.min(...values) : 0)
 
-export function seatReports(map: GameMap, weights: Weights = usualWeights, reach: Reach = byNearness): SeatReport[] {
+const beyond = (held: readonly number[], kind: Limited) => Math.max(0, gapOf(held) - limits[kind] - 1e-9)
+export const excess = (holdings: Record<Limited, number[]>) => limited.reduce((sum, kind) => sum + beyond(holdings[kind], kind), 0)
+
+export type Broken = { kind: Limited; low: number; least: number; high: number; most: number }
+export function limitsBroken(map: GameMap): Broken[] {
+  const { homes, holdings } = measure(map)
+  const held = holdings(map.tiles)
+  return limited.filter((kind) => beyond(held[kind], kind) > 0).map((kind) => {
+    const [least, most] = [Math.min(...held[kind]), Math.max(...held[kind])]
+    return { kind, low: homes[held[kind].indexOf(least)]!.seat, least, high: homes[held[kind].indexOf(most)]!.seat, most }
+  })
+}
+
+export function seatReports(map: GameMap, weights: Weights = usualWeights): SeatReport[] {
   const partsById = partsBy(weights)
-  const { near, counted, homes, starts, path } = measure(map, weights, reach)
+  const { near, counted, homes, starts, path } = measure(map, weights)
   const paths = path(map.tiles)
   return homes.map((home, i) => {
     const report: SeatReport = {

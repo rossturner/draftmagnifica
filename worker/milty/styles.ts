@@ -33,15 +33,15 @@ export const tierChoices: Record<Style, readonly { weight: number; tiers: readon
 
 export const styleFits = (style: Style, players: number) => players in MILTY_LAYOUTS && (style !== 'nucleus' || players === 6 || players === 8)
 
-const EQ_MIN = 3.5
+const EQ_MIN = 4.5
 const EQ_MAX = 10
 const EQ_RES = 2
 const EQ_INF = 3
-const NUCLEUS_MIN = 3
-const NUCLEUS_MAX = 10
-export const NUCLEUS_WEDGE_MIN = 2.5
-export const NUCLEUS_WEDGE_MAX = 8
-export const NUCLEUS_WEDGE_SPREAD = 6
+const NUCLEUS_MIN = 4
+const NUCLEUS_MAX = 11.5
+export const NUCLEUS_WEDGE_MIN = 0.6
+export const NUCLEUS_WEDGE_MAX = 3.9
+export const NUCLEUS_WEDGE_SPREAD = 3.6
 export const NUCLEUS_FEWEST_PLANETS = 2
 export const NUCLEUS_MOST_PLANETS = 5
 export const NUCLEUS_MOST_LEGENDARY = 4
@@ -61,7 +61,7 @@ export interface SliceRules {
   highNext: number
 }
 
-export const usualRules: SliceRules = { minValue: 7.5, maxValue: 12.5, minResources: 3, minInfluence: 4, minOpen: 2, minAlpha: 2, minBeta: 2, minLegendary: 1, maxLegendary: 3, safePath: 0, frontPlanet: 0, highNext: 0 }
+export const usualRules: SliceRules = { minValue: 7, maxValue: 12, minResources: 3, minInfluence: 4, minOpen: 2, minAlpha: 2, minBeta: 2, minLegendary: 1, maxLegendary: 3, safePath: 0, frontPlanet: 0, highNext: 0 }
 
 export const usualRulesFor: Record<Style, SliceRules> = {
   milty: usualRules,
