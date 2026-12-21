@@ -1,4 +1,4 @@
-import { Alert, Box, Stack, Typography } from '@mui/material'
+import { Alert, Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
@@ -141,7 +141,7 @@ function stepContent(game: Game, change: Change, placing: Placing, key: StepKey,
       </>
     )
   }
-  if (key === 'milty') return <MiltyDraft game={game} />
+  if (key === 'milty') return <MiltyDraft game={game} intro={g.introMilty} />
   if (key === 'map') {
     return (
       <Stack spacing={3}>
@@ -182,6 +182,8 @@ function Drafting({ game }: { game: Game }) {
   const intro =
     game.setup === 'milty' ? g.introMilty : game.method === 'dealt_sets' ? g.introSelection(numberWord(game.setSize ?? 0)) : game.method === 'assigned' ? g.introAssigned(game.systemMode === 'players') : g.introBanRank
   const miltyPicking = game.setup === 'milty' && game.stage === 'picking'
+  const wide = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true })
+  if (miltyPicking && game.milty?.turn && !wide) return <MiltyDraft game={game} intro={intro} />
   const side = (
     <Stack spacing={3}>
       {!miltyPicking && <MapCard game={game} />}

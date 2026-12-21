@@ -35,7 +35,7 @@ function SharedScreen({ game }: { game: Game }) {
   )
 }
 
-export function GameDetails({ game, onClose }: { game: Game; onClose: () => void }) {
+export function GameDetails({ game, intro, onClose }: { game: Game; intro?: string; onClose: () => void }) {
   const id = useId()
   const phone = useMediaQuery(useTheme().breakpoints.down('md'), { noSsr: true })
   const playersChange = useChange(game.id)
@@ -45,6 +45,7 @@ export function GameDetails({ game, onClose }: { game: Game; onClose: () => void
       <DialogTitle id={id}>{p.details}</DialogTitle>
       <DialogContent>
         <Stack spacing={3}>
+          {intro && <Typography>{intro}</Typography>}
           {game.note && (
             <Box>
               <Typography variant="h6" component="h3" gutterBottom>{p.note}</Typography>
@@ -54,10 +55,12 @@ export function GameDetails({ game, onClose }: { game: Game; onClose: () => void
           <SharedScreen game={game} />
           {game.isOrganiser && <Manage game={game} change={manageChange} />}
           {game.isOrganiser && <PlayersCard game={game} change={playersChange} />}
-          <Box>
-            <Typography variant="h6" component="h3" gutterBottom>{p.assigned}</Typography>
-            <AssignedList game={game} />
-          </Box>
+          {game.play && (
+            <Box>
+              <Typography variant="h6" component="h3" gutterBottom>{p.assigned}</Typography>
+              <AssignedList game={game} />
+            </Box>
+          )}
           {(miltyOf(game)?.bans ?? game.method === 'ban_rank') && (
             <Box>
               <Typography variant="h6" component="h3" gutterBottom>{p.bans}</Typography>

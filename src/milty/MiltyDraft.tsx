@@ -1,6 +1,8 @@
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, Stack, Tab, Tabs, Typography, useMediaQuery, useTheme } from '@mui/material'
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { type ReactNode, useId, useState } from 'react'
 import { answer, api } from '../api.ts'
+import { TabbedPage } from '../components/TabbedPage.tsx'
+import { useTab } from '../components/useTab.ts'
 import { copy } from '../copy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { shortName, useFactionName } from '../factions/names.ts'
@@ -10,6 +12,7 @@ import { PlayerName, PlayerSentence } from '../game/PlayerName.tsx'
 import { SystemDialog } from '../game/SystemDialog.tsx'
 import { useChange } from '../game/useChange.ts'
 import { useBusy } from '../live/busy.ts'
+import { GameDetails } from '../play/GameDetails.tsx'
 import { acting, type Pick, sliceLetter, snake, takenBy, usePickLabel } from './miltyModel.ts'
 import { MiltyPlayers } from './MiltyPlayers.tsx'
 import { MiltySeats, useSeatsMap } from './MiltySeats.tsx'
@@ -18,8 +21,13 @@ import { PickOrder } from './PickOrder.tsx'
 import { SliceCard } from './SliceCard.tsx'
 
 const words = copy.milty
-type TabKey = keyof typeof words.tabs
-const tabKeys: TabKey[] = ['slices', 'seats', 'factions', 'players']
+const tabKeys = ['slices', 'seats', 'factions', 'players'] as const
+const icons = {
+  slices: 'M12 12V3a9 9 0 0 1 7.8 13.5zM19.8 16.5A9 9 0 1 1 12 3',
+  seats: 'M7 3v10h10V3M5 13h14M7 13v8M17 13v8',
+  factions: 'M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z',
+  players: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5',
+}
 
 function TurnCard({ game }: { game: Game }) {
   const { turn, order } = game.milty!
@@ -116,21 +124,12 @@ function Bans({ game }: { game: Game }) {
   )
 }
 
-function Panel({ id, tab, shown, children }: { id: string; tab: TabKey; shown: TabKey; children: ReactNode }) {
-  return (
-    <Box role="tabpanel" id={`${id}-${tab}-panel`} aria-labelledby={`${id}-${tab}`} hidden={tab !== shown} sx={{ pt: 2 }}>
-      {tab === shown && children}
-    </Box>
-  )
-}
-
-export function MiltyDraft({ game }: { game: Game }) {
+export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
   const wide = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true })
   const change = useChange(game.id)
   const [pick, setPick] = useState<{ pick: Pick; position: number; playerId: string } | null>(null)
   const [system, setSystem] = useState<{ key: string } | { tile: string } | null>(null)
-  const [tab, setTab] = useState<TabKey>('slices')
-  const tabs = useId()
+  const [tab, setTab] = useTab(tabKeys)
   useBusy(pick !== null)
   const milty = game.milty!
   const drawn = useSeatsMap(game)
@@ -184,19 +183,18 @@ export function MiltyDraft({ game }: { game: Game }) {
           </Stack>
         </Box>
       ) : (
-        <Stack spacing={2}>
-          {top}
-          <NextPickers game={game} />
-          <Box>
-            <Tabs value={tab} onChange={(_, next: TabKey) => setTab(next)} variant="fullWidth" aria-label={words.tabsLabel} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-              {tabKeys.map((key) => <Tab key={key} value={key} label={words.tabs[key]} id={`${tabs}-${key}`} aria-controls={`${tabs}-${key}-panel`} sx={{ minWidth: 0, px: 0.5 }} />)}
-            </Tabs>
-            <Panel id={tabs} tab="slices" shown={tab}><Slices game={game} columns="minmax(0, 1fr)" busy={busy} onPick={ask} onSystem={showTile} /></Panel>
-            <Panel id={tabs} tab="seats" shown={tab}>{seats}</Panel>
-            <Panel id={tabs} tab="factions" shown={tab}><Stack spacing={2}><Factions game={game} busy={busy} onPick={ask} /><Bans game={game} /></Stack></Panel>
-            <Panel id={tabs} tab="players" shown={tab}>{players}</Panel>
-          </Box>
-        </Stack>
+        <TabbedPage title={game.title} label={words.tabsLabel} tabs={tabKeys} labels={words.tabs} icons={icons} tab={tab} onTab={setTab} details={(close) => <GameDetails game={game} intro={intro} onClose={close} />}>
+          <Stack spacing={2}>
+            {top}
+            <NextPickers game={game} />
+            {{
+              slices: <Slices game={game} columns="minmax(0, 1fr)" busy={busy} onPick={ask} onSystem={showTile} />,
+              seats,
+              factions: <Stack spacing={2}><Factions game={game} busy={busy} onPick={ask} /><Bans game={game} /></Stack>,
+              players,
+            }[tab]}
+          </Stack>
+        </TabbedPage>
       )}
       {pick && <PickConfirm game={game} pick={pick.pick} playerId={pick.playerId} onConfirm={() => send(pick)} onClose={() => setPick(null)} />}
       {system && drawn && <SystemDialog game={game} drawn={drawn} at={system} onClose={() => setSystem(null)} />}
