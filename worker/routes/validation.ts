@@ -34,10 +34,6 @@ const settings = {
   handMode: z.enum(['kept', 'passed']).default('kept'),
 }
 
-const play = {
-  victoryPoints: z.union([z.literal(10), z.literal(12), z.literal(14)]),
-}
-
 const layout = z.object({ slug: id.nullable(), link: z.string().max(5000).nullable(), openedFrom: z.string().max(5000).nullish() })
 
 const position = z.number().int().min(0)
@@ -73,19 +69,17 @@ export const schemas = {
     ...details,
     note: details.note.default(''),
     ...settings,
-    victoryPoints: play.victoryPoints.default(10),
     playerNames: z.array(name).max(9, 'A game can have at most 9 players.'),
     layout: layout.optional(),
   }),
   gameForm: z.object({
     ...details,
     ...settings,
-    victoryPoints: play.victoryPoints.optional(),
     players: z.array(z.object({ id: id.nullable(), name })).max(9, 'A game can have at most 9 players.'),
     layout: layout.optional(),
   }),
   details: z.object(details),
-  settings: z.object({ ...settings, victoryPoints: play.victoryPoints.optional() }),
+  settings: z.object(settings),
   layout,
   seats: z.object({ playerIds: ids }),
   speaker: z.object({ playerId: id }),

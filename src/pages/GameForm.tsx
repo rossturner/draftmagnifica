@@ -7,8 +7,6 @@ import {
   FormGroup,
   FormHelperText,
   IconButton,
-  Radio,
-  RadioGroup,
   Stack,
   TextField,
   Typography,
@@ -225,13 +223,6 @@ function Form({
         >
           {f.addPlayer}
         </Button>
-      </Section>
-      <Section title={f.victoryPoints}>
-        <RadioGroup row aria-label={f.victoryPoints} value={values.victoryPoints} onChange={(event) => set({ victoryPoints: Number(event.target.value) as FormValues['victoryPoints'] })}>
-          {([10, 12, 14] as const).map((points) => (
-            <FormControlLabel key={points} value={points} control={<Radio />} label={String(points)} />
-          ))}
-        </RadioGroup>
       </Section>
       <Section title={f.setup} cards>
         <ChoiceCards

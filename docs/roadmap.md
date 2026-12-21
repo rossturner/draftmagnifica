@@ -45,7 +45,6 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] How the map is made. Described below.
 - [x] The settings on the game form are shown as rows of cards. Choices that are not built yet are shown disabled and marked "Coming soon".
 - [ ] Whether the site is used to keep track of the game on game day.
-- [x] The number of victory points needed to win: 10, 12 or 14. 10 by default.
 - [x] A 9-player game uses Bureaucracy as the 8th strategy card and Imperial as the 9th. There is no choice.
 
 - [x] Before the game starts, the organiser can change these settings, and can add, remove or replace players.
@@ -154,7 +153,7 @@ One page per game. What it shows depends on how far the game has got and on who 
 
 These rules are agreed. A box is ticked when the site does it.
 
-Any player starts the game with Start game on the Game day step. While systems are still being placed, only the organiser can. Once the game starts, the game page changes from the steps to the game in play.
+Any player starts the game with Start game on the Game day step, choosing the victory points needed to win: 10, 12 or 14, with 10 chosen at first. While systems are still being placed, only the organiser can. Once the game starts, the game page changes from the steps to the game in play.
 
 ### Who can change what
 

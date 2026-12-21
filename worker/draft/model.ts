@@ -82,11 +82,11 @@ export interface Settings {
   systemMode: SystemMode
   mapVisibility: MapVisibility
   handMode: HandMode
-  victoryPoints: number
 }
 
 export interface Game extends Settings {
   id: string
+  victoryPoints: number
   organiserId: string
   title: string
   plannedDate: string | null

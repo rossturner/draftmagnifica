@@ -85,6 +85,7 @@ export function createGame(
     organiserId,
     createdAt,
     speakerPlayerId: null,
+    victoryPoints: 10,
     stage: 'setting_up',
     version: 1,
     removedPlayersBans: [],

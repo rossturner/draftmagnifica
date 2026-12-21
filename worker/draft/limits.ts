@@ -61,7 +61,6 @@ export function checkSettings(settings: Settings, playerCount: number, catalogue
     }
   }
   checkPlayerCount(settings.expansionIds, playerCount)
-  checkPlayOptions(settings)
   if (settings.method === 'dealt_sets') {
     const max = maxSetSize(settings.expansionIds, playerCount, catalogue)
     if (settings.setSize === null || settings.setSize < 2 || settings.setSize > max) {

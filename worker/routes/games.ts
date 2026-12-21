@@ -81,7 +81,7 @@ export const gameRoutes = new Hono<AppEnv>()
   )
   .put('/games/:gameId', manager, body(schemas.gameForm), (c) => {
     const form = c.req.valid('json')
-    return manage(c, (game, catalogue) => updateGame(game, { victoryPoints: game.victoryPoints, ...form }, catalogue, chance))
+    return manage(c, (game, catalogue) => updateGame(game, form, catalogue, chance))
   })
   .delete('/games/:gameId', manager, async (c) => {
     const game = c.get('game')!
@@ -116,7 +116,7 @@ export const gameRoutes = new Hono<AppEnv>()
   })
   .put('/games/:gameId/settings', manager, body(schemas.settings), (c) => {
     const settings = c.req.valid('json')
-    return manage(c, (game, catalogue) => updateSettings(game, { victoryPoints: game.victoryPoints, ...settings }, catalogue))
+    return manage(c, (game, catalogue) => updateSettings(game, settings, catalogue))
   })
   .put('/games/:gameId/map', manager, body(schemas.layout), (c) => {
     const choice = c.req.valid('json')
