@@ -42,6 +42,8 @@ const example: GameView = {
   systemMode: 'table',
   mapVisibility: 'start',
   handMode: 'kept',
+  setup: 'standard',
+  milty: null,
   victoryPoints: 10,
   map: { link: startingLink(boardBySlug.get('6-standard')!), layoutSlug: null, own: false, hidden: false, fits: true },
   build: null,

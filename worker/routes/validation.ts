@@ -18,6 +18,8 @@ const details = {
   note: z.string().trim().max(1000, 'A note can be at most 1,000 characters.'),
 }
 
+const miltyRules = z.object({ minValue: z.number(), maxValue: z.number(), minResources: z.number().int(), minInfluence: z.number().int(), minOpen: z.number().int(), minAlpha: z.number().int(), minBeta: z.number().int(), minLegendary: z.number().int(), maxLegendary: z.number().int(), safePath: z.number().int(), frontPlanet: z.number().int(), highNext: z.number().int() })
+
 const settings = {
   expansionIds: z
     .array(id)
@@ -32,6 +34,12 @@ const settings = {
   systemMode: z.enum(['table', 'organiser', 'players']).default('table'),
   mapVisibility: z.enum(['start', 'factions']).default('start'),
   handMode: z.enum(['kept', 'passed']).default('kept'),
+  setup: z.enum(['standard', 'milty']).default('standard'),
+  milty: z.object({
+    sliceCount: z.number().int(), poolSize: z.number().int(), bans: z.boolean(),
+    source: z.enum(['random', 'pasted']), orderMode: z.enum(['random', 'manual']),
+    rules: miltyRules,
+  }).nullable().default(null),
 }
 
 const layout = z.object({ slug: id.nullable(), link: z.string().max(5000).nullable(), openedFrom: z.string().max(5000).nullish() })
@@ -65,18 +73,30 @@ export const schemas = {
   playUndo: z.object({ counter }),
   placement: z.object({ position, tile: id, key: z.string().regex(/^-?\d{1,2},-?\d{1,2}$/) }),
   undo: z.object({ position }),
+  miltyPick: z.object({
+    position,
+    pick: z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('faction'), factionId: id }),
+      z.object({ kind: z.literal('slice'), slice: z.number().int().min(0).max(40) }),
+      z.object({ kind: z.literal('seat'), seat: z.number().int().min(0).max(8) }),
+    ]),
+  }),
+  miltyReroll: z.object({ slice: z.number().int().min(0).max(40).nullable() }),
+  miltyRules: z.object({ rules: miltyRules }),
   newGame: z.object({
     ...details,
     note: details.note.default(''),
     ...settings,
     playerNames: z.array(name).max(9, 'A game can have at most 9 players.'),
     layout: layout.optional(),
+    pasted: z.string().max(2000).nullish(),
   }),
   gameForm: z.object({
     ...details,
     ...settings,
     players: z.array(z.object({ id: id.nullable(), name })).max(9, 'A game can have at most 9 players.'),
     layout: layout.optional(),
+    pasted: z.string().max(2000).nullish(),
   }),
   details: z.object(details),
   settings: z.object(settings),

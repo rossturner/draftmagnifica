@@ -128,7 +128,20 @@ System tiles:
 
 ### Whole-game drafts
 
-- [ ] **Milty draft** (standard, then Milty EQ and Nucleus): decides each player's faction, slice of the map, seat and speaker. Standard Milty takes random slices, or custom slices pasted in the Milty generator's format.
+- [x] **Milty draft** (standard): decides each player's faction, slice of the map, seat and speaker.
+  - [x] Slices: random slices of the map, sorted by tier, with a value measured on the same scale as seat values.
+  - [x] Rules: the organiser can set the value range, optimal resources and influence, wormholes, legendary planets and the layout of each slice, and a slice that fails is rerolled.
+  - [x] Pasted slices in the Milty generator's format.
+  - [x] The slice check: the organiser sees every slice, rerolls any of them and then starts the draft.
+  - [x] Open bans: a player may ban a faction, and every ban is shown to all players as soon as it is made.
+  - [x] The pool: the factions left after the bans, cut to the size the organiser chose.
+  - [x] Snake picks: each player in turn picks a faction, a slice or a seat, and ends with all three.
+  - [x] Confirmation: a pick is confirmed before it is sent, for the turn it was opened on.
+  - [x] Take-back: the last pick can be taken back, by the player or the organiser, until the game is in play.
+  - [x] The end of the draft: seats, factions, colours, speaker (seat 1) and the map are set from the picks, and the game moves to game day.
+  - [x] The pick order: drawn at random, or set by the organiser.
+  - [x] Four players: a Milty draft for 4 players needs Thunder's Edge, because the 4-player board is built from its hyperlane tiles.
+  - [ ] Milty EQ and Nucleus.
 - [ ] **Twilight's Fall** has its own draft.
 - There is no separate SCPT option, because it is Milty with custom slices.
 
@@ -259,6 +272,5 @@ The site runs on Cloudflare's free plan, which allows 100,000 requests a day acr
 
 ## Open decisions
 
-- [ ] **Milty draft:** how slices are generated and what the organiser can set.
 - [ ] **Agenda phase:** whether the site records agendas and votes, or only the laws that result.
 - [ ] **Timing:** whether the site times turns or the whole game.

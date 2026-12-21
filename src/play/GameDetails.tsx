@@ -4,7 +4,7 @@ import { copy } from '../copy.ts'
 import { About } from '../game/About.tsx'
 import { BansList } from '../game/BanRank.tsx'
 import { Manage } from '../game/Manage.tsx'
-import type { Game } from '../game/model.ts'
+import { type Game, miltyOf } from '../game/model.ts'
 import { PlayersCard } from '../game/PlayersCard.tsx'
 import { AssignedList } from '../game/Results.tsx'
 import { useChange } from '../game/useChange.ts'
@@ -58,7 +58,7 @@ export function GameDetails({ game, onClose }: { game: Game; onClose: () => void
             <Typography variant="h6" component="h3" gutterBottom>{p.assigned}</Typography>
             <AssignedList game={game} />
           </Box>
-          {game.method === 'ban_rank' && (
+          {(miltyOf(game)?.bans ?? game.method === 'ban_rank') && (
             <Box>
               <Typography variant="h6" component="h3" gutterBottom>{p.bans}</Typography>
               <BansList game={game} />

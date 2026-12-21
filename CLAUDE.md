@@ -20,6 +20,7 @@ One Cloudflare Worker serves the React app and a Hono API under `/api`, with one
 
 - `worker/draft/`: the draft rules, as pure functions from one `Game` to a new one. `viewGame` decides what each person may see.
 - `worker/play/`: the rules of a game in play, as pure functions from the records to the state of play.
+- `worker/milty/`: the Milty draft's slices, slice rules and picks, as pure functions.
 - `worker/live/`: the game's room, a Durable Object holding the open connections.
 - `worker/db/`: loads a whole game and saves only what changed, in one batch that fails as `StaleGame` if someone saved first.
 - `worker/auth/`: Google and Discord sign-in for organisers, and HMAC-signed personal links for players.
@@ -41,11 +42,11 @@ One Cloudflare Worker serves the React app and a Hono API under `/api`, with one
 - Never persist JSON documents, either as a blob per entity or inside a column. Use relational tables with typed columns.
 - Don't poll for updates. The free plan has a daily request limit. Pages are told of changes over a live connection to the game's room, and fetch when they open, when the person returns to them, when the connection reopens, and after they submit. The shared screen alone fetches once a minute while its connection is lost.
 - After every saved change, tell the game's room. Never push anything hidden: before play only that the game changed, in play only the state of play.
-- Never send a player's ban or ranking to other players before its reveal. Send only who has submitted.
+- Never send a player's ban or ranking to other players before its reveal. Before then send only who has submitted. In a Milty draft bans are the exception: they are public as soon as they are submitted.
 - Never send a hand of system tiles to anyone but the player holding it. The one exception is the organiser's hand route, which sends only the hand of the player whose turn it is.
 - Every change to a game goes through `changeGame` in `worker/game-access.ts`. It retries if someone else changed the game first, so rule functions must not have side effects.
 - Build every response that describes a game with `viewGame`, which decides what each person may see, or with `viewScreen` for the shared screen.
-- Keep `worker/draft/`, `worker/map/` and `worker/play/` free of database, HTTP, clock and randomness. Pass randomness in as `Chance`.
+- Keep `worker/draft/`, `worker/map/`, `worker/milty/` and `worker/play/` free of database, HTTP, clock and randomness. Pass randomness in as `Chance`.
 - Rule functions must return the same `Player` object for players they don't change. `saveGame` uses that to find what to write.
 - Text people read goes in `src/copy.ts`, in the voice set out under "Wording" in `docs/architecture.md`: what the step is, what to do and what happens next, with no contractions and no sentence built from a list of player names.
 - Draw a faction's icon with `FactionIcon`, so that selecting it opens the faction's information. Put it beside a button, never inside one. The exception is a player's name in text, where `PlayerName` puts a small plain picture before it.

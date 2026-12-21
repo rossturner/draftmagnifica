@@ -49,4 +49,6 @@ export const settings: Settings = {
   systemMode: 'table',
   mapVisibility: 'start',
   handMode: 'kept',
+  setup: 'standard',
+  milty: null,
 }

@@ -6,6 +6,8 @@ import { type GameMap, type Space, spaceKey } from '../map/spaces.ts'
 import { expansionsOf } from '../map/strings.ts'
 import type { Expansion } from '../map/tiles.ts'
 import { usualWeights } from '../map/value.ts'
+import { joinedTiles } from '../milty/draft.ts'
+import { miltyLayout, miltyPlayers } from '../milty/slots.ts'
 import { inPlay, playLocked } from '../play/state.ts'
 import type { Actor } from './game.ts'
 import { type Build, type Chance, type Game, GameError, type LayoutChoice, type Placement, type Player } from './model.ts'
@@ -18,7 +20,8 @@ export function defaultLayout(players: number, expansionIds: readonly string[]):
   return available ? hyperlanes : boards.find((board) => board.seats === players)
 }
 
-export function layoutSpaces(game: Pick<Game, 'map' | 'layoutSlug' | 'players' | 'expansionIds'>): Space[] {
+export function layoutSpaces(game: Pick<Game, 'map' | 'layoutSlug' | 'players' | 'expansionIds' | 'setup'>): Space[] {
+  if (game.setup === 'milty' && miltyPlayers(game.players.length)) return miltyLayout(game.players.length).spaces
   if (game.map) return game.map.map.spaces
   const chosen = boardBySlug.get(game.layoutSlug ?? '')
   return (chosen?.seats === game.players.length ? chosen : defaultLayout(game.players.length, game.expansionIds)!).spaces
@@ -40,6 +43,7 @@ export function homesOf(game: Seated, spaces: readonly Space[]): Record<number, 
 }
 
 function tilesOf(game: Game): Record<string, string> {
+  if (game.setup === 'milty') return joinedTiles(game)
   if (game.systemMode === 'organiser') return game.map?.map.tiles ?? {}
   if (game.systemMode === 'table' || !game.build) return {}
   return game.build.closed ? (game.map?.map.tiles ?? {}) : Object.fromEntries(game.build.placements.map((p) => [p.key, p.tile]))
@@ -49,12 +53,14 @@ export const mapOf = (game: Game): GameMap => ({ spaces: layoutSpaces(game), til
 
 export function savedOf(game: Game): Saved {
   const map = mapOf(game)
+  if (game.setup === 'milty') return { map, expansions: expansionsIn(game), weights: usualWeights, locked: [], options: usualOptions(map), name: undefined }
   const { weights = usualWeights, locked = [], options = usualOptions(map), name } = game.map ?? {}
   const kept = game.systemMode !== 'players' || game.build?.closed ? locked : []
   return { map, expansions: expansionsIn(game), weights, locked: kept, options, name: name ?? undefined }
 }
 
 export function checkSystems(game: Game): Game {
+  if (game.setup === 'milty') return game
   if (game.systemMode === 'players' && systemsIn(layoutSpaces(game)) < game.players.length) {
     throw new GameError('invalid', 'This board layout has fewer systems than players, so players cannot take turns placing them.')
   }
@@ -82,6 +88,7 @@ export function withoutBuild(game: Game): Game {
 }
 
 export function setMap(game: Game, { slug, link, openedFrom }: LayoutChoice): Game {
+  if (game.setup === 'milty') throw new GameError('conflict', 'In a Milty draft the board layout follows the number of players.')
   const ended = !!game.build && (game.build.closed || hasEnded(game.build))
   if (hasChoice(game) && !(ended && link !== null)) throw buildLocked()
   const build = ended && game.build ? { ...game.build, closed: true } : null
@@ -157,6 +164,7 @@ function placeForced(game: Game, board: ReturnType<typeof boardIn>): Game {
 }
 
 export function waitingFor(game: Game): 'layout' | 'speaker' | null {
+  if (game.setup === 'milty') return null
   if (game.systemMode !== 'players' || game.stage !== 'ready' || game.build) return null
   if (!fits(game)) return 'layout'
   return game.speakerPlayerId ? null : 'speaker'
@@ -165,6 +173,7 @@ export function waitingFor(game: Game): 'layout' | 'speaker' | null {
 export function settleMap(game: Game, chance: Chance): Game {
   if (game.stage !== 'ready') return game
   const shown = game.mapRevealed ? game : { ...game, mapRevealed: true }
+  if (game.setup === 'milty') return shown
   if (game.systemMode !== 'players' || game.build || waitingFor(game)) return shown
   const dealt = dealHands(game.players.length, systemsIn(layoutSpaces(game)), expansionsIn(game), chance)
   const started = { ...shown, build: { ...dealt, placements: [], closed: false } }

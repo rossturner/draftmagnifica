@@ -7,7 +7,7 @@ export default defineConfig(async () => ({
     maxWorkers: '50%',
     projects: [
       {
-        test: { name: 'rules', environment: 'node', isolate: false, include: ['test/draft/**/*.test.ts', 'test/map/**/*.test.ts', 'test/play/**/*.test.ts'] },
+        test: { name: 'rules', environment: 'node', isolate: false, include: ['test/draft/**/*.test.ts', 'test/map/**/*.test.ts', 'test/play/**/*.test.ts', 'test/milty/**/*.test.ts'] },
       },
       {
         define: { __BUILD__: JSON.stringify('test') },

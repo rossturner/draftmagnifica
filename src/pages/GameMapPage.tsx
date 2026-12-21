@@ -20,7 +20,7 @@ type Opened = { session: Session; openedFrom: string; game: Pick<BuilderGame, 't
 function open(game: Game): Opened | { refused: string } {
   if (!game.isOrganiser) return { refused: copy.form.onlyOrganiser }
   const mode = mapEditing(game)
-  if (mode === 'closed') return { refused: copy.map.game.started }
+  if (mode === 'closed') return { refused: game.setup === 'milty' ? copy.map.game.milty : copy.map.game.started }
   const drawn = gameMap(game)
   if (!drawn) return { refused: copy.game.map.unreadable }
   const { saved, map } = drawn

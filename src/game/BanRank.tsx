@@ -53,6 +53,8 @@ export function BanEditor({
   useBusy(selected !== (initial ?? null))
   const name = useFactionName()
   const own = playerId === game.me?.playerId
+  const milty = game.setup === 'milty'
+  const bannedByOthers = [...game.players.flatMap((p) => (p.id !== playerId && p.ban?.factionId ? [p.ban.factionId] : [])), ...game.removedPlayersBans]
   const send = (factionId: string | null) =>
     change.mutate(
       () => answer(api.games[':gameId'].players[':playerId'].ban.$put({ param: { gameId: game.id, playerId }, json: { factionId } })),
@@ -62,11 +64,11 @@ export function BanEditor({
     <Box>
       {onlyOneLeft(game, playerId) && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          {own ? g.bans.last : g.bans.lastFor(playerName(game, playerId))}
+          {milty ? (own ? g.bans.lastMilty : g.bans.lastForMilty(playerName(game, playerId))) : own ? g.bans.last : g.bans.lastFor(playerName(game, playerId))}
         </Alert>
       )}
       <Refused change={change} />
-      <FactionGrid game={game} unavailable={() => null} selected={selected ? [selected] : []} onSelect={setSelected} />
+      <FactionGrid game={game} unavailable={(id) => (milty && bannedByOthers.includes(id) ? g.grid.banned : null)} selected={selected ? [selected] : []} onSelect={setSelected} />
       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, position: 'sticky', bottom: 0, py: 1.5, bgcolor: 'background.paper' }}>
         <Button variant="contained" disabled={!selected || change.isPending} onClick={() => send(selected)}>
           {selected ? g.bans.ban(inSentence(name(selected))) : g.bans.choose}
@@ -86,7 +88,7 @@ export function Banning({ game, change }: { game: Game; change: Change }) {
   if (mine && !editing) {
     return (
       <Box>
-        <P>{mine.factionId ? g.bans.banned(inSentence(name(mine.factionId))) : g.bans.declined}</P>
+        <P>{mine.factionId ? g.bans.banned(inSentence(name(mine.factionId))) : game.setup === 'milty' ? g.bans.declinedMilty : g.bans.declined}</P>
         <Button variant="outlined" size="small" onClick={() => setEditing(true)}>
           {g.bans.change}
         </Button>
@@ -96,8 +98,8 @@ export function Banning({ game, change }: { game: Game; change: Change }) {
   return (
     <Box>
       <P>{g.bans.what}</P>
-      <P>{g.bans.why}</P>
-      <P>{g.bans.reveal}</P>
+      <P>{game.setup === 'milty' ? g.bans.whyMilty : g.bans.why}</P>
+      <P>{game.setup === 'milty' ? g.bans.revealMilty : g.bans.reveal}</P>
       <BanEditor game={game} playerId={game.me!.playerId} change={change} initial={mine?.factionId} onDone={() => setEditing(false)} />
     </Box>
   )

@@ -14,7 +14,7 @@ import { SeatsTable } from '../map/SeatsTable.tsx'
 import { SystemInfo } from '../map/SystemInfo.tsx'
 import { ChooseLayout } from './ChooseLayout.tsx'
 import { type DrawnMap, gameMap, mapEditing, recordOf } from './gameMap.ts'
-import { assigning, buildingMap, drafting, type Game, type GamePlayer, playerIn } from './model.ts'
+import { assigning, buildingMap, drafting, type Game, type GamePlayer, playerIn, systemModeOf } from './model.ts'
 import { PlacedBy } from './PlacedBy.tsx'
 import { PlayerIcon, PlayerName } from './PlayerName.tsx'
 import { SeatingRing, SeatMark } from './SeatingRing.tsx'
@@ -57,7 +57,7 @@ function warningsFor(game: Game, drawn: DrawnMap | null): string[] {
   const { spaces, tiles } = drawn.map
   if (!game.map.fits) return [words.unfit(drawn.seats.length, game.players.length)]
   const { systems, lanes } = countOutside(drawn.map, drawn.saved.expansions)
-  const unfilled = game.systemMode === 'organiser' ? spaces.filter((s) => s.kind === 'system' && !tiles[spaceKey(s)]).length : 0
+  const unfilled = systemModeOf(game) === 'organiser' ? spaces.filter((s) => s.kind === 'system' && !tiles[spaceKey(s)]).length : 0
   return [...(systems + lanes ? [words.outside(systems, lanes)] : []), ...(unfilled ? [words.unfilled(unfilled)] : [])]
 }
 
@@ -81,7 +81,7 @@ export function LargeMap({ game, drawn, onClose }: { game: Game; drawn: DrawnMap
   const colouring = chosen === 'placer' && !recorded ? 'none' : chosen
   const reports = useMemo(() => seatReports(map, saved.weights), [map, saved.weights])
   const complete = map.spaces.every((space) => space.kind !== 'system' || map.tiles[spaceKey(space)])
-  const gap = complete && game.systemMode === 'organiser' ? `. ${copy.map.seats.gap(gapOf(reports.map((r) => r.value)))}` : ''
+  const gap = complete && systemModeOf(game) === 'organiser' ? `. ${copy.map.seats.gap(gapOf(reports.map((r) => r.value)))}` : ''
   const shown = reports.find((r) => r.seat === seat)
   const { find, keys, partners, homeSeat } = systemsOn(map, saved.expansions)
   const selected = picked && keys.includes(picked) ? picked : null
@@ -176,9 +176,9 @@ export function MapCard({ game, height = 340 }: { game: Game; height?: number })
               {drawn && <MapActions game={game} drawn={drawn} onEnlarge={() => setEnlarged(true)} />}
             </Stack>
           )}
-          {!(seated && usable) && <Typography color="textSecondary">{seated ? t.clockwise : t.randomLater}</Typography>}
+          {!(seated && usable) && (seated || game.setup !== 'milty') && <Typography color="textSecondary">{seated ? t.clockwise : t.randomLater}</Typography>}
           {seated && (usable ? <SeatList game={game} /> : <SeatingRing game={game} />)}
-          {seated && drafting(game) && (
+          {seated && drafting(game) && game.setup !== 'milty' && (
             <Typography variant="body2" color="textSecondary">
               {!assigned && <span>{t.tick} </span>}
               <span>{(assigned ? t.progressAssigned : t.progress)(done, game.players.length)}</span>

@@ -32,6 +32,10 @@ function useNames() {
 }
 
 function SpeakerSentence({ game, me }: { game: Game; me: GamePlayer }) {
+  if (game.setup === 'milty') {
+    if (!game.speakerPlayerId) return d.speakerUnset
+    return game.speakerPlayerId === me.id ? d.speakerYouMilty : <PlayerSentence say={d.speakerIsMilty} game={game} playerId={game.speakerPlayerId} />
+  }
   if (game.speakerPlayerId) return game.speakerPlayerId === me.id ? d.speakerYou : <PlayerSentence say={d.speakerIs} game={game} playerId={game.speakerPlayerId} />
   return game.speakerMode === 'table' ? d.speakerTable : d.speakerUnset
 }
@@ -58,7 +62,7 @@ function Yours({ game, me }: { game: Game; me: GamePlayer }) {
         <Typography sx={{ mb: 1.5 }}>
           {d.playing(inSentence(faction), colour.toLowerCase(), me.seat!)} <SpeakerSentence game={game} me={me} />
         </Typography>
-        {game.method === 'ban_rank' && (
+        {game.setup !== 'milty' && game.method === 'ban_rank' && (
           <Typography color="textSecondary">{result.rankReceived ? d.yourChoice(ordinal(result.rankReceived)) : d.fromLeft}</Typography>
         )}
       </CardContent>
@@ -231,7 +235,7 @@ export function GameDay({ game }: { game: Game }) {
       <StartGame game={game} />
       {me?.result?.factionId && <Yours game={game} me={me} />}
       <Table game={game} />
-      <How game={game} />
+      {game.setup !== 'milty' && <How game={game} />}
     </Stack>
   )
 }

@@ -29,7 +29,7 @@ function GameCard({ game, waiting }: { game: ListedGame; waiting: boolean }) {
           <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
             <Chip
               size="small"
-              label={game.winnerName ? copy.games.won(game.winnerName) : game.playRound ? copy.games.inPlay(game.playRound) : game.building ? copy.games.building : assigned ? copy.games.assigning : copy.games.step[game.stage]}
+              label={game.winnerName ? copy.games.won(game.winnerName) : game.playRound ? copy.games.inPlay(game.playRound) : game.building ? copy.games.building : assigned ? copy.games.assigning : (game.setup === 'milty' ? copy.games.miltyStep : copy.games.step)[game.stage]}
               color={waiting ? 'primary' : 'default'}
               variant={waiting ? 'filled' : 'outlined'}
             />

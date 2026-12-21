@@ -17,12 +17,14 @@ import {
   updateSettings,
 } from '../../worker/draft/game.ts'
 import { loadCatalogue } from '../../worker/db/catalogue.ts'
-import { insertGame, loadGame, saveGame, StaleGame } from '../../worker/db/games.ts'
+import { insertGame, listGames, loadGame, saveGame, StaleGame } from '../../worker/db/games.ts'
 import { placeSystem, savedOf, setMap, settleMap, turnOf, undoPlacement } from '../../worker/draft/map.ts'
 import { boardBySlug } from '../../worker/map/boards.ts'
 import { deal } from '../../worker/map/deal.ts'
 import { starting, usualOptions, writeSaved } from '../../worker/map/link.ts'
 import { usualWeights } from '../../worker/map/value.ts'
+import { pickMilty, pickTurn } from '../../worker/milty/draft.ts'
+import { usualRules } from '../../worker/milty/rules.ts'
 import { as, seeded, settings } from '../draft/support.ts'
 import { db, env } from '../support.ts'
 
@@ -45,7 +47,7 @@ async function create(count: number, changes: object = {}): Promise<Game> {
 }
 
 async function stored(expected: Game): Promise<Game> {
-  const loaded = (await loadGame(db, expected.id))!
+  const loaded = (await loadGame(db, env.DB, expected.id))!
   const tidy = (g: Game) => ({
     ...g,
     version: 0,
@@ -83,7 +85,7 @@ it('stores every step of a large ban and rank game', async () => {
 it('stores dealt sets, picks and late players', async () => {
   let game = await create(3)
   const dealt = { ...settings, method: 'dealt_sets', setSize: 3, setsVisible: false, expansionIds: ['te'] } as const
-  game = await save(game, updateSettings(game, { ...dealt, expansionIds: ['te'] }, catalogue))
+  game = await save(game, updateSettings(game, { ...dealt, expansionIds: ['te'] }, catalogue, seeded()))
   game = await save(game, startDraft(game, catalogue, chance))
   for (const p of game.players) {
     game = await save(game, submitPick(game, as(p.id), p.id, p.dealt[0]!, [], catalogue, chance))
@@ -105,7 +107,7 @@ it('refuses to save over a newer version, and changes nothing', async () => {
   const started = await save(game, startDraft(game, catalogue, chance))
   const stale = saveGame(db, env.DB, game, { ...game, title: 'Stale' })
   await expect(stale).rejects.toBeInstanceOf(StaleGame)
-  expect((await loadGame(db, game.id))!).toEqual(started)
+  expect((await loadGame(db, env.DB, game.id))!).toEqual(started)
 })
 
 it('allows fifty games even when two are created at the same moment', async () => {
@@ -170,9 +172,9 @@ describe('saving', () => {
     const prepare = vi.spyOn(env.DB, 'prepare')
     try {
       await save(game, updateDetails(game, { title: 'Renamed', plannedDate: null, note: '' }))
-      const loaded = (await loadGame(db, game.id))!
+      const loaded = (await loadGame(db, env.DB, game.id))!
       prepare.mockClear()
-      await save(loaded, updateSettings(loaded, { ...settings, expansionIds: ['pok'] }, catalogue))
+      await save(loaded, updateSettings(loaded, { ...settings, expansionIds: ['pok'] }, catalogue, seeded()))
       const touched = prepare.mock.calls.map(([query]) => query)
       expect(touched.some((query) => query.includes('game_expansion'))).toBe(true)
     } finally {
@@ -245,4 +247,24 @@ it('stores hands, extra systems and placements as they are made, taken back, fin
 it('loads one hand for each player when the hands are empty', async () => {
   const game = await create(3, { systemMode: 'players', speakerMode: 'random' })
   await save(game, { ...game, build: { hands: [[], [], []], extras: ['19', '20', '21'], placements: [], closed: false } })
+})
+
+it('saves and loads a Milty draft part-way through', async () => {
+  const input = { ...settings, expansionIds: ['pok', 'te'], setup: 'milty' as const, milty: { sliceCount: 7, poolSize: 9, bans: false, source: 'random' as const, orderMode: 'random' as const, rules: { ...usualRules, minLegendary: 2 } }, title: 'Milty', plannedDate: null, note: '', playerNames: ['Hannah', 'Marcus', 'Priya', 'Rachel', 'Thomas', 'Georgia'] }
+  const created = createGame(input, organiserId, '2026-01-01T00:00:00.000Z', catalogue, chance)
+  await insertGame(db, env.DB, created)
+  const begun = startDraft(created, catalogue, chance)
+  await saveGame(db, env.DB, created, begun)
+  const loaded = (await loadGame(db, env.DB, created.id))!
+  const turn = pickTurn(loaded)!
+  const sliced = pickMilty(loaded, as(turn.playerId), 0, { kind: 'slice', slice: 3 }, catalogue, chance)
+  const picked = pickMilty(sliced, as(pickTurn(sliced)!.playerId), 1, { kind: 'faction', factionId: sliced.draftState!.pool[2]! }, catalogue, chance)
+  await saveGame(db, env.DB, loaded, picked)
+  const again = (await loadGame(db, env.DB, created.id))!
+  expect(again.setup).toBe('milty')
+  expect(again.milty).toEqual(input.milty)
+  expect(again.draftState).toEqual(picked.draftState)
+  await db.updateTable('game').set({ stage: 'ready', system_mode: 'players' }).where('id', '=', created.id).execute()
+  const [listed] = await listGames(db, organiserId)
+  expect(listed).toMatchObject({ setup: 'milty', method: null, building: false })
 })

@@ -12,8 +12,29 @@ import type { Change } from './useChange.ts'
 
 const s = copy.game.setup
 
+export function StartDraft({ game, change }: { game: Game; change: Change }) {
+  const [asking, setAsking] = useState(false)
+  useBusy(asking)
+  return (
+    <>
+      <Button variant="contained" onClick={() => setAsking(true)} disabled={change.isPending}>
+        {s.start}
+      </Button>
+      {asking && (
+        <Confirm
+          title={s.startTitle}
+          body={game.setup === 'milty' ? [s.startMilty] : [...(game.seatMode === 'random' ? [s.startSeats] : []), s.startBody]}
+          confirm={s.start}
+          onClose={() => setAsking(false)}
+          onConfirm={() => change.mutate(() => answer(api.games[':gameId'].start.$post({ param: { gameId: game.id } })))}
+        />
+      )}
+    </>
+  )
+}
+
 export function Manage({ game, change }: { game: Game; change: Change }) {
-  const [asking, setAsking] = useState<'start' | 'restart' | 'delete' | null>(null)
+  const [asking, setAsking] = useState<'restart' | 'delete' | null>(null)
   useBusy(asking !== null)
   const client = useQueryClient()
   const navigate = useNavigate()
@@ -34,7 +55,7 @@ export function Manage({ game, change }: { game: Game; change: Change }) {
         <Typography variant="h5" component="h2" gutterBottom>
           {s.manage}
         </Typography>
-        {before && <Typography sx={{ mb: 2 }}>{s.organiser}</Typography>}
+        {before && <Typography sx={{ mb: 2 }}>{game.setup === 'milty' ? s.organiserMilty : s.organiser}</Typography>}
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {error.message}
@@ -43,9 +64,7 @@ export function Manage({ game, change }: { game: Game; change: Change }) {
         <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
           {before ? (
             <>
-              <Button variant="contained" onClick={() => setAsking('start')} disabled={change.isPending}>
-                {s.start}
-              </Button>
+              {game.setup === 'standard' && <StartDraft game={game} change={change} />}
               <Button variant="outlined" component={RouterLink} to={`/game/${game.id}/edit`}>
                 {s.change}
               </Button>
@@ -60,19 +79,10 @@ export function Manage({ game, change }: { game: Game; change: Change }) {
           </Button>
         </Stack>
       </CardContent>
-      {asking === 'start' && (
-        <Confirm
-          title={s.startTitle}
-          body={[...(game.seatMode === 'random' ? [s.startSeats] : []), s.startBody]}
-          confirm={s.start}
-          onClose={() => setAsking(null)}
-          onConfirm={() => change.mutate(() => answer(api.games[':gameId'].start.$post({ param })))}
-        />
-      )}
       {asking === 'restart' && (
         <Confirm
           title={s.restartTitle}
-          body={[s.restartBody, ...(game.build ? [s.restartMap] : []), ...(game.play ? [s.restartPlay] : [])]}
+          body={[game.setup === 'milty' ? s.restartMilty : s.restartBody, ...(game.build ? [s.restartMap] : []), ...(game.play ? [s.restartPlay] : [])]}
           confirm={s.restart}
           phrase={s.restartPhrase}
           danger

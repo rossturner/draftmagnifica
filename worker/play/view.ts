@@ -47,7 +47,7 @@ export function viewScreen(game: Game, play: PlayView | null = viewPlay(game)) {
   return {
     version: game.version,
     started: play !== null,
-    players: [...game.players].sort((a, b) => a.seat - b.seat).map((p) => ({ id: p.id, name: p.name, seat: p.seat, factionId: play ? (p.result?.factionId ?? null) : null, colourId: play ? (p.result?.colourId ?? null) : null })),
+    players: [...game.players].sort((a, b) => a.seat - b.seat).map((p) => ({ id: p.id, name: p.name, seat: game.setup === 'milty' && game.stage !== 'ready' ? null : p.seat, factionId: play ? (p.result?.factionId ?? null) : null, colourId: play ? (p.result?.colourId ?? null) : null })),
     play: play ? (shown as Omit<PlayView, 'history'>) : null,
   }
 }

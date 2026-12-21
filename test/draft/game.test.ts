@@ -50,10 +50,10 @@ describe('organiser changes', () => {
   it('keeps a chosen speaker only while the organiser chooses', () => {
     const game = newGame(3, { speakerMode: 'organiser' })
     const chosen = setSpeaker(game, game.players[1]!.id)
-    expect(updateSettings(chosen, { ...settings, speakerMode: 'organiser' }, catalogue).speakerPlayerId).toBe(
+    expect(updateSettings(chosen, { ...settings, speakerMode: 'organiser' }, catalogue, seeded()).speakerPlayerId).toBe(
       game.players[1]!.id,
     )
-    expect(updateSettings(chosen, { ...settings, speakerMode: 'random' }, catalogue).speakerPlayerId).toBeNull()
+    expect(updateSettings(chosen, { ...settings, speakerMode: 'random' }, catalogue, seeded()).speakerPlayerId).toBeNull()
   })
 
   it('adds a player before the draft starts', () => {

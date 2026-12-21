@@ -35,7 +35,7 @@ function forgetPlayer(c: Ctx, gameId: string): void {
 
 export async function findGame(c: Ctx): Promise<Game> {
   const gameId = c.req.param('gameId')!
-  const game = await loadGame(c.get('db'), gameId)
+  const game = await loadGame(c.get('db'), c.env.DB, gameId)
   if (!game) {
     forgetPlayer(c, gameId)
     throw new GameError('not_found', 'This game does not exist.')

@@ -7,7 +7,7 @@ import { copy } from '../copy.ts'
 import { useBusy } from '../live/busy.ts'
 import { layoutError } from '../pages/gameForm.ts'
 import { LayoutSection } from '../pages/LayoutSection.tsx'
-import type { Game } from './model.ts'
+import { type Game, systemModeOf } from './model.ts'
 import { useChange } from './useChange.ts'
 
 const words = copy.game.map
@@ -26,7 +26,7 @@ export function ChooseLayout({ game, onClose }: { game: Game; onClose: () => voi
       <DialogTitle id={id}>{words.chooseLayout}</DialogTitle>
       <DialogContent>
         <Typography sx={{ mb: 2 }}>{words.chooseLayoutHelp}</Typography>
-        <LayoutSection players={game.players.length} expansions={expansions} layout={layout} onChange={setLayout} full={game.systemMode === 'organiser'} error={error} />
+        <LayoutSection players={game.players.length} expansions={expansions} layout={layout} onChange={setLayout} full={systemModeOf(game) === 'organiser'} error={error} />
         {change.error && <Alert severity="error" sx={{ mt: 2 }}>{change.error.message}</Alert>}
       </DialogContent>
       <DialogActions>

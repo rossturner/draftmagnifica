@@ -1,11 +1,14 @@
 import { MAX_PLAYERS, MIN_PLAYERS, maxPlayers, maxSetSize } from '../../worker/draft/limits.ts'
 import { defaultLayout, expansionsIn } from '../../worker/draft/map.ts'
-import type { Catalogue, ColourMode, HandMode, LayoutChoice, MapVisibility, Method, SeatMode, SpeakerMode, SystemMode } from '../../worker/draft/model.ts'
+import type { Catalogue, ColourMode, HandMode, LayoutChoice, MapVisibility, Method, OrderMode, SeatMode, Setup, SliceSource, SpeakerMode, SystemMode } from '../../worker/draft/model.ts'
 import type { GameView } from '../../worker/draft/view.ts'
 import { boards } from '../../worker/map/boards.ts'
 import { enoughTiles } from '../../worker/map/build.ts'
 import { readSaved } from '../../worker/map/link.ts'
 import type { Space } from '../../worker/map/spaces.ts'
+import { miltyPlayers } from '../../worker/milty/slots.ts'
+import { type SliceRules, usualRules } from '../../worker/milty/rules.ts'
+import { writeSlices } from '../../worker/milty/paste.ts'
 import { copy } from '../copy.ts'
 
 export interface FormValues {
@@ -27,9 +30,17 @@ export interface FormValues {
   handMode: HandMode
   layout: LayoutChoice
   layoutChanged: boolean
+  setup: Setup
+  sliceCount: number | null
+  poolSize: number | null
+  miltyBans: boolean
+  source: SliceSource
+  pasted: string
+  orderMode: OrderMode
+  rules: SliceRules
 }
 
-export type FormErrors = Partial<Record<'title' | 'plannedDate' | 'note' | 'players' | 'setSize' | 'layout', string>> & {
+export type FormErrors = Partial<Record<'title' | 'plannedDate' | 'note' | 'players' | 'setSize' | 'layout' | 'pasted' | 'count' | 'sliceCount' | 'poolSize' | 'rules' | 'setup', string>> & {
   names?: Record<string, string>
 }
 
@@ -55,6 +66,14 @@ export const blank: FormValues = {
   handMode: 'kept',
   layout: { slug: null, link: null },
   layoutChanged: false,
+  setup: 'standard',
+  sliceCount: null,
+  poolSize: null,
+  miltyBans: false,
+  source: 'random',
+  pasted: '',
+  orderMode: 'random',
+  rules: usualRules,
 }
 
 export function fromGame(game: GameView): FormValues {
@@ -78,6 +97,14 @@ export function fromGame(game: GameView): FormValues {
     handMode: game.handMode,
     layout: { slug: game.map.own ? null : game.map.layoutSlug, link: game.map.own ? game.map.link : null },
     layoutChanged: false,
+    setup: game.setup,
+    sliceCount: game.milty?.sliceCount ?? null,
+    poolSize: game.milty?.poolSize ?? null,
+    miltyBans: game.milty?.bans ?? false,
+    source: game.milty?.source ?? 'random',
+    pasted: game.milty?.source === 'pasted' ? writeSlices(game.milty.slices) : '',
+    orderMode: game.milty?.orderMode ?? 'random',
+    rules: game.milty?.rules ?? usualRules,
   }
 }
 
@@ -86,6 +113,9 @@ export const speakerFor = (values: FormValues): SpeakerMode =>
 
 export const colourFor = (values: FormValues): ColourMode =>
   values.colourMode === 'players' && values.method === 'assigned' ? 'faction' : values.colourMode
+
+export const miltyFits = (values: FormValues): 'pok' | 'players' | 'te' | null =>
+  !values.expansionIds.includes('pok') ? 'pok' : !miltyPlayers(values.players.length) ? 'players' : values.players.length === 4 && !values.expansionIds.includes('te') ? 'te' : null
 
 export function maxDealt(values: FormValues, catalogue: Catalogue): number {
   return maxSetSize(values.expansionIds, Math.max(values.players.length, 1), catalogue)
@@ -148,12 +178,13 @@ export function check(values: FormValues, catalogue: Catalogue | undefined): For
   if (count < MIN_PLAYERS) errors.players = e.tooFew
   else if (count > MAX_PLAYERS) errors.players = e.tooMany
   else if (count > maxPlayers(values.expansionIds)) errors.players = count === 9 ? e.needsTe : e.needsPok
-  if (values.method === 'dealt_sets' && catalogue) {
+  if (values.setup !== 'milty' && values.method === 'dealt_sets' && catalogue) {
     const max = maxDealt(values, catalogue)
     const size = setSizeFor(values, catalogue)
     if (max >= 2 && (!Number.isInteger(size) || size < 2 || size > max)) errors.setSize = e.perPlayer(max)
   }
-  const layout = layoutError(values)
+  if (values.setup === 'milty' && miltyFits(values) !== null) errors.setup = copy.form.miltyGone
+  const layout = values.setup === 'milty' ? undefined : layoutError(values)
   if (layout) errors.layout = layout
   return errors
 }
@@ -175,11 +206,24 @@ export function toBody(values: FormValues, catalogue: Catalogue | undefined) {
     setSize: selection ? setSizeFor(values, catalogue) : null,
     setsVisible: selection ? values.setsVisible : null,
     seatMode: values.seatMode,
-    colourMode: colourFor(values),
+    colourMode: values.setup === 'milty' && values.colourMode === 'players' ? ('faction' as const) : colourFor(values),
     speakerMode: speakerFor(values),
     systemMode: values.systemMode,
     mapVisibility: values.mapVisibility,
     handMode: values.handMode,
+    setup: values.setup,
+    milty:
+      values.setup === 'milty'
+        ? {
+            sliceCount: values.sliceCount ?? values.players.length + 1,
+            poolSize: values.poolSize ?? values.players.length + 3,
+            bans: values.miltyBans,
+            source: values.source,
+            orderMode: values.orderMode,
+            rules: values.rules,
+          }
+        : null,
+    ...(values.setup === 'milty' && values.source === 'pasted' ? { pasted: values.pasted } : {}),
     ...(values.layoutChanged ? { layout: values.layout } : {}),
   }
 }

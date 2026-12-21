@@ -21,6 +21,8 @@ import { buildingMap, type Game, myPlayer, numberWord, type StepKey } from './mo
 import { PlayPage } from '../play/PlayPage.tsx'
 import { StartGame } from '../play/StartGame.tsx'
 import { PlaceSystems } from './PlaceSystems.tsx'
+import { MiltyDraft } from '../milty/MiltyDraft.tsx'
+import { SliceCheck } from '../milty/SliceCheck.tsx'
 import { PlayersCard } from './PlayersCard.tsx'
 import { Progress } from './Progress.tsx'
 import { AssignedList } from './Results.tsx'
@@ -77,6 +79,7 @@ function stepContent(game: Game, change: Change, placing: Placing, key: StepKey,
     return (
       <>
         {playing && <Banning game={game} change={change} />}
+        {game.setup === 'milty' && <BansList game={game} />}
         {game.isOrganiser && (
           <Progress
             game={game}
@@ -138,6 +141,7 @@ function stepContent(game: Game, change: Change, placing: Placing, key: StepKey,
       </>
     )
   }
+  if (key === 'milty') return <MiltyDraft game={game} />
   if (key === 'map') {
     return (
       <Stack spacing={3}>
@@ -176,10 +180,11 @@ function Drafting({ game }: { game: Game }) {
   const manageChange = useChange(game.id)
   const placing = usePlacing(game)
   const intro =
-    game.method === 'dealt_sets' ? g.introSelection(numberWord(game.setSize ?? 0)) : game.method === 'assigned' ? g.introAssigned(game.systemMode === 'players') : g.introBanRank
+    game.setup === 'milty' ? g.introMilty : game.method === 'dealt_sets' ? g.introSelection(numberWord(game.setSize ?? 0)) : game.method === 'assigned' ? g.introAssigned(game.systemMode === 'players') : g.introBanRank
+  const miltyPicking = game.setup === 'milty' && game.stage === 'picking'
   const side = (
     <Stack spacing={3}>
-      <MapCard game={game} />
+      {!miltyPicking && <MapCard game={game} />}
       {game.isOrganiser && <PlayersCard game={game} change={playersChange} />}
       <About game={game} />
     </Stack>
@@ -192,9 +197,10 @@ function Drafting({ game }: { game: Game }) {
           {g.steps}
         </Typography>
         <Typography sx={{ mb: 2.5 }}>{intro}</Typography>
-        <Box sx={{ display: 'grid', gridTemplateColumns: buildingMap(game) ? 'minmax(0, 1fr)' : { xs: '1fr', md: '7fr 5fr' }, gap: 3, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: buildingMap(game) || miltyPicking ? 'minmax(0, 1fr)' : { xs: '1fr', md: '7fr 5fr' }, gap: 3, alignItems: 'start' }}>
           <Stack spacing={3}>
             {game.stage === 'setting_up' && !game.isOrganiser && <Typography>{g.setup.player}</Typography>}
+            {game.setup === 'milty' && game.stage === 'setting_up' && game.isOrganiser && <SliceCheck game={game} />}
             {game.isOrganiser && <Manage game={game} change={manageChange} />}
             {placing.refusal && !game.build?.turn && <Alert severity="error" onClose={() => placing.change.reset()}>{placing.refusal.message}</Alert>}
             <Steps game={game} render={(key, state) => stepContent(game, change, placing, key, state)} />

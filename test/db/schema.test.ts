@@ -93,12 +93,12 @@ it('stores a draft whose factions are assigned by the organiser', async () => {
   const organiserId = crypto.randomUUID()
   await db.insertInto('organiser').values({ id: organiserId, display_name: 'Org', created_at: '2026-01-01' }).execute()
   const game = createGame(
-    { title: 'Assigned', plannedDate: null, note: '', expansionIds: [], method: 'assigned', setSize: null, setsVisible: null, seatMode: 'manual', colourMode: 'faction', speakerMode: 'table', systemMode: 'table', mapVisibility: 'start', handMode: 'kept', playerNames: ['Hannah', 'Marcus', 'Priya'] },
+    { title: 'Assigned', plannedDate: null, note: '', expansionIds: [], method: 'assigned', setSize: null, setsVisible: null, seatMode: 'manual', colourMode: 'faction', speakerMode: 'table', systemMode: 'table', mapVisibility: 'start', handMode: 'kept', setup: 'standard', milty: null, playerNames: ['Hannah', 'Marcus', 'Priya'] },
     organiserId,
     '2026-12-19T00:00:00.000Z',
     await loadCatalogue(db),
     chance,
   )
   await insertGame(db, env.DB, game)
-  expect((await loadGame(db, game.id))!.method).toBe('assigned')
+  expect((await loadGame(db, env.DB, game.id))!.method).toBe('assigned')
 })

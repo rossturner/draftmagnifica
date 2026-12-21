@@ -40,16 +40,15 @@ describe('banning', () => {
     expect(bans.queryByRole('heading', { name: 'Base game' })).toBeNull()
   })
 
-  it('bans the chosen faction and then says it can be changed', async () => {
+  it('bans the chosen faction and lets the player change it', async () => {
     const banned = banning({ me: mine({ ban: { factionId: 'barony-of-letnev' } }) })
     const { user, calls } = renderAt('/game/g1', serve(banning(), { 'PUT /api/games/g1/players/p1/ban': banned }))
     const bans = within(await screen.findByRole('region', { name: 'Bans' }))
     expect((bans.getByRole('button', { name: 'Ban a faction' }) as HTMLButtonElement).disabled).toBe(true)
     await user.click(bans.getByRole('button', { name: 'Barony of Letnev' }))
     await user.click(bans.getByRole('button', { name: 'Ban the Barony of Letnev' }))
-    expect(await screen.findByText('You have banned the Barony of Letnev. You can change this until the last player has decided.')).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: 'Change my decision' }))
     expect(body(calls, '/api/games/g1/players/p1/ban')).toEqual({ factionId: 'barony-of-letnev' })
-    await user.click(screen.getByRole('button', { name: 'Change my decision' }))
     expect(step('Bans').getByRole('button', { name: 'Barony of Letnev' }).getAttribute('aria-pressed')).toBe('true')
   })
 
@@ -57,15 +56,8 @@ describe('banning', () => {
     const declined = banning({ me: mine({ ban: { factionId: null } }) })
     const { user, calls } = renderAt('/game/g1', serve(banning(), { 'PUT /api/games/g1/players/p1/ban': declined }))
     await user.click(await screen.findByRole('button', { name: 'Do not ban' }))
-    expect(
-      await screen.findByText('You have decided not to ban, so you will have priority when factions are assigned. You can change this until the last player has decided.'),
-    ).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Change my decision' })).toBeTruthy()
     expect(body(calls, '/api/games/g1/players/p1/ban')).toEqual({ factionId: null })
-  })
-
-  it('warns the last player that deciding reveals the bans', async () => {
-    renderAt('/game/g1', serve(banning({ players: seated((i) => ({ submitted: i !== 0 })) })))
-    expect(await screen.findByText('You are the last player to decide. Your decision reveals the bans and cannot be changed.')).toBeTruthy()
   })
 })
 

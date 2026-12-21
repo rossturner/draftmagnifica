@@ -35,6 +35,8 @@ describe('creating a game', () => {
       systemMode: 'players',
       mapVisibility: 'start',
       handMode: 'kept',
+      setup: 'standard',
+      milty: null,
       playerNames: ['Rachel', 'Hannah', 'Player 3'],
     })
   })
@@ -124,6 +126,8 @@ describe('changing a game before the draft starts', () => {
       systemMode: 'table',
       mapVisibility: 'start',
       handMode: 'kept',
+      setup: 'standard',
+      milty: null,
       players: [
         { id: 'p1', name: 'Hannah' },
         { id: 'p2', name: 'Marc' },

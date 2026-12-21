@@ -11,6 +11,7 @@ export interface Choice<T extends string> {
   art: ArtName | ReactElement
   labels?: readonly string[]
   comingLater?: boolean
+  disabled?: boolean
   settings?: ReactNode
 }
 
@@ -36,6 +37,7 @@ export function ChoiceCards<T extends string>({
       {choices.map((choice) => {
         const selected = choice.value === value
         const later = !!choice.comingLater
+        const dim = later || !!choice.disabled
         const titleId = `${id}-${choice.value}`
         const textId = `${titleId}-text`
         const laterId = `${titleId}-later`
@@ -56,35 +58,35 @@ export function ChoiceCards<T extends string>({
               overflow: 'hidden',
             }}
           >
-            <Box component="label" sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, cursor: later ? 'default' : 'pointer' }}>
+            <Box component="label" sx={{ display: 'flex', flexDirection: 'column', flexGrow: 1, cursor: dim ? 'default' : 'pointer' }}>
               <Box
                 aria-hidden="true"
                 sx={{
                   height: typeof choice.art === 'string' ? 96 : 'auto',
-                  display: { xs: later ? 'none' : 'grid', sm: 'grid' },
+                  display: { xs: dim ? 'none' : 'grid', sm: 'grid' },
                   placeItems: 'center',
                   borderBottom: 1,
                   borderColor: 'divider',
                   bgcolor: selected ? chosenArt : 'rgba(255,255,255,0.025)',
-                  opacity: later ? 0.35 : selected ? 1 : 0.7,
+                  opacity: dim ? 0.35 : selected ? 1 : 0.7,
                 }}
               >
                 {typeof choice.art === 'string' ? <ChoiceArt name={choice.art} /> : choice.art}
               </Box>
               <Box sx={{ p: 2 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, opacity: later ? 0.5 : 1 }}>
-                  <Radio value={choice.value} disabled={later} size="small" sx={{ p: 0.5, ml: -0.5 }} slotProps={{ input: { 'aria-labelledby': titleId, 'aria-describedby': describedBy } }} />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, opacity: dim ? 0.5 : 1 }}>
+                  <Radio value={choice.value} disabled={dim} size="small" sx={{ p: 0.5, ml: -0.5 }} slotProps={{ input: { 'aria-labelledby': titleId, 'aria-describedby': describedBy } }} />
                   <Typography id={titleId} sx={{ fontWeight: 700, lineHeight: 1.3 }}>
                     {choice.title}
                   </Typography>
                 </Box>
-                <Typography id={textId} component="div" variant="body2" color="textSecondary" sx={{ mt: 1, opacity: later ? 0.5 : 1, display: compact }}>
+                <Typography id={textId} component="div" variant="body2" color="textSecondary" sx={{ mt: 1, opacity: dim ? 0.5 : 1, display: compact }}>
                   {choice.text}
                 </Typography>
                 {(later || choice.labels) && (
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 1.5 }}>
                     {choice.labels?.map((text, index) => (
-                      <Chip key={text} id={labelIds[index]} size="small" variant="outlined" label={text} sx={{ opacity: later ? 0.5 : 1, display: { xs: later ? 'none' : 'inline-flex', sm: 'inline-flex' } }} />
+                      <Chip key={text} id={labelIds[index]} size="small" variant="outlined" label={text} sx={{ opacity: dim ? 0.5 : 1, display: { xs: dim ? 'none' : 'inline-flex', sm: 'inline-flex' } }} />
                     ))}
                     {later && <Chip id={laterId} size="small" color="primary" variant="outlined" label={copy.form.comingLater} />}
                   </Box>

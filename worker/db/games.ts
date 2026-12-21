@@ -1,5 +1,6 @@
-import { type Compilable, type Insertable, sql } from 'kysely'
+import { type Compilable, type InferResult, type Insertable, sql } from 'kysely'
 import { type Game, GameError, type Player } from '../draft/model.ts'
+import { usualRules, ruleNames } from '../milty/rules.ts'
 import { chosenExpansions } from '../map/link.ts'
 import type { PlayRecord } from '../play/model.ts'
 import { playState } from '../play/state.ts'
@@ -15,30 +16,43 @@ type PlayerRows = { [T in PlayerTable]: Insertable<DB[T]>[] }
 
 export class StaleGame extends Error {}
 
+function groupSlices(rows: { slice: number; slot: number; tile: string }[]): string[][] {
+  const slices: string[][] = []
+  for (const r of rows) (slices[r.slice] ??= [])[r.slot] = r.tile
+  return slices
+}
+
 const flag = (value: boolean) => (value ? 1 : 0)
 
-export async function loadGame(db: Db, id: string): Promise<Game | null> {
+export async function loadGame(db: Db, d1: D1Database, id: string): Promise<Game | null> {
   const players = () => db.selectFrom('player').select('id').where('game_id', '=', id)
-  const [game, expansions, draft, playerRows, bans, rankings, preferences, colours, dealt, assignments, ownMap, spaces, weights, handRows, placementRows, recordRows, recordPlayerRows] =
-    await Promise.all([
-      db.selectFrom('game').selectAll().where('id', '=', id).executeTakeFirst(),
-      db.selectFrom('game_expansion').select('expansion_id').where('game_id', '=', id).execute(),
-      db.selectFrom('draft').selectAll().where('game_id', '=', id).executeTakeFirst(),
-      db.selectFrom('player').selectAll().where('game_id', '=', id).orderBy('seat').execute(),
-      db.selectFrom('ban').selectAll().where('game_id', '=', id).execute(),
-      db.selectFrom('ranking').selectAll().where('player_id', 'in', players()).execute(),
-      db.selectFrom('preference').selectAll().where('player_id', 'in', players()).orderBy('rank').execute(),
-      db.selectFrom('colour_preference').selectAll().where('player_id', 'in', players()).orderBy('rank').execute(),
-      db.selectFrom('dealt_faction').selectAll().where('player_id', 'in', players()).orderBy('faction_id').execute(),
-      db.selectFrom('assignment').selectAll().where('game_id', '=', id).execute(),
-      db.selectFrom('game_map').selectAll().where('game_id', '=', id).executeTakeFirst(),
-      db.selectFrom('game_map_space').selectAll().where('game_id', '=', id).execute(),
-      db.selectFrom('game_map_weight').selectAll().where('game_id', '=', id).execute(),
-      db.selectFrom('hand_tile').selectAll().where('game_id', '=', id).orderBy('position').execute(),
-      db.selectFrom('placement').selectAll().where('game_id', '=', id).orderBy('position').execute(),
-      db.selectFrom('play_record').selectAll().where('game_id', '=', id).orderBy('position').execute(),
-      db.selectFrom('play_record_player').selectAll().where('game_id', '=', id).orderBy('position').orderBy('role').execute(),
-    ])
+  const queries = {
+    game: db.selectFrom('game').selectAll().where('id', '=', id),
+    expansions: db.selectFrom('game_expansion').select('expansion_id').where('game_id', '=', id),
+    draft: db.selectFrom('draft').selectAll().where('game_id', '=', id),
+    players: db.selectFrom('player').selectAll().where('game_id', '=', id).orderBy('seat'),
+    bans: db.selectFrom('ban').selectAll().where('game_id', '=', id),
+    rankings: db.selectFrom('ranking').selectAll().where('player_id', 'in', players()),
+    preferences: db.selectFrom('preference').selectAll().where('player_id', 'in', players()).orderBy('rank'),
+    colours: db.selectFrom('colour_preference').selectAll().where('player_id', 'in', players()).orderBy('rank'),
+    dealt: db.selectFrom('dealt_faction').selectAll().where('player_id', 'in', players()).orderBy('faction_id'),
+    assignments: db.selectFrom('assignment').selectAll().where('game_id', '=', id),
+    ownMap: db.selectFrom('game_map').selectAll().where('game_id', '=', id),
+    spaces: db.selectFrom('game_map_space').selectAll().where('game_id', '=', id),
+    weights: db.selectFrom('game_map_weight').selectAll().where('game_id', '=', id),
+    hands: db.selectFrom('hand_tile').selectAll().where('game_id', '=', id).orderBy('position'),
+    placements: db.selectFrom('placement').selectAll().where('game_id', '=', id).orderBy('position'),
+    records: db.selectFrom('play_record').selectAll().where('game_id', '=', id).orderBy('position'),
+    recordPlayers: db.selectFrom('play_record_player').selectAll().where('game_id', '=', id).orderBy('position').orderBy('role'),
+    sliceSystems: db.selectFrom('milty_slice_system').selectAll().where('game_id', '=', id).orderBy('slice').orderBy('slot'),
+    pool: db.selectFrom('milty_pool').selectAll().where('game_id', '=', id).orderBy('position'),
+    picks: db.selectFrom('milty_pick').selectAll().where('game_id', '=', id).orderBy('position'),
+    rules: db.selectFrom('milty_rule').selectAll().where('game_id', '=', id),
+  }
+  const results = await runBatch(d1, Object.values(queries))
+  const rows = Object.fromEntries(Object.keys(queries).map((key, i) => [key, results[i]!.results])) as { [K in keyof typeof queries]: InferResult<(typeof queries)[K]> }
+  const { game: [game], draft: [draft], ownMap: [ownMap], expansions, players: playerRows, bans, rankings, preferences, colours, dealt, assignments, spaces, weights } = rows
+  const { hands: handRows, placements: placementRows, records: recordRows, recordPlayers: recordPlayerRows, sliceSystems: sliceRows, pool: poolRows, picks: pickRows, rules: ruleRows } = rows
   if (!game || !draft) return null
   const recordPlayers = new Map<number, PlayRecord['players']>()
   for (const p of recordPlayerRows) {
@@ -62,6 +76,29 @@ export async function loadGame(db: Db, id: string): Promise<Game | null> {
     systemMode: game.system_mode,
     mapVisibility: game.map_visibility,
     handMode: game.hand_mode,
+    setup: game.setup,
+    milty: game.setup === 'milty'
+      ? {
+          sliceCount: game.milty_slice_count!,
+          poolSize: game.milty_pool_size!,
+          bans: game.milty_bans === 1,
+          source: game.milty_source!,
+          orderMode: game.milty_order!,
+          rules: { ...usualRules, ...Object.fromEntries(ruleRows.map((r) => [r.rule, r.value])) },
+        }
+      : null,
+    draftState: game.setup === 'milty'
+      ? {
+          slices: groupSlices(sliceRows),
+          pool: poolRows.map((r) => r.faction_id),
+          order: playerRows.filter((p) => p.pick_position !== null).sort((a, b) => a.pick_position! - b.pick_position!).map((p) => p.id),
+          picks: pickRows.map((r) => ({
+            playerId: r.player_id,
+            byOrganiser: r.by_organiser === 1,
+            ...(r.kind === 'faction' ? { kind: 'faction' as const, factionId: r.faction_id! } : r.kind === 'slice' ? { kind: 'slice' as const, slice: r.slice! } : { kind: 'seat' as const, seat: r.seat! }),
+          })),
+        }
+      : null,
     victoryPoints: game.victory_points,
     records: recordRows.map((r): PlayRecord => ({
       position: r.position,
@@ -138,7 +175,7 @@ export async function listGames(db: Db, organiserId: string) {
   const rows = await db
     .selectFrom('game')
     .innerJoin('draft', 'draft.game_id', 'game.id')
-    .select(['game.id', 'draft.method', 'game.title', 'game.planned_date as plannedDate', 'game.stage', 'game.created_at as createdAt', 'game.system_mode as systemMode', 'game.play_round as playRound'])
+    .select(['game.id', 'draft.method', 'game.title', 'game.planned_date as plannedDate', 'game.stage', 'game.created_at as createdAt', 'game.system_mode as systemMode', 'game.setup', 'game.play_round as playRound'])
     .select((eb) => [
       eb.fn
         .coalesce(
@@ -209,17 +246,19 @@ export async function listGames(db: Db, organiserId: string) {
           sql.lit(0),
         )
         .as('dealt'),
+      eb.fn.coalesce(sql<number>`(SELECT count(*) FROM (SELECT player_id FROM milty_pick WHERE milty_pick.game_id = game.id GROUP BY player_id HAVING count(*) = 3))`, sql.lit(0)).as('miltyDone'),
       eb.selectFrom('player').select('player.name').whereRef('player.id', '=', 'game.play_winner_id').as('winnerName'),
     ])
     .where('game.organiser_id', '=', organiserId)
     .orderBy('game.created_at', 'desc')
     .execute()
-  return rows.map(({ banned, ranked, picked, holding, systemMode, placed, dealt, ...game }) => {
-    const { playerCount } = game
-    const picking = game.method === 'assigned' ? holding : picked
+  return rows.map(({ banned, ranked, picked, holding, systemMode, placed, dealt, miltyDone, method, ...game }) => {
+    const { playerCount, setup } = game
+    const milty = setup === 'milty'
+    const picking = milty ? miltyDone : method === 'assigned' ? holding : picked
     const done = { setting_up: playerCount, banning: banned, ranking: ranked, picking, leftover: holding, ready: playerCount }
-    const building = systemMode === 'players' && game.stage === 'ready' && (dealt === 0 || placed < dealt)
-    return { ...game, playerCount, doneCount: done[game.stage], building }
+    const building = !milty && systemMode === 'players' && game.stage === 'ready' && (dealt === 0 || placed < dealt)
+    return { ...game, method: milty ? null : method, playerCount, doneCount: done[game.stage], building }
   })
 }
 
@@ -230,6 +269,7 @@ export async function insertGame(db: Db, d1: D1Database, game: Game): Promise<vo
       db.insertInto('game').values({ ...gameColumns(game), id: game.id, version: underLimit, created_at: game.createdAt }),
       ...settingsRows(db, game),
       db.insertInto('player').values(game.players.map((p) => playerRow(game, p))),
+      ...miltyQueries(db, null, game),
       ...mapRows(db, game),
     ])
   } catch (error) {
@@ -263,7 +303,8 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
   if (removed.length > 0) {
     queries.push(db.deleteFrom('player').where('id', 'in', removed.map((p) => p.id)))
   }
-  const changed = after.players.filter((p) => !before.players.includes(p))
+  const reordered = (before.draftState?.order ?? []).join() !== (after.draftState?.order ?? []).join()
+  const changed = after.players.filter((p) => reordered || !before.players.includes(p))
   const basics = changed.map((p) => playerRow(after, p))
   if (basics.length > 0) {
     queries.push(
@@ -276,6 +317,7 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
             seat: eb.ref('excluded.seat'),
             link_version: eb.ref('excluded.link_version'),
             joined_after_bans: eb.ref('excluded.joined_after_bans'),
+            pick_position: eb.ref('excluded.pick_position'),
           })),
         ),
     )
@@ -295,6 +337,7 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
     if (before.map) queries.push(db.deleteFrom('game_map').where('game_id', '=', after.id))
     queries.push(...mapRows(db, after))
   }
+  queries.push(...miltyQueries(db, before, after))
   queries.push(...buildQueries(db, before, after))
   queries.push(...recordQueries(db, before, after))
 
@@ -331,6 +374,36 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
     else throw error
   }
   if (updated === 0) throw new GameError('not_found', 'This game does not exist.')
+}
+
+function miltyQueries(db: Db, before: Game | null, after: Game): Compilable[] {
+  const queries: Compilable[] = []
+  const id = after.id
+  const [old, next] = [before?.draftState ?? null, after.draftState]
+  if (old?.slices !== next?.slices) {
+    if (old) queries.push(db.deleteFrom('milty_slice_system').where('game_id', '=', id))
+    const rows = (next?.slices ?? []).flatMap((tiles, slice) => tiles.map((tile, slot) => ({ game_id: id, slice, slot, tile })))
+    queries.push(...chunked(rows).map((chunk) => db.insertInto('milty_slice_system').values(chunk)))
+  }
+  if (old?.pool !== next?.pool) {
+    if (old) queries.push(db.deleteFrom('milty_pool').where('game_id', '=', id))
+    queries.push(...chunked((next?.pool ?? []).map((faction_id, position) => ({ game_id: id, position, faction_id }))).map((chunk) => db.insertInto('milty_pool').values(chunk)))
+  }
+  if (old?.picks !== next?.picks) {
+    const [had, has] = [old?.picks ?? [], next?.picks ?? []]
+    const differs = has.findIndex((p, i) => p !== had[i])
+    const kept = differs < 0 ? has.length : differs
+    if (had.length > kept) queries.push(db.deleteFrom('milty_pick').where('game_id', '=', id).where('position', '>=', kept))
+    const rows = has.slice(kept).map((p, i) => ({ game_id: id, position: kept + i, player_id: p.playerId, kind: p.kind, faction_id: p.kind === 'faction' ? p.factionId : null, slice: p.kind === 'slice' ? p.slice : null, seat: p.kind === 'seat' ? p.seat : null, by_organiser: flag(p.byOrganiser) }))
+    queries.push(...chunked(rows).map((chunk) => db.insertInto('milty_pick').values(chunk)))
+  }
+  const rules = (game: Game | null) => (game?.milty ? ruleNames.filter((name) => game.milty!.rules[name] !== usualRules[name]).map((name) => ({ game_id: id, rule: name, value: game.milty!.rules[name] })) : [])
+  const [oldRules, newRules] = [rules(before), rules(after)]
+  if (JSON.stringify(oldRules) !== JSON.stringify(newRules)) {
+    if (oldRules.length) queries.push(db.deleteFrom('milty_rule').where('game_id', '=', id))
+    queries.push(...chunked(newRules).map((chunk) => db.insertInto('milty_rule').values(chunk)))
+  }
+  return queries
 }
 
 function buildQueries(db: Db, before: Game, after: Game): Compilable[] {
@@ -401,6 +474,12 @@ function gameColumns(game: Game) {
     build_closed: flag(game.build?.closed ?? false),
     speaker_player_id: game.speakerPlayerId,
     stage: game.stage,
+    setup: game.setup,
+    milty_slice_count: game.milty?.sliceCount ?? null,
+    milty_pool_size: game.milty?.poolSize ?? null,
+    milty_bans: game.milty ? flag(game.milty.bans) : null,
+    milty_source: game.milty?.source ?? null,
+    milty_order: game.milty?.orderMode ?? null,
   }
 }
 
@@ -432,6 +511,8 @@ function settingsRows(db: Db, game: Game): Compilable[] {
 }
 
 function playerRow(game: Game, p: Player) {
+  const index = game.draftState?.order.indexOf(p.id) ?? -1
+  const pickPosition = index >= 0 ? index : null
   return {
     id: p.id,
     game_id: game.id,
@@ -440,6 +521,7 @@ function playerRow(game: Game, p: Player) {
     link_version: p.linkVersion,
     is_organiser: 0,
     joined_after_bans: flag(p.joinedAfterBans),
+    pick_position: pickPosition,
   }
 }
 

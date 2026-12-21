@@ -113,7 +113,7 @@ describe('ban and rank', () => {
 
   it('locks settings once started and clears everything on restart', () => {
     const ready = rankAll(ranking(4, {}, ['base-9']), apart(4))
-    expect(() => updateSettings(ready, settings, catalogue)).toThrow('already started')
+    expect(() => updateSettings(ready, settings, catalogue, seeded())).toThrow('already started')
     const game = resetLink(ready, ready.players[1]!.id)
     const again = restartDraft(game)
     expect(again.stage).toBe('setting_up')

@@ -26,6 +26,7 @@ import {
   updateSettings,
 } from '../draft/game.ts'
 import { placeSystem, restartBuild, setMap, undoPlacement } from '../draft/map.ts'
+import { pickMilty, rerollSlices, setSliceRules, takeBackPick } from '../milty/draft.ts'
 import { type Catalogue, type Game, GameError } from '../draft/model.ts'
 import { handForTurn, viewGame } from '../draft/view.ts'
 import { recordAction, startPlay, undoRecord } from '../play/actions.ts'
@@ -116,7 +117,7 @@ export const gameRoutes = new Hono<AppEnv>()
   })
   .put('/games/:gameId/settings', manager, body(schemas.settings), (c) => {
     const settings = c.req.valid('json')
-    return manage(c, (game, catalogue) => updateSettings(game, settings, catalogue))
+    return manage(c, (game, catalogue) => updateSettings(game, settings, catalogue, chance))
   })
   .put('/games/:gameId/map', manager, body(schemas.layout), (c) => {
     const choice = c.req.valid('json')
@@ -130,6 +131,22 @@ export const gameRoutes = new Hono<AppEnv>()
   .delete('/games/:gameId/map/placements/last', anyone, body(schemas.undo), (c) => {
     const { position } = c.req.valid('json')
     return change(c, (game, _catalogue, actor) => undoPlacement(game, actor, position))
+  })
+  .post('/games/:gameId/milty/picks', anyone, body(schemas.miltyPick), (c) => {
+    const { position, pick } = c.req.valid('json')
+    return change(c, (game, catalogue, actor) => pickMilty(game, actor, position, pick, catalogue, chance))
+  })
+  .post('/games/:gameId/milty/picks/undo', anyone, body(schemas.undo), (c) => {
+    const { position } = c.req.valid('json')
+    return change(c, (game, _catalogue, actor) => takeBackPick(game, actor, position))
+  })
+  .post('/games/:gameId/milty/reroll', manager, body(schemas.miltyReroll), (c) => {
+    const { slice } = c.req.valid('json')
+    return manage(c, (game) => rerollSlices(game, slice, chance))
+  })
+  .put('/games/:gameId/milty/rules', manager, body(schemas.miltyRules), (c) => {
+    const { rules } = c.req.valid('json')
+    return manage(c, (game) => setSliceRules(game, rules, chance))
   })
   .post('/games/:gameId/play/start', anyone, body(schemas.playStart), (c) => {
     const { requestId, ...input } = c.req.valid('json')

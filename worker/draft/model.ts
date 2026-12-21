@@ -1,4 +1,5 @@
 import type { Saved } from '../map/link.ts'
+import type { SliceRules } from '../milty/rules.ts'
 import type { PlayRecord } from '../play/model.ts'
 
 export type Stage = 'setting_up' | 'banning' | 'ranking' | 'leftover' | 'picking' | 'ready'
@@ -9,6 +10,28 @@ export type SpeakerMode = 'organiser' | 'random' | 'draft' | 'table'
 export type SystemMode = 'table' | 'organiser' | 'players'
 export type MapVisibility = 'start' | 'factions'
 export type HandMode = 'kept' | 'passed'
+export type Setup = 'standard' | 'milty'
+export type SliceSource = 'random' | 'pasted'
+export type OrderMode = 'random' | 'manual'
+
+export interface MiltySettings {
+  sliceCount: number
+  poolSize: number
+  bans: boolean
+  source: SliceSource
+  orderMode: OrderMode
+  rules: SliceRules
+}
+
+export type MiltyPickInput = { kind: 'faction'; factionId: string } | { kind: 'slice'; slice: number } | { kind: 'seat'; seat: number }
+export type MiltyPick = MiltyPickInput & { playerId: string; byOrganiser: boolean }
+
+export interface Milty {
+  slices: string[][]
+  pool: string[]
+  order: string[]
+  picks: MiltyPick[]
+}
 
 export interface Ban {
   id: string
@@ -82,6 +105,8 @@ export interface Settings {
   systemMode: SystemMode
   mapVisibility: MapVisibility
   handMode: HandMode
+  setup: Setup
+  milty: MiltySettings | null
 }
 
 export interface Game extends Settings {
@@ -103,6 +128,7 @@ export interface Game extends Settings {
   build: Build | null
   records: PlayRecord[]
   playCounter: number
+  draftState: Milty | null
 }
 
 export interface Catalogue {

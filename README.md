@@ -51,7 +51,7 @@ The site runs at https://draftmagnifica.com and is deployed by hand from a machi
 2. If there are new migrations, apply them to the production database first: `npx cf d1 migrations apply 968e968e-9711-46ea-bcaa-d1b94856d101`. Each migration must work with the code already running, because it goes live before the new code does.
 3. Run `npx cf deploy --message "<what changed>"`.
 
-The first deploy that includes the game in play creates the `GameRoom` Durable Object, which holds each game's live connections. It also needs migrations 0005 to 0013 applied with it, so run step 2 first.
+The first deploy that includes the game in play creates the `GameRoom` Durable Object, which holds each game's live connections. It also needs migrations 0005 to 0014 applied with it, so run step 2 first.
 
 The secrets listed in `.dev.vars.example` are already set on the Worker. To change one, use `npx cf workers secrets update <NAME> --worker draftmagnifica`. Changing `LINK_SECRET` cancels every player's link.
 

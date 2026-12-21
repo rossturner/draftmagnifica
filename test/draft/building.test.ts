@@ -172,7 +172,7 @@ describe('players changing', () => {
 describe('clearing a finished map the organiser has edited', () => {
   const asOrganiser = (game: Game) => {
     const restarted = restartDraft(game)
-    return updateSettings(restarted, { ...restarted, systemMode: 'organiser' }, catalogue)
+    return updateSettings(restarted, { ...restarted, systemMode: 'organiser' }, catalogue, seeded())
   }
 
   it('follows the site’s layout again, so a game deals again when a player leaves', () => {

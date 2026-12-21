@@ -19,7 +19,7 @@ function Points({ worth }: { worth: number }) {
 
 const spend = (kind: 'res' | 'inf', n: number) => <Box component="span" sx={{ color: SPEND[kind], fontWeight: 600 }}>{amount(n)}</Box>
 
-export function SeatsTable({ reports, weights, chosen, seats, scored = true, iconOf, onChoose, onEdit }: { reports: SeatReport[]; weights: Weights; chosen: number | null; seats?: readonly MapSeat[]; scored?: boolean; iconOf?: (seat: number) => ReactNode; onChoose: (seat: number) => void; onEdit: (() => void) | null }) {
+export function SeatsTable({ reports, weights, chosen, seats, scored = true, explained = true, heading = words.seat, iconOf, onChoose, onEdit }: { reports: SeatReport[]; weights: Weights; chosen: number | null; seats?: readonly MapSeat[]; scored?: boolean; explained?: boolean; heading?: string; iconOf?: (seat: number) => ReactNode; onChoose?: (seat: number) => void; onEdit: (() => void) | null }) {
   const anomalies = (r: SeatReport) => {
     const found = Object.entries(r.anomalies)
     if (!found.length) return words.none
@@ -41,18 +41,18 @@ export function SeatsTable({ reports, weights, chosen, seats, scored = true, ico
     [words.traits, (r) => counts(r.traits, (t) => info.trait[t] ?? t)],
   ]
   const changed = scored ? changedWeights(weights) : []
-  const explained = scored ? [words.points, `${words.help} ${words.guide}`, `${words.start} ${words.blueOnly}`] : [words.help, words.start]
+  const explanations = !explained ? [] : scored ? [words.points, `${words.help} ${words.guide}`, `${words.start} ${words.blueOnly}`] : [words.help, words.start]
   const nameOf = (seat: number) => seats?.[seat]?.name
   return (
     <Box>
-      {explained.map((text) => <Typography key={text} variant="body2" color="textSecondary" sx={{ mb: 1 }}>{text}</Typography>)}
+      {explanations.map((text) => <Typography key={text} variant="body2" color="textSecondary" sx={{ mb: 1 }}>{text}</Typography>)}
       {changed.length > 0 && <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>{words.changed(changed.map((name) => [copy.map.scoring.weight[name], weights[name]]))}</Typography>}
       {onEdit && <Button variant="outlined" size="small" onClick={onEdit} sx={{ mb: 1 }}>{copy.map.scoring.edit}</Button>}
       <Box sx={{ overflowX: 'auto' }}>
         <Table size="small" sx={{ '& .MuiTableCell-root': { px: 1, verticalAlign: 'top' } }}>
           <TableHead>
             <TableRow>
-              <TableCell>{words.seat}</TableCell>
+              <TableCell>{heading}</TableCell>
               {scored && <TableCell>{words.value}</TableCell>}
               {columns.map(([title]) => <TableCell key={title}>{title}</TableCell>)}
             </TableRow>
@@ -62,9 +62,13 @@ export function SeatsTable({ reports, weights, chosen, seats, scored = true, ico
               <TableRow key={r.seat} selected={r.seat === chosen}>
                 <TableCell component="th" scope="row" sx={{ whiteSpace: 'nowrap' }}>
                   {iconOf?.(r.seat) ?? <Box component="span" sx={{ display: 'inline-block', width: 14, height: 14, mr: 1, borderRadius: '50%', verticalAlign: '-2px', border: 2, borderColor: seatEdge(colourOf(seats, r.seat)), bgcolor: colourOf(seats, r.seat) }} />}
-                  <Box component="button" type="button" aria-label={nameOf(r.seat) ? copy.game.table.seat(r.seat + 1, nameOf(r.seat)!) : undefined} aria-pressed={r.seat === chosen} onClick={() => onChoose(r.seat)} sx={{ all: 'unset', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline', '&:focus-visible': { outline: '2px solid' } }}>
-                    {nameOf(r.seat) ?? copy.map.seat(r.seat + 1)}
-                  </Box>
+                  {onChoose ? (
+                    <Box component="button" type="button" aria-label={nameOf(r.seat) ? copy.game.table.seat(r.seat + 1, nameOf(r.seat)!) : undefined} aria-pressed={r.seat === chosen} onClick={() => onChoose(r.seat)} sx={{ all: 'unset', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline', '&:focus-visible': { outline: '2px solid' } }}>
+                      {nameOf(r.seat) ?? copy.map.seat(r.seat + 1)}
+                    </Box>
+                  ) : (
+                    <Box component="span" sx={{ fontWeight: 600 }}>{nameOf(r.seat) ?? copy.map.seat(r.seat + 1)}</Box>
+                  )}
                 </TableCell>
                 {scored && <TableCell sx={{ fontWeight: 700 }}>{amount(r.value)}</TableCell>}
                 {columns.map(([title, cell, part]) => (

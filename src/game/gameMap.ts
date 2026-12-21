@@ -36,6 +36,7 @@ export function gameMap(game: Game) {
 export type MapEditing = 'everything' | 'systems' | 'layout'
 
 export function mapEditing(game: Game): MapEditing | 'closed' {
+  if (game.setup === 'milty') return 'closed'
   if (game.systemMode === 'organiser') return 'everything'
   if (mapFinished(game)) return 'systems'
   return hasPlacementChoice(game) ? 'closed' : 'layout'

@@ -27,7 +27,7 @@ import { useBusy } from '../live/busy.ts'
 import { useLinks } from '../queries.ts'
 import { AskName, Confirm } from './dialogs.tsx'
 import { gameMap } from './gameMap.ts'
-import { assigning, drafting, type Game, type GamePlayer, hasFinished, hasPlacementChoice } from './model.ts'
+import { assigning, drafting, type Game, type GamePlayer, hasFinished, hasPlacementChoice, miltyOf } from './model.ts'
 import { PlayerName } from './PlayerName.tsx'
 import type { Change } from './useChange.ts'
 
@@ -46,6 +46,7 @@ function mapEffects(game: Game, players: number, needsSpeaker = false): string[]
 
 function removalEffects(game: Game, player: GamePlayer): string[] {
   const r = p.removal
+  if (game.setup === 'milty') return [r.link]
   const waiting = game.players.filter((other) => !hasFinished(other))
   const choosing = game.players.filter((other) => other.result && !other.result.factionId)
   const lastToFinish =
@@ -67,6 +68,7 @@ function removalEffects(game: Game, player: GamePlayer): string[] {
 }
 
 function joiningEffect(game: Game): string[] {
+  if (game.setup === 'milty') return game.stage === 'setting_up' ? [p.joining.miltyGrows] : [p.joining.miltyStarted]
   if (game.stage === 'setting_up') return []
   if (game.method === 'assigned') return [game.stage === 'ready' ? p.joining.assignedConfirmed : p.joining.assignedOpen]
   if (game.method === 'dealt_sets') return [p.joining.selection]
@@ -75,7 +77,10 @@ function joiningEffect(game: Game): string[] {
   return [p.joining.assigned]
 }
 
-function Seats({ game, change }: { game: Game; change: Change }) {
+function Seats({ game, change, pickOrder }: { game: Game; change: Change; pickOrder: boolean }) {
+  const title = pickOrder ? copy.milty.pickOrder : p.seatsTitle
+  const earlier = pickOrder ? p.pickOrderEarlier : p.earlier
+  const later = pickOrder ? p.pickOrderLater : p.later
   const ids = game.players.map((player) => player.id)
   const [edited, setOrder] = useState<string[] | null>(null)
   const order = edited ? [...edited.filter((id) => ids.includes(id)), ...ids.filter((id) => !edited.includes(id))] : ids
@@ -93,24 +98,24 @@ function Seats({ game, change }: { game: Game; change: Change }) {
   return (
     <Box sx={{ mt: 3 }}>
       <Typography variant="h6" component="h3">
-        {p.seatsTitle}
+        {title}
       </Typography>
       <List dense disablePadding>
         {order.map((id, index) => (
           <ListItem key={id} disableGutters divider sx={{ gap: 1 }}>
             <Typography sx={{ width: 24, color: 'text.secondary' }}>{index + 1}</Typography>
             <Typography sx={{ flexGrow: 1 }}><PlayerName game={game} playerId={id} /></Typography>
-            <IconButton size="small" aria-label={p.earlier(name(id))} disabled={index === 0} onClick={() => move(index, -1)}>
+            <IconButton size="small" aria-label={earlier(name(id))} disabled={index === 0} onClick={() => move(index, -1)}>
               {copy.symbols.up}
             </IconButton>
-            <IconButton size="small" aria-label={p.later(name(id))} disabled={index === order.length - 1} onClick={() => move(index, 1)}>
+            <IconButton size="small" aria-label={later(name(id))} disabled={index === order.length - 1} onClick={() => move(index, 1)}>
               {copy.symbols.down}
             </IconButton>
           </ListItem>
         ))}
       </List>
       <Button size="small" variant="outlined" sx={{ mt: 1 }} onClick={save} disabled={change.isPending}>
-        {p.saveSeats}
+        {pickOrder ? p.savePickOrder : p.saveSeats}
       </Button>
     </Box>
   )
@@ -145,7 +150,12 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
   const handUrl = data?.links.find((link) => link.playerId === byHand)?.url
   const player = asking?.player
   const playing = !!game.play
-  const seatsOpen = !playing && game.seatMode === 'manual' && (game.stage === 'setting_up' || (game.stage === 'ready' && game.systemMode === 'players' && !hasPlacementChoice(game)))
+  const miltySettings = miltyOf(game)
+  const milty = !!miltySettings
+  const miltyStarted = milty && game.stage !== 'setting_up'
+  const seatsOpen = miltySettings
+    ? game.stage === 'setting_up' && miltySettings.orderMode === 'manual'
+    : !playing && game.seatMode === 'manual' && (game.stage === 'setting_up' || (game.stage === 'ready' && game.systemMode === 'players' && !hasPlacementChoice(game)))
   const param = player ? { gameId, playerId: player.id } : null
   const close = () => setAsking(null)
   return (
@@ -208,15 +218,20 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
         </List>
         {!playing && (
           <Stack direction="row" sx={{ mt: 1.5 }}>
-            <Button size="small" variant="outlined" onClick={() => setAsking({ kind: 'add' })}>
+            <Button size="small" variant="outlined" disabled={miltyStarted} onClick={() => setAsking({ kind: 'add' })}>
               {p.add}
             </Button>
+            {miltyStarted && (
+              <Typography variant="caption" color="textSecondary" sx={{ alignSelf: 'center', ml: 1.5 }}>
+                {p.joining.miltyStarted}
+              </Typography>
+            )}
           </Stack>
         )}
         {seatsOpen && (
-          <Seats game={game} change={change} />
+          <Seats game={game} change={change} pickOrder={milty} />
         )}
-        {!playing && game.speakerMode === 'organiser' && (
+        {!playing && !milty && game.speakerMode === 'organiser' && (
           <FormControl size="small" fullWidth sx={{ mt: 3 }} disabled={hasPlacementChoice(game)}>
             <InputLabel id="choose-speaker" shrink>
               {p.speaker}
@@ -248,12 +263,12 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
         <MenuItem onClick={() => pick('rename')}>{p.rename}</MenuItem>
         <MenuItem onClick={() => pick('replace')}>{p.replace}</MenuItem>
         <MenuItem onClick={() => pick('reset')}>{p.reset}</MenuItem>
-        {!playing && <MenuItem onClick={() => pick('remove')}>{p.remove}</MenuItem>}
+        {!playing && !miltyStarted && <MenuItem onClick={() => pick('remove')}>{p.remove}</MenuItem>}
       </Menu>
       {asking?.kind === 'add' && (
         <AskName
           title={p.add}
-          body={[...joiningEffect(game), ...mapEffects(game, game.players.length + 1)]}
+          body={[...joiningEffect(game), ...(milty ? [] : mapEffects(game, game.players.length + 1))]}
           label={p.name}
           fallback={copy.form.player(game.players.length + 1)}
           confirm={p.addConfirm}

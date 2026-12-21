@@ -82,6 +82,11 @@ export interface Game {
   layout_slug: string | null;
   map_revealed: Generated<number>;
   map_visibility: Generated<'start' | 'factions'>;
+  milty_bans: number | null;
+  milty_order: 'random' | 'manual' | null;
+  milty_pool_size: number | null;
+  milty_slice_count: number | null;
+  milty_source: 'random' | 'pasted' | null;
   note: Generated<string>;
   organiser_id: string;
   planned_date: string | null;
@@ -89,6 +94,7 @@ export interface Game {
   play_round: number | null;
   play_winner_id: string | null;
   seat_mode: 'manual' | 'random';
+  setup: Generated<'standard' | 'milty'>;
   speaker_mode: 'organiser' | 'random' | 'draft' | 'table';
   speaker_player_id: string | null;
   stage: 'setting_up' | 'banning' | 'ranking' | 'leftover' | 'picking' | 'ready';
@@ -138,6 +144,36 @@ export interface HandTile {
   tile: string;
 }
 
+export interface MiltyPick {
+  by_organiser: number;
+  faction_id: string | null;
+  game_id: string;
+  kind: 'faction' | 'slice' | 'seat';
+  player_id: string;
+  position: number;
+  seat: number | null;
+  slice: number | null;
+}
+
+export interface MiltyPool {
+  faction_id: string;
+  game_id: string;
+  position: number;
+}
+
+export interface MiltyRule {
+  game_id: string;
+  rule: 'minValue' | 'maxValue' | 'minResources' | 'minInfluence' | 'minOpen' | 'minAlpha' | 'minBeta' | 'minLegendary' | 'maxLegendary' | 'safePath' | 'frontPlanet' | 'highNext';
+  value: number;
+}
+
+export interface MiltySliceSystem {
+  game_id: string;
+  slice: number;
+  slot: number;
+  tile: string;
+}
+
 export interface Organiser {
   created_at: string;
   display_name: string;
@@ -176,6 +212,7 @@ export interface Player {
   joined_after_bans: number;
   link_version: number;
   name: string;
+  pick_position: number | null;
   seat: number;
 }
 
@@ -263,6 +300,10 @@ export interface DB {
   game_map_space: GameMapSpace;
   game_map_weight: GameMapWeight;
   hand_tile: HandTile;
+  milty_pick: MiltyPick;
+  milty_pool: MiltyPool;
+  milty_rule: MiltyRule;
+  milty_slice_system: MiltySliceSystem;
   organiser: Organiser;
   organiser_identity: OrganiserIdentity;
   organiser_session: OrganiserSession;

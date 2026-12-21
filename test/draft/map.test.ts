@@ -32,7 +32,7 @@ describe('the board layout of a game', () => {
   it('keeps a chosen layout when the expansions change', () => {
     const change = (slug: string, before: string[], after: string[]) => {
       const chosen = setMap(newGame(5, { expansionIds: before }), { slug, link: null })
-      return mapOf(updateSettings(chosen, { ...chosen, expansionIds: after }, catalogue)).spaces
+      return mapOf(updateSettings(chosen, { ...chosen, expansionIds: after }, catalogue, seeded())).spaces
     }
     expect(change('5-standard', [], ['pok'])).toBe(boardBySlug.get('5-standard')!.spaces)
     expect(change('5-hyperlanes', ['pok'], [])).toBe(boardBySlug.get('5-hyperlanes')!.spaces)
@@ -58,15 +58,15 @@ describe('the board layout of a game', () => {
 
   it('keeps prepared systems out of sight until the organiser places the systems', () => {
     const own = setMap(newGame(6, { systemMode: 'organiser' }), { slug: null, link: full('6-standard') })
-    const table = updateSettings(own, { ...own, systemMode: 'table' }, catalogue)
+    const table = updateSettings(own, { ...own, systemMode: 'table' }, catalogue, seeded())
     expect(tilesIn(shown(table, organiser).link)).toBe(0)
     const edited = setMap(table, { slug: null, link: shown(table, organiser).link })
-    expect(tilesIn(shown(updateSettings(edited, { ...edited, systemMode: 'organiser' }, catalogue)).link)).toBe(30)
+    expect(tilesIn(shown(updateSettings(edited, { ...edited, systemMode: 'organiser' }, catalogue, seeded())).link)).toBe(30)
   })
 
   it('takes the systems of a saved map chosen instead, and keeps the game’s when it has none', () => {
     const own = setMap(newGame(6, { systemMode: 'organiser' }), { slug: null, link: full('6-standard') })
-    const table = updateSettings(own, { ...own, systemMode: 'table' }, catalogue)
+    const table = updateSettings(own, { ...own, systemMode: 'table' }, catalogue, seeded())
     const start = starting(boardBySlug.get('6-standard')!)
     const choose = (tiles: Record<string, string>) => setMap(table, { slug: null, link: writeSaved({ ...start, locked: [], options: usualOptions(start.map), map: { ...start.map, tiles } }) })
     expect(choose({ '0,-1': '27' }).map!.map.tiles).toEqual({ '0,-1': '27' })
@@ -77,7 +77,7 @@ describe('the board layout of a game', () => {
 describe('the locks on prepared systems', () => {
   it('survive editing the layout while the systems are out of sight', () => {
     const own = setMap(newGame(6, { systemMode: 'organiser' }), { slug: null, link: full('6-standard', 3) })
-    const table = updateSettings(own, { ...own, systemMode: 'table' }, catalogue)
+    const table = updateSettings(own, { ...own, systemMode: 'table' }, catalogue, seeded())
     const edited = setMap(table, { slug: null, link: shown(table, organiser).link })
     expect(edited.map!.locked).toEqual(own.map!.locked)
     expect(edited.map!.locked).toHaveLength(3)
