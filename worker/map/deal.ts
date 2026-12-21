@@ -1,7 +1,7 @@
 import { type Chance, shuffle } from '../draft/model.ts'
 import { type GameMap, spaceKey } from './spaces.ts'
 import { drawableFrom, type Expansion, type Tile, tileById } from './tiles.ts'
-import { gapOf, isOpen, type Layout, measure, missingStarts, type Problem, problemsIn, type Weights } from './value.ts'
+import { isOpen, type Layout, measure, missingStarts, type Problem, problemsIn, type Weights } from './value.ts'
 
 export type DealOptions = { expansions: readonly Expansion[]; pairs: boolean; redShare: number; minAlpha: number; minBeta: number; minLegendary: number; maxLegendary: number | null }
 
@@ -136,12 +136,12 @@ const spread = (values: readonly number[]) => {
 
 export function bestSwap(map: GameMap, locked: ReadonlySet<string>, weights: Weights): GameMap | null {
   const layout = measure(map, weights)
-  const { starts, values } = layout
+  const { starts, values, unevenness } = layout
   const tiles = { ...map.tiles }
   const keys = map.spaces.filter((s) => s.kind === 'system').map(spaceKey).filter((key) => tiles[key] && !locked.has(key))
   const score = () => {
     const now = values(tiles)
-    return { missing: missingStarts(tiles, starts), gap: gapOf(now), spread: spread(now) }
+    return { missing: missingStarts(tiles, starts), gap: unevenness(tiles, now), spread: spread(now) }
   }
   const clashes = () => problemsIn(tiles, layout).filter((p) => p.kind !== 'start').length
   const problems = clashes()

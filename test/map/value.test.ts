@@ -4,6 +4,7 @@ import { boardBySlug, boards } from '../../worker/map/boards.ts'
 import { bestSwap, deal, type DealOptions, usualRedShare } from '../../worker/map/deal.ts'
 import { legendaryAbilities } from '../../worker/map/legendary.ts'
 import { type GameMap, spaceKey } from '../../worker/map/spaces.ts'
+import { readMap } from '../../worker/map/strings.ts'
 import { tileById, tiles } from '../../worker/map/tiles.ts'
 import { gapOf, measure, problemsIn, seatReports, systemParts, usualWeights, type Weights } from '../../worker/map/value.ts'
 
@@ -50,6 +51,29 @@ it('counts a system for its nearest seat and splits one that is shared', () => {
   expect([second!.res, second!.planets, third!.planets]).toEqual([1, 0.5, 0])
   expect(first!.legendary).toEqual([{ name: 'Primor', shared: true }])
   expect(second!.legendary).toEqual([{ name: 'Primor', shared: true }])
+})
+
+it('counts a system for less the further it is from home, and for less again when it is shared', () => {
+  const value = (key: string) => seatReports(map('6-standard', { [key]: '27' }))[0]!.value
+  const whole = value('0,-2')
+  expect(value('0,-1') / whole).toBeCloseTo(0.5, 9)
+  expect(value('1,-2') / whole).toBeCloseTo(0.125, 9)
+})
+
+it('evens out resources, influence and the planets next to home when balancing', () => {
+  const uneven = '63,70,69,117,49,116,66,113,103,43,104,72,76,37,47,78,75,23,79,28,105,H0,106,110,H1,42,38,H2,36,114,64,H3,26,115,40,H4'
+  let now = readMap(uneven)!.map
+  const gaps = (m: GameMap) => {
+    const reports = seatReports(m)
+    return { res: gapOf(reports.map((r) => r.res)), inf: gapOf(reports.map((r) => r.inf)), beside: gapOf(reports.map((r) => r.beside)), value: gapOf(reports.map((r) => r.value)) }
+  }
+  expect(gaps(now).value).toBeGreaterThan(3)
+  for (let next = bestSwap(now, none, usualWeights); next; next = bestSwap(now, none, usualWeights)) now = next
+  const after = gaps(now)
+  expect(after.res).toBeLessThan(4)
+  expect(after.inf).toBeLessThan(4)
+  expect(after.beside).toBeLessThanOrEqual(2)
+  expect(after.value).toBeLessThan(2)
 })
 
 it('scores each seat the same way in the report and in the balance', () => {
@@ -214,16 +238,17 @@ it('uses the other colour when one runs out and says how many spaces are left', 
 it('brings the seats closer with every swap and stops', () => {
   for (const slug of ['3-standard', '6-standard', '8-hyperlanes']) {
     let now = deal(map(slug), none, options(Number(slug[0])), seeded(9)).map
-    const { values } = measure(now)
+    const { unevenness } = measure(now)
     const before = Object.values(now.tiles).sort()
-    let gap = gapOf(values(now.tiles))
+    let gap = unevenness(now.tiles)
+    const started = gap
     for (let next = bestSwap(now, none, usualWeights); next; next = bestSwap(now, none, usualWeights)) {
-      const closer = gapOf(values(next.tiles))
+      const closer = unevenness(next.tiles)
       expect(closer).toBeLessThanOrEqual(gap + 1e-9)
       gap = closer
       now = next
     }
-    expect(gap, slug).toBeLessThanOrEqual(1)
+    expect(gap, slug).toBeLessThan(started / 2)
     expect(Object.values(now.tiles).sort()).toEqual(before)
     expect(problems(now)).toEqual([])
   }
@@ -232,10 +257,10 @@ it('brings the seats closer with every swap and stops', () => {
 it('balances by the values it is given', () => {
   for (const slug of ['6-standard', '8-hyperlanes']) {
     let now = deal(map(slug), none, options(Number(slug[0])), seeded(7)).map
-    let gap = gapOf(measure(now, noTech).values(now.tiles))
+    let gap = measure(now, noTech).unevenness(now.tiles)
     let swaps = 0
     for (let next = bestSwap(now, none, noTech); next; next = bestSwap(now, none, noTech)) {
-      const closer = gapOf(measure(next, noTech).values(next.tiles))
+      const closer = measure(next, noTech).unevenness(next.tiles)
       expect(closer, slug).toBeLessThanOrEqual(gap + 1e-9)
       gap = closer
       now = next

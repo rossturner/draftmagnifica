@@ -1,5 +1,5 @@
 import { Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
-import { anomalyWeights, type Ingredient, type Listed, type SeatReport, type Weights } from '../../worker/map/value.ts'
+import { type Ingredient, type Listed, type SeatReport, type Weights } from '../../worker/map/value.ts'
 import type { ReactNode } from 'react'
 import { amount, copy } from '../copy.ts'
 import { changedWeights } from '../../worker/map/link.ts'
@@ -23,14 +23,15 @@ export function SeatsTable({ reports, weights, chosen, seats, scored = true, exp
   const anomalies = (r: SeatReport) => {
     const found = Object.entries(r.anomalies)
     if (!found.length) return words.none
-    return found.map(([kind, n]) => (
-      <Box key={kind}>{`${info.anomaly[kind]?.[0] ?? kind} ${n === 1 ? '' : `${amount(n)} `}`}{scored && <Points worth={anomalyWeights[kind] ? n * weights[anomalyWeights[kind]] : 0} />}</Box>
+    return found.map(([kind, { amount: n, worth }]) => (
+      <Box key={kind}>{`${info.anomaly[kind]?.[0] ?? kind} ${n === 1 ? '' : `${amount(n)} `}`}{scored && <Points worth={worth} />}</Box>
     ))
   }
   const columns: [string, (r: SeatReport) => ReactNode, Ingredient?][] = [
     [words.resources, (r) => spend('res', r.res), 'res'],
     [words.influence, (r) => spend('inf', r.inf), 'inf'],
     [words.planets, (r) => words.stations(r.planets, r.parts.station), 'station'],
+    [words.beside, (r) => amount(r.beside)],
     [words.open, (r) => words.openOf(r.open.open, r.open.systems)],
     [words.tech, (r) => named(r.tech, (t) => info.tech[t] ?? t), 'tech'],
     [words.legendary, (r) => named(r.legendary, (n) => n), 'legendary'],
@@ -41,7 +42,7 @@ export function SeatsTable({ reports, weights, chosen, seats, scored = true, exp
     [words.traits, (r) => counts(r.traits, (t) => info.trait[t] ?? t)],
   ]
   const changed = scored ? changedWeights(weights) : []
-  const explanations = !explained ? [] : scored ? [words.points, `${words.help} ${words.guide}`, `${words.start} ${words.blueOnly}`] : [words.help, words.start]
+  const explanations = !explained ? [] : scored ? [words.points, `${words.help} ${words.nearness}`, words.guide, `${words.start} ${words.blueOnly}`] : [words.help, words.start]
   const nameOf = (seat: number) => seats?.[seat]?.name
   return (
     <Box>
