@@ -41,8 +41,8 @@ const EQ_INF = 3
 const NUCLEUS_MIN = 3
 const NUCLEUS_MAX = 10
 export const NUCLEUS_WEDGE_MIN = 2.5
-export const NUCLEUS_WEDGE_MAX = 7.5
-export const NUCLEUS_WEDGE_SPREAD = 5.5
+export const NUCLEUS_WEDGE_MAX = 8
+export const NUCLEUS_WEDGE_SPREAD = 6
 
 export const usualRules: SliceRules = { minValue: 7.5, maxValue: 12.5, minResources: 3, minInfluence: 4, minOpen: 2, minAlpha: 2, minBeta: 2, minLegendary: 1, maxLegendary: 3, safePath: 0, frontPlanet: 0, highNext: 0 }
 

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { spaceKey } from '../../worker/map/spaces.ts'
 import { tileById, tiles as allTiles } from '../../worker/map/tiles.ts'
 import { maxSlices, tieredTiles } from '../../worker/milty/tiers.ts'
-import { optimal, sliceMap, sliceReport, sliceValue } from '../../worker/milty/value.ts'
-import { isOpen } from '../../worker/map/value.ts'
+import { optimal, sliceMap, sliceReport, sliceValue, wedgeValue } from '../../worker/milty/value.ts'
+import { isOpen, seatReports } from '../../worker/map/value.ts'
 import { GameError } from '../../worker/draft/model.ts'
 import { keepPassing, makeSlices, rerollSlice, resized } from '../../worker/milty/make.ts'
-import { placementFails, safePath, setFails, sliceFails, usualRules } from '../../worker/milty/rules.ts'
+import { near, placementFails, safePath, setFails, sliceFails, usualRules } from '../../worker/milty/rules.ts'
 import { readSlices, writeSlices } from '../../worker/milty/paste.ts'
 import { seeded } from '../draft/fixtures.ts'
 import { HOME_SLOTS, MILTY_LAYOUTS, miltyLayout, slotsOf } from '../../worker/milty/slots.ts'
@@ -62,6 +62,14 @@ describe('styles', () => {
     expect(placementFails(slice, usualRules)).toEqual(['anomalies'])
     expect(safePath(slice, 'eq')).toBe(false)
     expect(safePath(slice)).toBe(true)
+  })
+
+  it('values a Nucleus wedge as its systems count towards the seat in front of it', () => {
+    const ring = slotsOf(6)[0]![4]!
+    const [left, right] = slotsOf(6).map((slots) => slots[3]!).filter((key) => near(key, ring))
+    const tiles = { [ring]: '26', [left!]: '27', [right!]: '28' }
+    const seat = seatReports({ spaces: miltyLayout(6).spaces, tiles, homes: {} }).find((report) => report.seat === 0)!
+    expect(wedgeValue('26', '27', '28')).toBeCloseTo(seat.value, 9)
   })
 
   it('allows as many slices as each style’s tier mix can fill', () => {

@@ -1,7 +1,7 @@
 import { boardBySlug } from '../map/boards.ts'
 import type { GameMap } from '../map/spaces.ts'
 import { tileById } from '../map/tiles.ts'
-import { measure, type SeatReport, seatReports } from '../map/value.ts'
+import { ingredients, measure, type SeatReport, seatReports, systemParts } from '../map/value.ts'
 import { slotsOf } from './slots.ts'
 import { type Style, styleSlots } from './styles.ts'
 
@@ -17,6 +17,13 @@ export const sliceMap = (tiles: readonly string[], style: Style = 'milty'): Game
 export const sliceValue = (tiles: readonly string[], style: Style = 'milty'): number => measured.values(placed(tiles, style))[first]!
 
 export const sliceReport = (tiles: readonly string[], style: Style = 'milty'): SeatReport => seatReports(sliceMap(tiles, style)).find((report) => report.seat === 0)!
+
+const systemValue = (id: string) => {
+  const parts = systemParts(tileById.get(id)!)
+  return ingredients.reduce((sum, name) => sum + parts[name], 0)
+}
+
+export const wedgeValue = (ring: string, left: string, right: string): number => systemValue(ring) + (systemValue(left) + systemValue(right)) / 2
 
 export function optimal(tiles: readonly string[]) {
   const sum = { resources: 0, influence: 0, flex: 0 }
