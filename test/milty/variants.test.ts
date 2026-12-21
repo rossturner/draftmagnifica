@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { tileById } from '../../worker/map/tiles.ts'
-import { makeBoard, rerollShared, rerollSliceOn, sharedFails } from '../../worker/milty/shared.ts'
+import { makeBoard, rerollShared, rerollSliceOn, sharedFails, weakest } from '../../worker/milty/shared.ts'
+import { newWork, tally } from '../../worker/milty/make.ts'
 import { has, legendary, near, sliceFails } from '../../worker/milty/rules.ts'
 import { fixedSpaces, usualRulesFor } from '../../worker/milty/styles.ts'
 import { tieredTiles } from '../../worker/milty/tiers.ts'
@@ -37,7 +38,7 @@ describe('Milty EQ', () => {
     const slices = plainSlices(7)
     slices[0]![1] = '26'
     const rules = { ...usualRulesFor.eq, minAlpha: 2, minBeta: 0, minLegendary: 0 }
-    const board = makeBoard('eq', 6, 7, expansions, rules, seeded(1), slices)
+    const board = rerollShared('eq', 6, { slices, fixed: {} }, expansions, rules, seeded(1))
     expect(board.slices).toEqual(slices)
     expect(all(board).filter(has('alpha')).length).toBeGreaterThanOrEqual(2)
   })
@@ -48,6 +49,20 @@ describe('Milty EQ', () => {
     slices[weakest]![1] = '65'
     const fixed = Object.fromEntries(fixedSpaces('eq', 6).map((key, i) => [key, i === 0 ? '66' : ['19', '20', '21', '22', '23'][i - 1]!]))
     expect(sharedFails('eq', 6, { slices, fixed }, { ...usualRulesFor.eq, minLegendary: 0, maxLegendary: 1 })).toContain('legendary')
+  })
+
+  it('redraws a slice without a legendary planet when the board has too few, and one with a legendary planet when it has too many', () => {
+    const slices = plainSlices(7, ['65', '66'])
+    slices[2]![1] = '65'
+    slices[4]![1] = '66'
+    const work = newWork()
+    tally(work.set, ['legendary'])
+    const few = { ...usualRulesFor.eq, minLegendary: 3, maxLegendary: 3 }
+    const many = { ...usualRulesFor.eq, minLegendary: 0, maxLegendary: 1 }
+    for (let seed = 1; seed <= 5; seed++) {
+      expect([2, 4]).not.toContain(weakest(slices, few, work, seeded(seed)))
+      expect([2, 4]).toContain(weakest(slices, many, work, seeded(seed)))
+    }
   })
 
   it('never puts a fixed tile into a rerolled slice', () => {
@@ -85,7 +100,7 @@ describe('Nucleus', () => {
   it('takes pasted slices as they are and still meets its own checks', () => {
     const pasted = plainSlices(7).map((s) => s.slice(0, 3))
     pasted[0] = ['41', '42', '43']
-    const board = makeBoard('nucleus', 6, 7, expansions, usualRulesFor.nucleus, seeded(2), pasted)
+    const board = rerollShared('nucleus', 6, { slices: pasted, fixed: {} }, expansions, usualRulesFor.nucleus, seeded(2))
     expect(board.slices).toEqual(pasted)
     expect(sharedFails('nucleus', 6, board, usualRulesFor.nucleus)).toEqual([])
   })
@@ -99,14 +114,15 @@ describe('Nucleus', () => {
     expect(Object.keys(board.fixed).sort()).toEqual(fixedSpaces('nucleus', 8).sort())
   })
 
-  it('keeps the slices and the board’s wormholes when the shared systems are rerolled', () => {
+  it('keeps the slices and at least two wormholes of each kind when the shared systems are rerolled', () => {
     const board = makeBoard('nucleus', 6, 7, expansions, usualRulesFor.nucleus, seeded(7))
     const count = (b: typeof board, kind: string) => all(b).filter(has(kind)).length
     for (let seed = 1; seed <= 10; seed++) {
       const after = rerollShared('nucleus', 6, board, expansions, usualRulesFor.nucleus, seeded(seed))
       expect(after.slices).toEqual(board.slices)
-      expect(count(after, 'alpha')).toBeGreaterThanOrEqual(Math.min(1, count(board, 'alpha')))
-      expect(count(after, 'beta')).toBeGreaterThanOrEqual(Math.min(1, count(board, 'beta')))
+      expect(Object.keys(after.fixed).sort()).toEqual(fixedSpaces('nucleus', 6).sort())
+      expect(count(after, 'alpha')).toBeGreaterThanOrEqual(2)
+      expect(count(after, 'beta')).toBeGreaterThanOrEqual(2)
       expect(new Set(all(after)).size).toBe(all(after).length)
     }
   })
@@ -115,4 +131,12 @@ describe('Nucleus', () => {
 it('keeps the time spent within the budget when the rules cannot be met, and names a rule', () => {
   const impossible = { ...usualRulesFor.eq, minValue: 30, maxValue: 40 }
   expect(() => makeBoard('eq', 6, 7, expansions, impossible, seeded(1))).toThrow(/Loosen the rule/)
+  expect(() => makeBoard('nucleus', 6, 7, expansions, { ...usualRulesFor.nucleus, minValue: 30, maxValue: 40 }, seeded(1))).toThrow(/Loosen the rule/)
+})
+
+it('gives up within the budget when no shared systems can be drawn for the slices', () => {
+  expect(() => rerollShared('eq', 6, { slices: plainSlices(7), fixed: {} }, expansions, { ...usualRulesFor.eq, minAlpha: 20 }, seeded(1))).toThrow(/alpha wormholes/)
+  const legendaries = plainSlices(7).map((s) => s.slice(0, 3))
+  legendaries.slice(0, 5).forEach((slice, i) => { slice[1] = ['65', '66', '97', '98', '99'][i]! })
+  expect(() => rerollShared('nucleus', 6, { slices: legendaries, fixed: {} }, expansions, usualRulesFor.nucleus, seeded(1))).toThrow(/could not be balanced/)
 })

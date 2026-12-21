@@ -1,7 +1,6 @@
 import { boardBySlug } from '../map/boards.ts'
 import { spaceKey } from '../map/spaces.ts'
 import { MILTY_LAYOUTS, slotsOf } from './slots.ts'
-import type { SliceRules } from './rules.ts'
 import type { Tier } from './tiers.ts'
 
 export type Style = 'milty' | 'eq' | 'nucleus'
@@ -47,12 +46,27 @@ export const NUCLEUS_FEWEST_PLANETS = 2
 export const NUCLEUS_MOST_PLANETS = 5
 export const NUCLEUS_MOST_LEGENDARY = 4
 
+export interface SliceRules {
+  minValue: number
+  maxValue: number
+  minResources: number
+  minInfluence: number
+  minOpen: number
+  minAlpha: number
+  minBeta: number
+  minLegendary: number
+  maxLegendary: number
+  safePath: number
+  frontPlanet: number
+  highNext: number
+}
+
 export const usualRules: SliceRules = { minValue: 7.5, maxValue: 12.5, minResources: 3, minInfluence: 4, minOpen: 2, minAlpha: 2, minBeta: 2, minLegendary: 1, maxLegendary: 3, safePath: 0, frontPlanet: 0, highNext: 0 }
 
 export const usualRulesFor: Record<Style, SliceRules> = {
   milty: usualRules,
   eq: { ...usualRules, minValue: EQ_MIN, maxValue: EQ_MAX, minResources: EQ_RES, minInfluence: EQ_INF },
-  nucleus: { ...usualRules, minValue: NUCLEUS_MIN, maxValue: NUCLEUS_MAX, minResources: 0, minInfluence: 0, minAlpha: 0, minBeta: 0, minLegendary: 0, maxLegendary: 20, safePath: 0, frontPlanet: 0, highNext: 0 },
+  nucleus: { ...usualRules, minValue: NUCLEUS_MIN, maxValue: NUCLEUS_MAX, minResources: 0, minInfluence: 0, minAlpha: 0, minBeta: 0, minLegendary: 0, maxLegendary: 20 },
 }
 
 const unusedByNucleus = ['minAlpha', 'minBeta', 'minLegendary', 'maxLegendary', 'safePath', 'frontPlanet', 'highNext'] as const
@@ -72,11 +86,12 @@ const systemKeys = (players: number) => boardBySlug.get(MILTY_LAYOUTS[players]!)
 const fixedKnown = new Map<string, readonly string[]>()
 
 export function fixedSpaces(style: Style, players: number): string[] {
-  const known = fixedKnown.get(`${style}${players}`)
-  if (known) return [...known]
-  const inSlices = new Set(Array.from({ length: players }, (_, seat) => sliceKeys(style, players, seat)).flat())
-  fixedKnown.set(`${style}${players}`, systemKeys(players).filter((key) => !inSlices.has(key)))
-  return fixedSpaces(style, players)
+  const id = `${style}${players}`
+  if (!fixedKnown.has(id)) {
+    const inSlices = new Set(Array.from({ length: players }, (_, seat) => sliceKeys(style, players, seat)).flat())
+    fixedKnown.set(id, systemKeys(players).filter((key) => !inSlices.has(key)))
+  }
+  return [...fixedKnown.get(id)!]
 }
 
 const spaceCounts = new Map(Object.keys(MILTY_LAYOUTS).map((players) => [Number(players), systemKeys(Number(players)).length]))

@@ -1,4 +1,4 @@
-import { checkMilty, checkMiltyCount, drawPool, grownFor, raisedFor, reslice, startMilty } from '../milty/draft.ts'
+import { checkMilty, checkMiltyCount, drawPool, resizedFor, raisedFor, reslice, startMilty } from '../milty/draft.ts'
 import { inPlay, playLocked } from '../play/state.ts'
 import { assignColours, assignFactions } from './assign.ts'
 import {
@@ -387,7 +387,7 @@ export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance
     }
     const added = { ...withoutBuild(game), players: [...game.players, player] }
     checkSettings(added, added.players.length, catalogue)
-    return grownFor({ ...added, layoutSlug: null }, catalogue, chance)
+    return resizedFor({ ...added, layoutSlug: null }, catalogue, chance)
   }
   if (game.method === 'assigned') {
     stage = 'picking'
@@ -414,10 +414,7 @@ export function removePlayer(game: Game, playerId: string, catalogue: Catalogue,
   if (game.setup === 'milty' && game.stage !== 'setting_up') throw miltyStarted()
   const gone = findPlayer(game, playerId)
   checkPlayerCount(game.expansionIds, game.players.length - 1)
-  if (game.setup === 'milty') {
-    checkMiltyCount(game.players.length - 1)
-    checkMilty(game, game.players.length - 1, catalogue)
-  }
+  if (game.setup === 'milty') checkMiltyCount(game.players.length - 1)
   const players = game.players
     .filter((p) => p.id !== playerId)
     .map((p) => (p.seat > gone.seat ? { ...p, seat: p.seat - 1 } : p))
@@ -431,7 +428,7 @@ export function removePlayer(game: Game, playerId: string, catalogue: Catalogue,
     else if (game.speakerMode === 'draft') speakerPlayerId = lowestChoice(players)
     else speakerPlayerId = null
   }
-  return advance(grownFor({ ...withoutBuild(game), players, removedPlayersBans, speakerPlayerId, layoutSlug: null }, catalogue, chance), catalogue, chance)
+  return advance(resizedFor({ ...withoutBuild(game), players, removedPlayersBans, speakerPlayerId, layoutSlug: null }, catalogue, chance), catalogue, chance)
 }
 
 function advance(game: Game, catalogue: Catalogue, chance: Chance): Game {

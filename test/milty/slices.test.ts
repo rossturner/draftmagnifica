@@ -47,7 +47,7 @@ describe('styles', () => {
 
   it('wants 11 red systems for every 30 system spaces', () => {
     expect(redsWanted(6)).toBe(11)
-    expect(redsWanted(8)).toBe(Math.floor((11 * miltyLayout(8).spaces.filter((s) => s.kind === 'system').length) / 30))
+    expect(redsWanted(8)).toBe(14)
   })
 
   it('values an EQ slice as the same systems placed in slots 0, 1, 2 and 4 of seat 1', () => {
@@ -72,8 +72,10 @@ describe('styles', () => {
     expect(wedgeValue('26', '27', '28')).toBeCloseTo(seat.value, 9)
   })
 
-  it('allows as many slices as each style’s tier mix can fill', () => {
-    expect((['milty', 'eq', 'nucleus'] as const).map((style) => maxSlices(['pok'], style))).toEqual([9, 12, 18])
+  it('allows as many slices as each style’s tier mix can fill, leaving tiles and red systems for the fixed spaces', () => {
+    expect((['milty', 'eq', 'nucleus'] as const).map((style) => maxSlices(['pok'], style, 6))).toEqual([9, 12, 13])
+    expect(maxSlices(['pok'], 'eq', 8)).toBe(11)
+    expect(maxSlices(['pok'], 'nucleus', 8)).toBe(12)
   })
 })
 

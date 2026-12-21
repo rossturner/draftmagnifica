@@ -6,11 +6,11 @@ import { expansionsIn } from '../draft/map.ts'
 import { drawableFrom } from '../map/tiles.ts'
 import { keepPassing, resized } from './make.ts'
 import { readSlices } from './paste.ts'
-import { checkRules, ruleNames, rulesForSlices, type SliceRules } from './rules.ts'
+import { checkRules, legendary, ruleNames, rulesForSlices, type SliceRules } from './rules.ts'
 import { inPlay, playLocked } from '../play/state.ts'
 import { type Board, makeBoard, rerollShared, rerollSliceOn, sharedFails } from './shared.ts'
 import { miltyPlayers } from './slots.ts'
-import { sliceKeys, sliceSize, styleFits, styleRules } from './styles.ts'
+import { NUCLEUS_MOST_LEGENDARY, sliceKeys, sliceSize, styleFits, styleRules } from './styles.ts'
 import { maxSlices } from './tiers.ts'
 
 const emptyState = (slices: string[][], fixed: Record<string, string>): Milty => ({ slices, fixed, pool: [], order: [], picks: [] })
@@ -27,7 +27,7 @@ export function checkMilty(settings: Settings, playerCount: number, catalogue: C
   if (playerCount === 4 && !settings.expansionIds.includes('te')) throw new GameError('invalid', 'A Milty draft for 4 players needs Thunder’s Edge.')
   const most = factionPool(settings.expansionIds, catalogue).length
   if (!Number.isInteger(m.poolSize) || m.poolSize < playerCount || m.poolSize > most) throw new GameError('invalid', `The faction pool can hold ${playerCount} to ${most} factions.`, 'poolSize')
-  const slices = maxSlices(expansionsIn(settings), m.style)
+  const slices = maxSlices(expansionsIn(settings), m.style, playerCount)
   if (m.source === 'random' && (!Number.isInteger(m.sliceCount) || m.sliceCount < playerCount || m.sliceCount > slices)) {
     throw new GameError('invalid', `These expansions allow ${playerCount} to ${slices} slices.`, 'sliceCount')
   }
@@ -48,19 +48,28 @@ const enoughPasted = (game: Game, slices: readonly string[][]) => {
   if (slices.length < game.players.length) throw new GameError('invalid', `Paste at least ${game.players.length} slices, one for each player.`, 'pasted')
 }
 
+function sharedFor(game: Game, board: Board, chance: Chance): Board {
+  const m = game.milty!
+  if (m.source === 'random') return rerollShared(m.style, game.players.length, board, expansionsIn(game), m.rules, chance)
+  const legendaries = board.slices.flat().filter(legendary).length
+  if (m.style === 'nucleus' && legendaries > NUCLEUS_MOST_LEGENDARY) throw new GameError('invalid', `The pasted slices hold ${legendaries} legendary planets. A Nucleus map has at most ${NUCLEUS_MOST_LEGENDARY}. Paste slices with fewer.`, 'pasted')
+  if (m.style === 'eq' && legendaries > m.rules.maxLegendary) throw new GameError('invalid', `The pasted slices hold ${legendaries} legendary planets, and the slice rules allow at most ${m.rules.maxLegendary}. Paste slices with fewer, or allow more in the slice rules.`, 'pasted')
+  try {
+    return rerollShared(m.style, game.players.length, board, expansionsIn(game), m.rules, chance)
+  } catch (error) {
+    throw error instanceof GameError && error.field === 'rules' ? new GameError(error.code, error.message, 'pasted') : error
+  }
+}
+
 function settled(game: Game, state: Milty, slices: string[][], redraw: boolean, chance: Chance): Milty {
   const m = game.milty!
-  const players = game.players.length
   const board: Board = { slices, fixed: state.fixed }
-  const made = !redraw && sharedFails(m.style, players, board, m.rules).length === 0 ? board : rerollShared(m.style, players, board, expansionsIn(game), m.rules, chance)
+  const made = !redraw && sharedFails(m.style, game.players.length, board, m.rules).length === 0 ? board : sharedFor(game, board, chance)
   const [keptSlices, keptFixed] = [sameSlices(made.slices, state.slices), sameFixed(made.fixed, state.fixed)]
   return keptSlices && keptFixed ? state : { ...state, slices: keptSlices ? state.slices : made.slices, fixed: keptFixed ? state.fixed : made.fixed }
 }
 
-const freshPasted = (game: Game, slices: string[][], chance: Chance) => {
-  const m = game.milty!
-  return emptyState(slices, rerollShared(m.style, game.players.length, { slices, fixed: {} }, expansionsIn(game), m.rules, chance).fixed)
-}
+const freshPasted = (game: Game, slices: string[][], chance: Chance) => emptyState(slices, sharedFor(game, { slices, fixed: {} }, chance).fixed)
 
 export function reslice(before: Game | null, given: Game, pasted: string | null | undefined, chance: Chance): Game {
   if (given.setup !== 'milty') return given.draftState ? { ...given, draftState: null } : given
@@ -76,7 +85,7 @@ export function reslice(before: Game | null, given: Game, pasted: string | null 
       enoughPasted(after, kept!.slices)
       return { ...after, milty: { ...m, sliceCount: kept!.slices.length }, draftState: settled(after, kept!, kept!.slices, moved, chance) }
     }
-    if (restyled && pasted == null) throw new GameError('invalid', `Paste the slices again, with ${sliceSize(m.style)} systems on each line.`, 'pasted')
+    if (restyled && pasted == null && before!.milty!.source === 'pasted') throw new GameError('invalid', `Paste the slices again, with ${sliceSize(m.style)} systems on each line.`, 'pasted')
     const slices = pastedSlices(after, pasted ?? '')
     enoughPasted(after, slices)
     const draftState = kept && !fresh && sameSlices(kept.slices, slices) ? settled(after, kept, kept.slices, moved, chance) : freshPasted(after, slices, chance)
@@ -104,7 +113,7 @@ export function checkMiltyCount(count: number): void {
   if (!miltyPlayers(count)) throw new GameError('invalid', 'A Milty draft is for 4 to 8 players. Choose another setup first.')
 }
 
-export function grownFor(game: Game, catalogue: Catalogue, chance: Chance): Game {
+export function resizedFor(game: Game, catalogue: Catalogue, chance: Chance): Game {
   if (game.setup !== 'milty') return game
   const count = game.players.length
   const m = game.milty!
@@ -137,10 +146,9 @@ export function rerollSlices(game: Game, slice: number | null, chance: Chance): 
 
 export function rerollSharedSystems(game: Game, chance: Chance): Game {
   inSetup(game)
-  const m = game.milty!
+  if (game.milty!.style === 'milty') throw new GameError('conflict', 'This game has no shared systems.')
   const state = game.draftState!
-  const board = rerollShared(m.style, game.players.length, { slices: state.slices, fixed: state.fixed }, expansionsIn(game), m.rules, chance)
-  return { ...game, draftState: { ...state, fixed: board.fixed } }
+  return { ...game, draftState: { ...state, fixed: sharedFor(game, { slices: state.slices, fixed: state.fixed }, chance).fixed } }
 }
 
 export function setSliceRules(game: Game, rules: SliceRules, chance: Chance): Game {
@@ -215,7 +223,7 @@ export function pickMilty(game: Game, actor: Actor, position: number, pick: Milt
   if (!available(game, pick)) throw new GameError('conflict', 'Another player has taken that.')
   const picks = [...game.draftState!.picks, { ...pick, playerId: turn.playerId, madeBy: actor.playerId === turn.playerId ? 'player' as const : 'organiser' as const }]
   const next = { ...game, draftState: { ...game.draftState!, picks } }
-  return picks.length === game.players.length * 3 ? finishMilty(next, catalogue, chance) : settle(next, catalogue, chance)
+  return settle(next, catalogue, chance)
 }
 
 function optionsFor(game: Game, playerId: string): MiltyPickInput[] {
@@ -230,13 +238,12 @@ function optionsFor(game: Game, playerId: string): MiltyPickInput[] {
 
 function settle(game: Game, catalogue: Catalogue, chance: Chance): Game {
   for (;;) {
+    if (game.draftState!.picks.length === game.players.length * 3) return finishMilty(game, catalogue, chance)
     const turn = pickTurn(game)
     if (!turn) return game
     const options = optionsFor(game, turn.playerId)
     if (options.length !== 1) return game
-    const picks = [...game.draftState!.picks, { ...options[0]!, playerId: turn.playerId, madeBy: 'site' as const }]
-    game = { ...game, draftState: { ...game.draftState!, picks } }
-    if (picks.length === game.players.length * 3) return finishMilty(game, catalogue, chance)
+    game = { ...game, draftState: { ...game.draftState!, picks: [...game.draftState!.picks, { ...options[0]!, playerId: turn.playerId, madeBy: 'site' as const }] } }
   }
 }
 

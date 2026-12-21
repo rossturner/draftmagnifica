@@ -161,7 +161,7 @@ describe('the draft', () => {
 
   it('takes back the final pick and reopens the draft for it', () => {
     const done = draftAll(started())
-    const last = done.draftState!.picks.at(-1)!
+    const last = done.draftState!.picks.findLast((p) => p.madeBy !== 'site')!
     const reopened = takeBackPick(done, organiser, done.players.length * 3)
     expect(reopened).toMatchObject({ stage: 'picking', speakerPlayerId: null })
     expect(reopened.players.every((p) => p.result === null)).toBe(true)
@@ -261,6 +261,17 @@ describe('variants', () => {
     expect(error).toMatchObject({ code: 'invalid', field: 'pasted' })
   })
 
+  it('refuses pasted slices that hold more legendary planets than the map allows, on the pasted slices', () => {
+    const eq = ['26, 41, 98, 30', '64, 43, 27, 59', '65, 44, 28, 60', '66, 45, 29, 61', '72, 46, 97, 62', '73, 47, 32, 63', '74, 48, 33, 19']
+    const eqError = failure(() => milty(6, { style: 'eq', rules: usualRulesFor.eq, source: 'pasted' }, {}, eq.join('\n')))
+    expect(eqError).toMatchObject({ code: 'invalid', field: 'pasted' })
+    expect(eqError.message).toMatch(/4 legendary planets/)
+    const nucleus = ['65, 41, 26', '66, 43, 27', '97, 44, 28', '98, 45, 29', '99, 46, 30', '72, 47, 31', '73, 48, 32']
+    const nucleusError = failure(() => milty(6, { style: 'nucleus', rules: usualRulesFor.nucleus, source: 'pasted' }, {}, nucleus.join('\n')))
+    expect(nucleusError).toMatchObject({ code: 'invalid', field: 'pasted' })
+    expect(nucleusError.message).toMatch(/5 legendary planets/)
+  })
+
   it('keeps the Nucleus defaults for the rules Nucleus does not use, whatever is sent', () => {
     const game = milty(6, { style: 'nucleus', rules: { ...usualRulesFor.nucleus, minAlpha: 3, minLegendary: 2, maxLegendary: 0, highNext: 4 } })
     expect(game.milty!.rules).toEqual(usualRulesFor.nucleus)
@@ -268,22 +279,24 @@ describe('variants', () => {
     expect(ruled.milty!.rules).toEqual(usualRulesFor.nucleus)
   })
 
-  it('rerolls the shared systems only before the draft and keeps the slices', () => {
+  it('rerolls the shared systems only before the draft and keeps the slices, and refuses a game without them', () => {
     const game = milty(6, { style: 'eq', rules: usualRulesFor.eq })
     const after = rerollSharedSystems(game, seeded(4))
     expect(after.draftState!.slices).toEqual(game.draftState!.slices)
+    expect(Object.keys(after.draftState!.fixed).sort()).toEqual(fixedSpaces('eq', 6).sort())
     const started = startDraft(game, catalogue, seeded(9))
     expect(failure(() => rerollSharedSystems(started, seeded(4))).code).toBe('conflict')
+    expect(failure(() => rerollSharedSystems(milty(), seeded(4))).code).toBe('conflict')
   })
 })
 
 describe('automatic picks', () => {
-  const lastSeat = () => {
-    let game = startDraft(milty(4), catalogue, seeded(9))
-    while (pickTurn(game) && game.draftState!.picks.length < 11) {
+  const lastSeat = (count = 4) => {
+    let game = startDraft(milty(count), catalogue, seeded(9))
+    while (pickTurn(game) && game.draftState!.picks.length < count * 3 - 1) {
       const turn = pickTurn(game)!
       const has = (kind: string) => game.draftState!.picks.some((p) => p.playerId === turn.playerId && p.kind === kind)
-      const freeSeat = [0, 1, 2, 3].find((s) => !game.draftState!.picks.some((p) => p.kind === 'seat' && p.seat === s))!
+      const freeSeat = game.players.map((_, s) => s).find((s) => !game.draftState!.picks.some((p) => p.kind === 'seat' && p.seat === s))!
       const freeSlice = game.draftState!.slices.findIndex((_, i) => !game.draftState!.picks.some((p) => p.kind === 'slice' && p.slice === i))
       const freeFaction = game.draftState!.pool.find((f) => !game.draftState!.picks.some((p) => p.kind === 'faction' && p.factionId === f))!
       const pick = !has('slice') ? { kind: 'slice' as const, slice: freeSlice } : !has('faction') ? { kind: 'faction' as const, factionId: freeFaction } : { kind: 'seat' as const, seat: freeSeat }

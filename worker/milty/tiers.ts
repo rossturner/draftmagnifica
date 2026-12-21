@@ -1,5 +1,5 @@
 import { drawableFrom, type Expansion } from '../map/tiles.ts'
-import type { Style } from './styles.ts'
+import { fixedSpaces, redsWanted, sliceSize, type Style, tierChoices } from './styles.ts'
 
 export type Tier = 'high' | 'med' | 'low' | 'red'
 
@@ -23,12 +23,22 @@ export function tieredTiles(expansions: readonly Expansion[]): Record<Tier, stri
   return out
 }
 
-export function maxSlices(expansions: readonly Expansion[], style: Style = 'milty'): number {
+export function tierLimit(expansions: readonly Expansion[], style: Style): number {
   const t = tieredTiles(expansions)
   const blue = t.high.length + t.med.length + t.low.length
   if (style === 'eq') return Math.min(Math.floor(blue / 3), t.red.length)
   if (style === 'nucleus') return Math.min(Math.floor(blue / 2), t.red.length)
   return Math.min(t.high.length, t.med.length, t.low.length, Math.floor(t.red.length / 2))
+}
+
+export function maxSlices(expansions: readonly Expansion[], style: Style, players: number): number {
+  if (style === 'milty') return tierLimit(expansions, style)
+  const tiles = Object.values(tieredTiles(expansions)).flat()
+  const reds = tiles.filter((id) => tierOf.get(id) === 'red').length
+  const fewestReds = Math.min(...tierChoices[style].map((c) => c.tiers.filter((tier) => tier === 'red').length))
+  const forTiles = Math.floor((tiles.length - fixedSpaces(style, players).length) / sliceSize(style))
+  const forReds = players + Math.floor((reds - Math.max(redsWanted(players), players * fewestReds)) / fewestReds)
+  return Math.min(tierLimit(expansions, style), forTiles, forReds)
 }
 
 export function leftover(expansions: readonly Expansion[], used: Iterable<string>): string[] {

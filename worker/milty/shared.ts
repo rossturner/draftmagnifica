@@ -1,16 +1,14 @@
 import { type Chance, shuffle } from '../draft/model.ts'
-import { type Expansion, tileById } from '../map/tiles.ts'
-import { blocked, fill, makeSlices, mostFailed, newWork, REPAIRS, redrawn, rerollSlice, slotsFor, tally, type Work } from './make.ts'
+import type { Expansion } from '../map/tiles.ts'
+import { blocked, checkCount, fill, makeSlices, mostFailed, newWork, REPAIRS, redrawn, rerollSlice, slotsFor, tally, type Work } from './make.ts'
 import { nucleusBoard, nucleusFails, nucleusShared } from './nucleus.ts'
-import { boardFails, has, legendary, onBoard, rulesForSlices, type SliceRules } from './rules.ts'
+import { boardFails, has, legendary, onBoard, red, rulesForSlices, type SliceRules } from './rules.ts'
 import { fixedSpaces, type Style } from './styles.ts'
 import { leftover } from './tiers.ts'
 
 export type Board = { slices: string[][]; fixed: Record<string, string> }
 
 const DRAW = 1.2
-
-const red = (id: string) => tileById.get(id)!.type === 'red'
 
 export function sharedFails(style: Style, players: number, board: Board, rules: SliceRules): string[] {
   if (style === 'milty') return []
@@ -39,27 +37,28 @@ function drawFixed(players: number, slices: readonly string[][], expansions: rea
   return null
 }
 
-function weakest(slices: readonly string[][], kept: number, work: Work, chance: Chance): number {
+export function weakest(slices: readonly string[][], rules: SliceRules, work: Work, chance: Chance): number {
   const rule = mostFailed(work, 'reds')
-  const free = slices.map((_, i) => i).filter((i) => i >= kept)
+  const all = slices.map((_, i) => i)
   if (rule === 'legendary') {
-    const holders = free.filter((i) => slices[i]!.some(legendary))
-    if (holders.length) return holders[chance.int(holders.length)]!
+    const many = slices.flat().filter(legendary).length > rules.maxLegendary
+    const choices = all.filter((i) => slices[i]!.some(legendary) === many)
+    if (choices.length) return choices[chance.int(choices.length)]!
   }
-  return free.sort((a, b) => slices[a]!.filter(red).length - slices[b]!.filter(red).length || a - b)[0] ?? -1
+  return all.sort((a, b) => slices[a]!.filter(red).length - slices[b]!.filter(red).length || a - b)[0] ?? -1
 }
 
-function eqBoard(players: number, count: number, expansions: readonly Expansion[], rules: SliceRules, chance: Chance, keep: readonly string[][]): Board {
+function eqBoard(players: number, count: number, expansions: readonly Expansion[], rules: SliceRules, chance: Chance): Board {
   const work = newWork()
-  let slices = fill(slotsFor(count, keep), expansions, rulesForSlices('eq', rules), chance, 'eq', new Set(), work)
+  let slices = fill(slotsFor(count, []), expansions, rulesForSlices('eq', rules), chance, 'eq', new Set(), work)
   while (work.left > 0) {
     const fixed = drawFixed(players, slices, expansions, rules, chance, work)
     if (fixed) return { slices, fixed }
-    const i = weakest(slices, keep.length, work, chance)
+    const i = weakest(slices, rules, work, chance)
     if (i < 0) break
     slices = redrawn(slices.map((s, j) => (j === i ? null : s)), expansions, rulesForSlices('eq', rules), chance, 'eq', new Set(), work) ?? slices
   }
-  throw blocked(mostFailed(work, 'reds'), keep.length > 0)
+  throw blocked(mostFailed(work, 'reds'))
 }
 
 function eqShared(players: number, slices: string[][], expansions: readonly Expansion[], rules: SliceRules, chance: Chance): Board {
@@ -69,13 +68,14 @@ function eqShared(players: number, slices: string[][], expansions: readonly Expa
     if (fixed) return { slices, fixed }
     if (!work.set.size) break
   }
-  throw blocked(mostFailed(work, 'count'), true)
+  throw blocked(mostFailed(work, 'count'), 'shared')
 }
 
-export function makeBoard(style: Style, players: number, count: number, expansions: readonly Expansion[], rules: SliceRules, chance: Chance, keep: readonly string[][] = []): Board {
-  if (style === 'milty') return { slices: makeSlices(count, expansions, rules, chance, keep), fixed: {} }
-  if (style === 'nucleus') return nucleusBoard(players, count, expansions, rules, chance, keep)
-  return eqBoard(players, count, expansions, rules, chance, keep)
+export function makeBoard(style: Style, players: number, count: number, expansions: readonly Expansion[], rules: SliceRules, chance: Chance): Board {
+  checkCount(count, expansions, style, players)
+  if (style === 'milty') return { slices: makeSlices(count, expansions, rules, chance), fixed: {} }
+  if (style === 'nucleus') return nucleusBoard(players, count, expansions, rules, chance)
+  return eqBoard(players, count, expansions, rules, chance)
 }
 
 export function rerollShared(style: Style, players: number, board: Board, expansions: readonly Expansion[], rules: SliceRules, chance: Chance): Board {

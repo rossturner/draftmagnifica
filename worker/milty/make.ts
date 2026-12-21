@@ -2,7 +2,7 @@ import { type Chance, GameError, shuffle } from '../draft/model.ts'
 import type { Expansion } from '../map/tiles.ts'
 import { frontPlanet, has, highNext, legendary, placementFails, safePath, setFails, sliceFails, type SliceRules } from './rules.ts'
 import { type Style, tierChoices } from './styles.ts'
-import { maxSlices, type Tier, tieredTiles, tierOf } from './tiers.ts'
+import { maxSlices, type Tier, tieredTiles, tierLimit, tierOf } from './tiers.ts'
 
 const ATTEMPTS = 60
 export const REPAIRS = 12
@@ -16,9 +16,6 @@ const reasons: Record<string, string> = {
   resources: 'the optimal resources',
   influence: 'the optimal influence',
   open: 'the open systems next to home',
-  anomalies: 'keeping anomalies apart',
-  features: 'one wormhole of each kind and one legendary planet per slice',
-  count: 'the number of slices',
   alpha: 'the alpha wormholes',
   beta: 'the beta wormholes',
   legendary: 'the legendary planets',
@@ -42,22 +39,34 @@ export const tally = (counts: Map<string, number>, fails: readonly string[]) => 
 const known = (slots: readonly (string[] | null)[]) => slots.filter((s): s is string[] => s !== null)
 
 const BALANCE = ['reds', 'boardLegendary', 'wedges', 'planets']
+const FIXED = ['anomalies', 'features']
 
-export const blocked = (rule: string, kept = false) =>
-  BALANCE.includes(rule)
-    ? new GameError('invalid', `The ${kept ? 'shared systems' : 'slices and shared systems'} drawn this time could not be balanced. Try again, and a new set will be drawn.`, 'rules')
-    : new GameError('invalid', `No set of slices meets the slice rules ${kept ? 'and keeps the current slices' : 'with these expansions'}. Loosen the rule for ${reasons[rule] ?? rule}.`, 'rules')
+export type Drawn = 'all' | 'kept' | 'shared'
+
+export function blocked(rule: string, drawn: Drawn = 'all'): GameError {
+  const refuse = (message: string) => new GameError('invalid', message, 'rules')
+  if (drawn === 'shared') {
+    if (rule === 'count') return refuse('Too few systems are left for the shared systems. Use fewer slices.')
+    if (BALANCE.includes(rule) || FIXED.includes(rule) || !reasons[rule]) return refuse('The shared systems drawn this time could not be balanced. Try again, and a new set will be drawn.')
+    return refuse(`No shared systems meet the slice rules with these slices. Loosen the rule for ${reasons[rule]}.`)
+  }
+  const where = drawn === 'kept' ? 'and keeps the current slices' : 'with these expansions'
+  if (rule === 'count') return refuse('Too few systems are left for this many slices. Choose fewer slices.')
+  if (BALANCE.includes(rule)) return refuse(`The ${drawn === 'kept' ? 'slices' : 'slices and shared systems'} drawn this time could not be balanced. Try again to draw a new set, or choose fewer slices.`)
+  if (FIXED.includes(rule) || !reasons[rule]) return refuse(`No set of slices meets the slice rules ${where}. Choose fewer slices, or loosen the slice rules.`)
+  return refuse(`No set of slices meets the slice rules ${where}. Loosen the rule for ${reasons[rule]}.`)
+}
 
 const MOSTLY = 0.8
 
 const worstOf = (counts: Map<string, number>) => [...counts].sort((a, b) => b[1] - a[1])[0]
 export const mostFailed = (work: Work, otherwise: string) => worstOf(work.set)?.[0] ?? otherwise
 
-export const impossible = (work: Work, kept: boolean) => {
+export const impossible = (work: Work, drawn: Drawn) => {
   const slice = worstOf(work.slice)
   const sliceBlocks = !!slice && slice[1] >= MOSTLY * work.draws
   const [worst] = (work.set.size && work.full > work.short && !sliceBlocks ? worstOf(work.set) : slice) ?? ['value']
-  return blocked(worst, kept)
+  return blocked(worst, drawn)
 }
 
 export function weighted<T extends { weight: number }>(choices: readonly T[], chance: Chance): T {
@@ -66,14 +75,15 @@ export function weighted<T extends { weight: number }>(choices: readonly T[], ch
   return choices.find((c) => (at -= c.weight) < 0)!
 }
 
-export function checkCount(count: number, expansions: readonly Expansion[], style: Style) {
-  const most = maxSlices(expansions, style)
+const tooMany = (count: number, most: number) => {
   if (count > most) throw new GameError('invalid', `These expansions allow at most ${most} slices.`, 'count')
 }
 
+export const checkCount = (count: number, expansions: readonly Expansion[], style: Style, players: number) => tooMany(count, maxSlices(expansions, style, players))
+
 function checkPossible(count: number, expansions: readonly Expansion[], rules: SliceRules, keep: readonly string[][], work: Work, style: Style, used: ReadonlySet<string>) {
   work.left -= 1
-  checkCount(count, expansions, style)
+  tooMany(count, tierLimit(expansions, style))
   const tiered = tieredTiles(expansions)
   const pool = [...new Set([...Object.values(tiered).flat().filter((id) => !used.has(id)), ...keep.flat()])]
   const holders = (test: (id: string) => boolean) => Math.min(count, pool.filter(test).length)
@@ -106,10 +116,12 @@ function toFront(pools: Record<Tier, string[]>, id: string) {
 }
 
 const counted = (tiers: readonly Tier[]) => tiers.reduce((n, tier) => ({ ...n, [tier]: n[tier] + 1 }), { high: 0, med: 0, low: 0, red: 0 } as Record<Tier, number>)
+const countsOf = new Map(Object.values(tierChoices).flat().map((c) => [c, counted(c.tiers)]))
 
 function tiersFor(style: Style, musts: readonly string[], chance: Chance): readonly Tier[] {
+  if (!musts.length) return weighted(tierChoices[style], chance).tiers
   const need = counted(musts.map((id) => tierOf.get(id)!))
-  const fitting = tierChoices[style].filter((c) => (Object.keys(need) as Tier[]).every((tier) => counted(c.tiers)[tier] >= need[tier]))
+  const fitting = tierChoices[style].filter((c) => (Object.keys(need) as Tier[]).every((tier) => countsOf.get(c)![tier] >= need[tier]))
   return weighted(fitting.length ? fitting : tierChoices[style], chance).tiers
 }
 
@@ -165,7 +177,7 @@ function serves(slice: readonly string[], failing: readonly string[], rules: Sli
 
 const roomIn = (style: Style): Record<Tier, number> => {
   const most = { high: 0, med: 0, low: 0, red: 0 }
-  for (const { tiers } of tierChoices[style]) for (const [tier, n] of Object.entries(counted(tiers)) as [Tier, number][]) most[tier] = Math.max(most[tier], n)
+  for (const c of tierChoices[style]) for (const [tier, n] of Object.entries(countsOf.get(c)!) as [Tier, number][]) most[tier] = Math.max(most[tier], n)
   return most
 }
 
@@ -220,7 +232,7 @@ function attempts(slots: readonly (string[] | null)[], expansions: readonly Expa
 
 export function fill(slots: readonly (string[] | null)[], expansions: readonly Expansion[], rules: SliceRules, chance: Chance, style: Style = 'milty', used: ReadonlySet<string> = new Set(), work: Work = newWork()): string[][] {
   checkPossible(slots.length, expansions, rules, known(slots), work, style, used)
-  return attempts(slots, expansions, rules, chance, work, ATTEMPTS, style, used) ?? (() => { throw impossible(work, slots.some((s) => s !== null)) })()
+  return attempts(slots, expansions, rules, chance, work, ATTEMPTS, style, used) ?? (() => { throw impossible(work, slots.some((s) => s !== null) ? 'kept' : 'all') })()
 }
 
 export const redrawn = (slots: readonly (string[] | null)[], expansions: readonly Expansion[], rules: SliceRules, chance: Chance, style: Style, used: ReadonlySet<string>, work: Work): string[][] | null =>
@@ -254,7 +266,7 @@ export function keepPassing(slices: readonly string[][], expansions: readonly Ex
     if (made) return made
     const failing = work.last ? setFails(work.last, rules, style) : []
     const candidates = slots.flatMap((slice, i) => (slice ? [{ i, score: serves(slice, failing, rules, work.last ?? [], style) }] : []))
-    if (!candidates.length || work.left <= 0) throw impossible(work, false)
+    if (!candidates.length || work.left <= 0) throw impossible(work, 'all')
     slots[candidates.sort((a, b) => a.score - b.score || a.i - b.i)[0]!.i] = null
     work.last = null
   }

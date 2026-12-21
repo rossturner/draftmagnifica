@@ -2,32 +2,18 @@ import { GameError } from '../draft/model.ts'
 import { tileById } from '../map/tiles.ts'
 import { isOpen } from '../map/value.ts'
 import { FRONT_SLOT, HOME_SLOTS, PATH_SLOTS, slotsOf } from './slots.ts'
-import { NUCLEUS_FEWEST_PLANETS, NUCLEUS_MOST_LEGENDARY, NUCLEUS_MOST_PLANETS, redsWanted, spread, type Style, usualRules } from './styles.ts'
+import { NUCLEUS_FEWEST_PLANETS, NUCLEUS_MOST_LEGENDARY, NUCLEUS_MOST_PLANETS, redsWanted, type SliceRules, spread, type Style, usualRules } from './styles.ts'
 import { tierOf } from './tiers.ts'
 import { optimal, sliceValue } from './value.ts'
 
-export interface SliceRules {
-  minValue: number
-  maxValue: number
-  minResources: number
-  minInfluence: number
-  minOpen: number
-  minAlpha: number
-  minBeta: number
-  minLegendary: number
-  maxLegendary: number
-  safePath: number
-  frontPlanet: number
-  highNext: number
-}
-
-export { usualRules }
+export { type SliceRules, usualRules }
 export const ruleNames = Object.keys(usualRules) as (keyof SliceRules)[]
 
-const tile = (id: string) => tileById.get(id)!
+export const tile = (id: string) => tileById.get(id)!
 export const has = (kind: string) => (id: string) => tile(id).worm.includes(kind)
 export const legendary = (id: string) => tile(id).planets.some((p) => p.leg)
-const anomaly = (id: string) => tile(id).anom.length > 0
+export const anomaly = (id: string) => tile(id).anom.length > 0
+export const red = (id: string) => tile(id).type === 'red'
 
 export const near = (a: string, b: string) => {
   const [aq, ar] = a.split(',').map(Number) as [number, number]
@@ -94,8 +80,6 @@ export function setFails(slices: readonly string[][], rules: SliceRules, style: 
   if (slices.filter((s) => highNext(s, style)).length < rules.highNext) fails.push('highNext')
   return fails
 }
-
-const red = (id: string) => tile(id).type === 'red'
 
 export const onBoard = (players: number, slices: readonly string[][], style: Style) => slices.map((slice) => ({ slice, value: sliceValue(slice, style) })).sort((a, b) => b.value - a.value).slice(0, players).map(({ slice }) => slice)
 

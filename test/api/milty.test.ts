@@ -26,6 +26,7 @@ describe('a Milty draft', () => {
     const seen = await game.players[0]!.browser.ok<GameView>('GET', game.path)
     expect(seen.milty!.slices).toEqual([])
   })
+
   it('stores an EQ game’s style, slices and fixed systems and gives them back unchanged', async () => {
     const game = await setUp({ ...miltyGame, milty: { ...miltyGame.milty, style: 'eq', rules: usualRulesFor.eq } })
     const first = await game.organiser.ok<GameView>('GET', game.path)
