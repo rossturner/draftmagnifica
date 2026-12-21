@@ -193,9 +193,6 @@ function Drafting({ game }: { game: Game }) {
     <>
       <Header game={game} />
       <Box component="section" aria-label={g.steps} sx={{ mt: 3 }}>
-        <Typography variant="overline" color="primary" component="h2" sx={{ display: 'block', mb: 1.5 }}>
-          {g.steps}
-        </Typography>
         <Typography sx={{ mb: 2.5 }}>{intro}</Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: buildingMap(game) || miltyPicking ? 'minmax(0, 1fr)' : { xs: '1fr', md: '7fr 5fr' }, gap: 3, alignItems: 'start' }}>
           <Stack spacing={3}>
