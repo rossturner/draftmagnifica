@@ -13,7 +13,7 @@ import { type Colouring, colourOf, countOutside, systemsOn } from '../map/scene.
 import { SeatsTable } from '../map/SeatsTable.tsx'
 import { SystemInfo } from '../map/SystemInfo.tsx'
 import { ChooseLayout } from './ChooseLayout.tsx'
-import { type DrawnMap, gameMap, mapEditing, recordOf } from './gameMap.ts'
+import { type DrawnMap, gameMap, mapEditing, recordOf, withFixed } from './gameMap.ts'
 import { assigning, buildingMap, drafting, type Game, type GamePlayer, playerIn, systemModeOf } from './model.ts'
 import { PlacedBy } from './PlacedBy.tsx'
 import { PlayerIcon, PlayerName } from './PlayerName.tsx'
@@ -152,7 +152,7 @@ export function MapCard({ game, height = 340 }: { game: Game; height?: number })
   const [enlarged, setEnlarged] = useState(false)
   const [choosing, setChoosing] = useState(false)
   useBusy(choosing)
-  const drawn = useMemo(() => gameMap(game), [game])
+  const drawn = useMemo(() => withFixed(gameMap(game), game), [game])
   const usable = game.map.fits ? drawn : null
   const seated = game.players.some((p) => p.seat !== null)
   const done = game.players.filter((p) => p.submitted).length

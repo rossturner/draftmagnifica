@@ -33,6 +33,11 @@ export function gameMap(game: Game) {
   return { saved, map: withPlayersHomes(game, saved.map), seats: seatsOn(game, saved.map), placers }
 }
 
+export function withFixed<T extends { map: { tiles: Record<string, string> } }>(drawn: T | null, game: Game): T | null {
+  const fixed = game.milty?.fixed ?? {}
+  return drawn && Object.keys(fixed).length ? { ...drawn, map: { ...drawn.map, tiles: { ...drawn.map.tiles, ...fixed } } } : drawn
+}
+
 export type MapEditing = 'everything' | 'systems' | 'layout'
 
 export function mapEditing(game: Game): MapEditing | 'closed' {

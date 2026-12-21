@@ -5,7 +5,7 @@ import { copy } from '../copy.ts'
 import { GameMapView } from '../game/GameMap.tsx'
 import { StartDraft } from '../game/Manage.tsx'
 import { SystemDialog } from '../game/SystemDialog.tsx'
-import { gameMap } from '../game/gameMap.ts'
+import { gameMap, withFixed } from '../game/gameMap.ts'
 import type { Game } from '../game/model.ts'
 import { useChange } from '../game/useChange.ts'
 import { useBusy } from '../live/busy.ts'
@@ -39,10 +39,7 @@ export function SliceCheck({ game }: { game: Game }) {
   useBusy(rules)
   const milty = game.milty!
   const shared = milty.style !== 'milty'
-  const drawn = useMemo(() => {
-    const base = gameMap(game)
-    return base && { ...base, map: { ...base.map, tiles: { ...base.map.tiles, ...game.milty!.fixed } } }
-  }, [game])
+  const drawn = useMemo(() => withFixed(gameMap(game), game), [game])
   const param = { gameId: game.id }
   const reroll = (slice: number | null) => change.mutate(() => answer(api.games[':gameId'].milty.reroll.$post({ param, json: { slice } })))
   const save = (next: SliceRules) => change.mutate(() => answer(api.games[':gameId'].milty.rules.$put({ param, json: { rules: next } })), { onSuccess: () => setRules(false) })
@@ -60,7 +57,7 @@ export function SliceCheck({ game }: { game: Game }) {
           <StartDraft game={game} change={change} />
           {random && <Button variant="outlined" onClick={() => reroll(null)} disabled={change.isPending}>{words.check.rerollAll}</Button>}
           {shared && <Button variant="outlined" onClick={rerollShared} disabled={change.isPending}>{words.check.rerollShared}</Button>}
-          {random && <Button variant="outlined" onClick={() => { change.reset(); setRules(true) }}>{words.rulesButton}</Button>}
+          {(random || milty.style === 'eq') && <Button variant="outlined" onClick={() => { change.reset(); setRules(true) }}>{words.rulesButton}</Button>}
         </Stack>
         {milty.slices.length > 0 && <Typography variant="body2" sx={{ mb: 2 }}>{totals(milty.slices, milty.fixed, milty.style)}</Typography>}
         {shared && drawn && (
@@ -80,7 +77,7 @@ export function SliceCheck({ game }: { game: Game }) {
           ))}
         </Box>
       </CardContent>
-      {rules && <SliceRulesDialog style={milty.style} rules={milty.rules} error={change.error?.message} onSave={save} onClose={() => setRules(false)} />}
+      {rules && <SliceRulesDialog style={milty.style} pasted={!random} rules={milty.rules} error={change.error?.message} onSave={save} onClose={() => setRules(false)} />}
       {system && drawn && <SystemDialog game={game} drawn={drawn} at={system} onClose={() => setSystem(null)} />}
     </Card>
   )

@@ -72,6 +72,8 @@ function useEntry(gameId: string): Entry & { retry: () => void } {
   return { ...entry, retry: () => setAttempt((count) => count + 1) }
 }
 
+const miltyIntro = (game: Game) => g.introMilty((game.milty?.style ?? 'milty') !== 'milty')
+
 function stepContent(game: Game, change: Change, placing: Placing, key: StepKey, state: 'now' | 'done'): ReactNode {
   const playing = !!game.me
   if (key === 'bans') {
@@ -141,7 +143,7 @@ function stepContent(game: Game, change: Change, placing: Placing, key: StepKey,
       </>
     )
   }
-  if (key === 'milty') return <MiltyDraft game={game} intro={g.introMilty((game.milty?.style ?? 'milty') !== 'milty')} />
+  if (key === 'milty') return <MiltyDraft game={game} intro={miltyIntro(game)} />
   if (key === 'map') {
     return (
       <Stack spacing={3}>
@@ -180,7 +182,7 @@ function Drafting({ game }: { game: Game }) {
   const manageChange = useChange(game.id)
   const placing = usePlacing(game)
   const intro =
-    game.setup === 'milty' ? g.introMilty((game.milty?.style ?? 'milty') !== 'milty') : game.method === 'dealt_sets' ? g.introSelection(numberWord(game.setSize ?? 0)) : game.method === 'assigned' ? g.introAssigned(game.systemMode === 'players') : g.introBanRank
+    game.setup === 'milty' ? miltyIntro(game) : game.method === 'dealt_sets' ? g.introSelection(numberWord(game.setSize ?? 0)) : game.method === 'assigned' ? g.introAssigned(game.systemMode === 'players') : g.introBanRank
   const miltyPicking = game.setup === 'milty' && game.stage === 'picking'
   const wide = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true })
   if (miltyPicking && game.milty?.turn && !wide) return <MiltyDraft game={game} intro={intro} />

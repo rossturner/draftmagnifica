@@ -251,51 +251,49 @@ function Form({
         {milty && miltyNeed !== null && <FormHelperText error>{f.miltyGone}</FormHelperText>}
       </Section>
       {milty && (
-        <Section title={f.slices} cards>
-          <ChoiceCards
-            label={f.slices}
-            value={values.style}
-            onChange={(style: Style) => set({ style, rules: usualRulesFor[style] })}
-            choices={[
-              { value: 'milty', ...f.styleCards.milty, art: 'styleMilty' },
-              { value: 'eq', ...f.styleCards.eq, art: 'styleEq' },
-              { value: 'nucleus', ...f.styleCards.nucleus, ...(nucleusFits ? {} : { text: f.styleNeeds.nucleus }), art: 'styleNucleus', disabled: !nucleusFits },
-            ]}
-          />
-          {styleNeed(values) !== null && <FormHelperText error>{f.styleGone}</FormHelperText>}
-          <Box sx={{ mt: 2 }}>
-            <MiltySlices values={values} errors={errors} set={set} />
-          </Box>
-        </Section>
-      )}
-      {milty && (
-        <Section title={f.factions} cards>
-          <ChoiceCards
-            label={f.factions}
-            value={values.miltyBans ? 'bans' : 'pool'}
-            onChange={(choice) => set({ miltyBans: choice === 'bans' })}
-            choices={[
-              { value: 'pool', ...f.miltyFactionCards.pool, art: 'miltyPool' },
-              { value: 'bans', ...f.miltyFactionCards.bans, art: 'miltyBans' },
-            ]}
-          />
-          <Box sx={{ mt: 2 }}>
-            <MiltyFactions values={values} errors={errors} set={set} />
-          </Box>
-        </Section>
-      )}
-      {milty && (
-        <Section title={f.pickOrder} cards>
-          <ChoiceCards
-            label={f.pickOrder}
-            value={values.orderMode}
-            onChange={(orderMode: OrderMode) => set({ orderMode })}
-            choices={[
-              { value: 'random', ...f.pickOrderCards.random, art: 'seatsRandom' },
-              { value: 'manual', ...f.pickOrderCards.manual, art: 'seatsManual' },
-            ]}
-          />
-        </Section>
+        <>
+          <Section title={f.slices} cards>
+            <ChoiceCards
+              label={f.slices}
+              value={values.style}
+              onChange={(style: Style) => set({ style, rules: usualRulesFor[style] })}
+              choices={[
+                { value: 'milty', ...f.styleCards.milty, art: 'styleMilty' },
+                { value: 'eq', ...f.styleCards.eq, art: 'styleEq' },
+                { value: 'nucleus', ...f.styleCards.nucleus, ...(nucleusFits ? {} : { text: f.styleNeeds.nucleus }), art: 'styleNucleus', disabled: !nucleusFits },
+              ]}
+            />
+            {styleNeed(values) !== null && <FormHelperText error>{f.styleGone}</FormHelperText>}
+            <Box sx={{ mt: 1.5 }}>
+              <MiltySlices values={values} errors={errors} set={set} />
+            </Box>
+          </Section>
+          <Section title={f.factions} cards>
+            <ChoiceCards
+              label={f.factions}
+              value={values.miltyBans ? 'bans' : 'pool'}
+              onChange={(choice) => set({ miltyBans: choice === 'bans' })}
+              choices={[
+                { value: 'pool', ...f.miltyFactionCards.pool, art: 'miltyPool' },
+                { value: 'bans', ...f.miltyFactionCards.bans, art: 'miltyBans' },
+              ]}
+            />
+            <Box sx={{ mt: 1.5 }}>
+              <MiltyFactions values={values} errors={errors} set={set} />
+            </Box>
+          </Section>
+          <Section title={f.pickOrder} cards>
+            <ChoiceCards
+              label={f.pickOrder}
+              value={values.orderMode}
+              onChange={(orderMode: OrderMode) => set({ orderMode })}
+              choices={[
+                { value: 'random', ...f.pickOrderCards.random, art: 'seatsRandom' },
+                { value: 'manual', ...f.pickOrderCards.manual, art: 'seatsManual' },
+              ]}
+            />
+          </Section>
+        </>
       )}
       {!milty && (
         <>

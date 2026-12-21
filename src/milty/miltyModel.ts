@@ -4,6 +4,7 @@ import type { Game, GamePlayer } from '../game/model.ts'
 
 export type Kind = 'faction' | 'slice' | 'seat'
 export const sliceLetter = (index: number) => String.fromCharCode(65 + index)
+export const SLICE_AT = [[-1, 0], [0, -1], [1, -1], [-1, -1], [0, -2]] as const
 
 export type MadePick = NonNullable<Game['milty']>['picks'][number]
 

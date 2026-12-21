@@ -5,8 +5,8 @@ import { copy } from '../copy.ts'
 import { systemLabel } from '../map/labels.ts'
 import { hexPoints } from '../map/scene.ts'
 import { SystemTile } from '../map/SystemTile.tsx'
+import { SLICE_AT } from './miltyModel.ts'
 
-const AT = [[-1, 0], [0, -1], [1, -1], [-1, -1], [0, -2]] as const
 const half = Math.sqrt(3) / 4
 const HEX = 'polygon(25.8% 1.7%, 74.2% 1.7%, 98.3% 50%, 74.2% 98.3%, 25.8% 98.3%, 1.7% 50%)'
 const across = 2.5
@@ -14,7 +14,7 @@ const place = ([q, r]: readonly [number, number]) => ({ x: 0.75 * q, y: 2 * half
 const at = (x: number, y: number, top: number, down: number) => ({ left: `${((x + 1.25 - 0.5) / across) * 100}%`, top: `${((y - top) / down) * 100}%`, width: `${100 / across}%` })
 
 export function SlicePicture({ tiles, style, width, onSystem }: { tiles: readonly string[]; style: Style; width: number; onSystem?: (tile: string) => void }) {
-  const slots = styleSlots[style].map((slot) => place(AT[slot]!))
+  const slots = styleSlots[style].map((slot) => place(SLICE_AT[slot]!))
   const top = Math.min(0, ...slots.map((s) => s.y))
   const down = 2 * half - top
   return (

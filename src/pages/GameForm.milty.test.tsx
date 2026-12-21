@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { usualRulesFor } from '../../worker/milty/styles.ts'
 import { catalogue, names, organiser, player, view } from '../test/fixtures.ts'
 import { blank, check, fromGame, newRow, toBody } from './gameForm.ts'
-import { enter, renderAt } from '../test/render.tsx'
+import { enter, refuse, renderAt } from '../test/render.tsx'
 
 it('creates a Milty EQ game with pasted slices, bans and a pick order set by the organiser', async () => {
   const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
@@ -11,7 +11,7 @@ it('creates a Milty EQ game with pasted slices, bans and a pick order set by the
   for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Add a player' }))
   await user.click(await screen.findByRole('radio', { name: /Milty draft/ }))
   await user.click(within(screen.getByRole('radiogroup', { name: 'Slices' })).getByRole('radio', { name: /Milty EQ/ }))
-  await user.click(screen.getByRole('radio', { name: /Pasted/ }))
+  await user.click(within(screen.getByRole('radiogroup', { name: 'Slices made' })).getByRole('radio', { name: /Set by you/ }))
   await enter(user, screen.getByRole('textbox', { name: /Slices/ }), '26, 41, 69, 30\n64, 43, 27, 59\n65, 44, 28, 60\n66, 45, 29, 61\n72, 46, 31, 62\n73, 47, 32, 63')
   await user.click(within(screen.getByRole('radiogroup', { name: 'Factions' })).getByRole('radio', { name: /Bans first/ }))
   await user.click(within(screen.getByRole('radiogroup', { name: 'Pick order' })).getByRole('radio', { name: /Set by you/ }))
@@ -25,6 +25,19 @@ it('creates a Milty EQ game with pasted slices, bans and a pick order set by the
   )
 })
 
+it('shows why the site refused a Milty EQ game with pasted slices', async () => {
+  const message = 'The pasted slices hold 4 legendary planets, and the slice rules allow at most 3.'
+  const { user } = renderAt('/games/new', { ...organiser, 'POST /api/games': refuse(400, message, 'rules') })
+  await enter(user, await screen.findByLabelText('Title'), 'Solstice Showdown')
+  for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Add a player' }))
+  await user.click(await screen.findByRole('radio', { name: /Milty draft/ }))
+  await user.click(within(screen.getByRole('radiogroup', { name: 'Slices' })).getByRole('radio', { name: /Milty EQ/ }))
+  await user.click(within(screen.getByRole('radiogroup', { name: 'Slices made' })).getByRole('radio', { name: /Set by you/ }))
+  await enter(user, screen.getByRole('textbox', { name: /Slices/ }), '26, 41, 98, 30\n64, 43, 27, 59\n65, 44, 28, 60\n66, 45, 29, 61\n72, 46, 97, 62\n73, 47, 32, 63')
+  await user.click(screen.getByRole('button', { name: 'Create game' }))
+  expect(await screen.findByText(message)).toBeTruthy()
+})
+
 it('does not hold a Milty form back for a dealt-sets size that Milty does not use', () => {
   const players = [newRow(null, 'Rachel'), newRow(), newRow(), newRow(), newRow()]
   const errors = check({ ...blank, title: 'Solstice Showdown', players, setup: 'milty', method: 'dealt_sets', setSize: 99 }, catalogue)
@@ -32,7 +45,8 @@ it('does not hold a Milty form back for a dealt-sets size that Milty does not us
 })
 
 it('keeps the style of a Milty EQ game when its settings are saved', () => {
-  const milty = { style: 'eq' as const, sliceCount: 7, poolSize: 9, bans: false, source: 'random' as const, orderMode: 'random' as const, rules: usualRulesFor.eq, slices: [], fixed: {}, pool: [], order: [], picks: [], turn: null, canTakeBack: false }
+  const rules = { ...usualRulesFor.eq, maxValue: 9, minAlpha: 1 }
+  const milty = { style: 'eq' as const, sliceCount: 7, poolSize: 9, bans: false, source: 'random' as const, orderMode: 'random' as const, rules, slices: [], fixed: {}, pool: [], order: [], picks: [], turn: null, canTakeBack: false }
   const game = view({ setup: 'milty', players: names.slice(0, 6).map((name, i) => player(`p${i}`, name)), milty })
-  expect(toBody(fromGame(game), catalogue).milty).toMatchObject({ style: 'eq', rules: usualRulesFor.eq })
+  expect(toBody(fromGame(game), catalogue).milty).toMatchObject({ style: 'eq', rules })
 })

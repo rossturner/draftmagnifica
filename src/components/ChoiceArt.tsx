@@ -1,5 +1,6 @@
 import type { ReactNode, SVGProps } from 'react'
 import { type Style, styleSlots } from '../../worker/milty/styles.ts'
+import { SLICE_AT } from '../milty/miltyModel.ts'
 import { gold, paper } from '../theme.ts'
 
 export type ArtName =
@@ -79,8 +80,6 @@ const ring = (cx: number, cy: number, radius: number, n: number, draw: (x: numbe
     return draw(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle), i)
   })
 
-const SLICE_AT = [[-1, 0], [0, -1], [1, -1], [-1, -1], [0, -2]] as const
-
 const SliceShape = ({ style }: { style: Style }) => (
   <g>
     {SLICE_AT.map(([q, r], slot) => (
@@ -90,7 +89,7 @@ const SliceShape = ({ style }: { style: Style }) => (
   </g>
 )
 
-const Card = ({ x, fill = PAPER }: { x: number; fill?: string }) => <rect x={x} y="21" width="14" height="20" rx="2" fill={fill} />
+const FactionCard = ({ x, fill = PAPER }: { x: number; fill?: string }) => <rect x={x} y="21" width="14" height="20" rx="2" fill={fill} />
 
 const art: Record<ArtName, () => ReactNode> = {
   steps: () => (
@@ -133,7 +132,7 @@ const art: Record<ArtName, () => ReactNode> = {
   miltyPool: () => (
     <g>
       {[17, 35, 53, 71, 89].map((x, i) => (
-        <Card key={x} x={x} fill={i === 2 ? gold : PAPER} />
+        <FactionCard key={x} x={x} fill={i === 2 ? gold : PAPER} />
       ))}
       <Die x={54} y={46} s={12} />
     </g>
@@ -144,7 +143,7 @@ const art: Record<ArtName, () => ReactNode> = {
       <path d="M20.2 23.2 L35.8 38.8" />
       <path d="M48 31 H60 M56 27 L60 31 L56 35" />
       {[68, 86].map((x, i) => (
-        <Card key={x} x={x} fill={i === 0 ? gold : PAPER} />
+        <FactionCard key={x} x={x} fill={i === 0 ? gold : PAPER} />
       ))}
     </g>
   ),

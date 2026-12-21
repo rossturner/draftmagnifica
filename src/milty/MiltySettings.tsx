@@ -34,6 +34,7 @@ function CountField({ label, value, fallback, error, onChange }: { label: string
 export function MiltySlices({ values, errors, set }: Props) {
   const [rulesOpen, setRulesOpen] = useState(false)
   const random = values.source === 'random'
+  const ruled = random || values.style === 'eq'
   return (
     <Stack spacing={1.5}>
       <SmallChoice
@@ -43,15 +44,7 @@ export function MiltySlices({ values, errors, set }: Props) {
         choices={[{ value: 'random', title: m.source.random, text: '' }, { value: 'pasted', title: m.source.pasted, text: '' }]}
       />
       {random ? (
-        <>
-          <CountField label={m.sliceCount} value={values.sliceCount} fallback={values.players.length + 1} error={errors.sliceCount ?? errors.count} onChange={(sliceCount) => set({ sliceCount })} />
-          <Box>
-            <Button variant="outlined" onClick={() => setRulesOpen(true)}>
-              {m.rulesButton}
-            </Button>
-            {errors.rules && <FormHelperText error>{errors.rules}</FormHelperText>}
-          </Box>
-        </>
+        <CountField label={m.sliceCount} value={values.sliceCount} fallback={values.players.length + 1} error={errors.sliceCount ?? errors.count} onChange={(sliceCount) => set({ sliceCount })} />
       ) : (
         <TextField
           multiline
@@ -64,9 +57,20 @@ export function MiltySlices({ values, errors, set }: Props) {
           helperText={errors.pasted ?? errors.count ?? m.pastedHelp(sliceSize(values.style))}
         />
       )}
+      {(ruled || errors.rules) && (
+        <Box>
+          {ruled && (
+            <Button variant="outlined" onClick={() => setRulesOpen(true)}>
+              {m.rulesButton}
+            </Button>
+          )}
+          {errors.rules && <FormHelperText error>{errors.rules}</FormHelperText>}
+        </Box>
+      )}
       {rulesOpen && (
         <SliceRulesDialog
           style={values.style}
+          pasted={!random}
           rules={values.rules}
           onSave={(rules) => {
             set({ rules })

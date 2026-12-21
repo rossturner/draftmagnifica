@@ -22,7 +22,7 @@ export function About({ game }: { game: Game }) {
     ? [
         ...common,
         [f.setup, [copy.milty.title]],
-        [copy.milty.slices, [a.sliceCount(milty.sliceCount), ...(milty.source === 'pasted' ? [copy.milty.source.pasted] : [])]],
+        [copy.milty.slices, [f.styleCards[milty.style].title, a.sliceCount(milty.sliceCount), ...(milty.source === 'pasted' ? [a.slicesPasted] : [])]],
         [copy.milty.pool, [a.poolSize(milty.poolSize)]],
         [copy.milty.bans, [milty.bans ? a.bansOn : a.bansOff]],
         [f.pickOrder, [milty.orderMode === 'manual' ? a.pickOrderManual : f.pickOrderCards.random.title]],
