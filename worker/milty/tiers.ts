@@ -1,4 +1,5 @@
 import { drawableFrom, type Expansion } from '../map/tiles.ts'
+import type { Style } from './styles.ts'
 
 export type Tier = 'high' | 'med' | 'low' | 'red'
 
@@ -22,7 +23,10 @@ export function tieredTiles(expansions: readonly Expansion[]): Record<Tier, stri
   return out
 }
 
-export function maxSlices(expansions: readonly Expansion[]): number {
+export function maxSlices(expansions: readonly Expansion[], style: Style = 'milty'): number {
   const t = tieredTiles(expansions)
+  const blue = t.high.length + t.med.length + t.low.length
+  if (style === 'eq') return Math.min(Math.floor(blue / 3), t.red.length)
+  if (style === 'nucleus') return Math.min(Math.floor(blue / 2), t.red.length)
   return Math.min(t.high.length, t.med.length, t.low.length, Math.floor(t.red.length / 2))
 }

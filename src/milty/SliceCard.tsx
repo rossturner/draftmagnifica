@@ -51,7 +51,7 @@ export function SliceCard({ game, index, action, onSystem }: { game: Game; index
   const tiles = slices[index]!
   const letter = sliceLetter(index)
   const value = sliceValue(tiles)
-  const best = Math.max(...slices.map(sliceValue))
+  const best = Math.max(...slices.map((s) => sliceValue(s)))
   const spend = optimal(tiles)
   return (
     <Card component="section" aria-labelledby={heading} variant="outlined">

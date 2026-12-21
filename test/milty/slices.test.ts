@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { spaceKey } from '../../worker/map/spaces.ts'
 import { tileById, tiles as allTiles } from '../../worker/map/tiles.ts'
-import { tieredTiles } from '../../worker/milty/tiers.ts'
-import { optimal, sliceReport, sliceValue } from '../../worker/milty/value.ts'
+import { maxSlices, tieredTiles } from '../../worker/milty/tiers.ts'
+import { optimal, sliceMap, sliceReport, sliceValue } from '../../worker/milty/value.ts'
 import { isOpen } from '../../worker/map/value.ts'
 import { GameError } from '../../worker/draft/model.ts'
 import { keepPassing, makeSlices, rerollSlice, resized } from '../../worker/milty/make.ts'
-import { setFails, sliceFails, usualRules } from '../../worker/milty/rules.ts'
+import { placementFails, safePath, setFails, sliceFails, usualRules } from '../../worker/milty/rules.ts'
 import { readSlices, writeSlices } from '../../worker/milty/paste.ts'
 import { seeded } from '../draft/fixtures.ts'
 import { HOME_SLOTS, MILTY_LAYOUTS, miltyLayout, slotsOf } from '../../worker/milty/slots.ts'
+import { fixedSpaces, sliceKeys, styleFits, styles, redsWanted } from '../../worker/milty/styles.ts'
 
 describe('slots', () => {
   it('puts every system space of each Milty layout in exactly one seat slot', () => {
@@ -19,6 +20,52 @@ describe('slots', () => {
       expect(slotted).toEqual(systems)
       expect(slotsOf(players)).toHaveLength(players)
     }
+  })
+})
+
+describe('styles', () => {
+  it('puts every system space of each layout in exactly one slice slot or fixed space, for every style that fits', () => {
+    for (const style of styles) {
+      for (const players of Object.keys(MILTY_LAYOUTS).map(Number).filter((p) => styleFits(style, p))) {
+        const systems = miltyLayout(players).spaces.filter((s) => s.kind === 'system').map(spaceKey).sort()
+        const covered = [...Array.from({ length: players }, (_, seat) => sliceKeys(style, players, seat)).flat(), ...fixedSpaces(style, players)].sort()
+        expect(covered).toEqual(systems)
+      }
+    }
+  })
+
+  it('fixes only each seat’s slot 3 in Milty EQ and slots 3 and 4 in Nucleus for 6 players', () => {
+    expect(fixedSpaces('milty', 6)).toEqual([])
+    expect(fixedSpaces('eq', 6).sort()).toEqual(slotsOf(6).map((slots) => slots[3]!).sort())
+    expect(fixedSpaces('nucleus', 6).sort()).toEqual(slotsOf(6).flatMap((slots) => [slots[3]!, slots[4]!]).sort())
+    expect(fixedSpaces('nucleus', 8)).toHaveLength(16)
+  })
+
+  it('lets Nucleus be played only by 6 or 8 players', () => {
+    expect([4, 5, 6, 7, 8].filter((p) => styleFits('nucleus', p))).toEqual([6, 8])
+  })
+
+  it('wants 11 red systems for every 30 system spaces', () => {
+    expect(redsWanted(6)).toBe(11)
+    expect(redsWanted(8)).toBe(Math.floor((11 * miltyLayout(8).spaces.filter((s) => s.kind === 'system').length) / 30))
+  })
+
+  it('values an EQ slice as the same systems placed in slots 0, 1, 2 and 4 of seat 1', () => {
+    const slice = ['26', '41', '69', '30']
+    expect(sliceValue(slice, 'eq')).toBeCloseTo(sliceReport(slice, 'eq').value, 9)
+    expect(sliceMap(slice, 'eq').tiles).toEqual(Object.fromEntries([0, 1, 2, 4].map((slot, i) => [slotsOf(6)[0]![slot]!, slice[i]!])))
+  })
+
+  it('checks an EQ slice’s placement with its last system on the way to Mecatol Rex', () => {
+    const slice = ['41', '27', '28', '42']
+    expect(placementFails(slice, usualRules, 'eq')).toEqual([])
+    expect(placementFails(slice, usualRules)).toEqual(['anomalies'])
+    expect(safePath(slice, 'eq')).toBe(false)
+    expect(safePath(slice)).toBe(true)
+  })
+
+  it('allows as many slices as each style’s tier mix can fill', () => {
+    expect((['milty', 'eq', 'nucleus'] as const).map((style) => maxSlices(['pok'], style))).toEqual([9, 12, 18])
   })
 })
 

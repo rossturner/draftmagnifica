@@ -19,7 +19,7 @@ const words = copy.milty
 
 function totals(slices: readonly (readonly string[])[]) {
   const tiles = slices.flat()
-  const values = slices.map(sliceValue)
+  const values = slices.map((s) => sliceValue(s))
   return words.check.totals(
     tiles.filter(has('alpha')).length,
     tiles.filter(has('beta')).length,

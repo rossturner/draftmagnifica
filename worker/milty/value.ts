@@ -3,19 +3,20 @@ import type { GameMap } from '../map/spaces.ts'
 import { tileById } from '../map/tiles.ts'
 import { measure, type SeatReport, seatReports } from '../map/value.ts'
 import { slotsOf } from './slots.ts'
+import { type Style, styleSlots } from './styles.ts'
 
 const board = boardBySlug.get('6-standard')!
 const keys = slotsOf(6)[0]!
 const measured = measure({ spaces: board.spaces, tiles: {}, homes: {} })
 const first = measured.homes.findIndex((home) => home.seat === 0)
 
-const placed = (tiles: readonly string[]) => Object.fromEntries(tiles.map((tile, i) => [keys[i]!, tile]))
+const placed = (tiles: readonly string[], style: Style) => Object.fromEntries(tiles.map((tile, i) => [keys[styleSlots[style][i]!]!, tile]))
 
-export const sliceMap = (tiles: readonly string[]): GameMap => ({ spaces: board.spaces, tiles: placed(tiles), homes: {} })
+export const sliceMap = (tiles: readonly string[], style: Style = 'milty'): GameMap => ({ spaces: board.spaces, tiles: placed(tiles, style), homes: {} })
 
-export const sliceValue = (tiles: readonly string[]): number => measured.values(placed(tiles))[first]!
+export const sliceValue = (tiles: readonly string[], style: Style = 'milty'): number => measured.values(placed(tiles, style))[first]!
 
-export const sliceReport = (tiles: readonly string[]): SeatReport => seatReports(sliceMap(tiles)).find((report) => report.seat === 0)!
+export const sliceReport = (tiles: readonly string[], style: Style = 'milty'): SeatReport => seatReports(sliceMap(tiles, style)).find((report) => report.seat === 0)!
 
 export function optimal(tiles: readonly string[]) {
   const sum = { resources: 0, influence: 0, flex: 0 }
