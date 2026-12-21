@@ -511,7 +511,7 @@ Later steps change as well:
 **Other tools:**
 - **AsyncTI4** runs the whole mode, including the inaugural splice as a bag draft, splices and the edict phase, and supports Veiled Heart.
   - Its "Milty + later inaugural splice" setup has players snake-pick a pack of three reference cards, a slice and a King. Each player then assigns their cards to priority, home and starting units in secret, and priority order sets the seats.
-  - Its packs hold one strong, one weak and one random faction by priority number.
+  - Its packs hold one faction from the lowest third of priority numbers, one from the highest third and one at random from the rest. Its code calls these thirds strong and weak, but the rulebook uses the number only for the speaker and the seats. Low numbers tend to come with more expensive starting units, and show no clear pattern with home systems.
 - **TI4 Lab** drafts a King, a slice and a random pack in the snake. Players then choose their priority card and home system at the same time. It has no inaugural splice, and it sends the hidden choices to every browser.
 - **TI Assistant**, a game-day tracker, records each King's home and starting-unit factions, the inaugural splice result, splices, the tyrant and the edict resolved.
 - **The TTPG mod** adds a Twilight's Fall stage to its Milty draft.
