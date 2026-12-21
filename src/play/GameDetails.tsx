@@ -3,13 +3,32 @@ import { useId, useState } from 'react'
 import { copy } from '../copy.ts'
 import { About } from '../game/About.tsx'
 import { BansList } from '../game/BanRank.tsx'
+import { EditDetails } from '../game/Header.tsx'
 import { Manage } from '../game/Manage.tsx'
 import { type Game, miltyOf } from '../game/model.ts'
 import { PlayersCard } from '../game/PlayersCard.tsx'
 import { AssignedList } from '../game/Results.tsx'
 import { useChange } from '../game/useChange.ts'
+import { useBusy } from '../live/busy.ts'
 
 const p = copy.play
+
+function Note({ game }: { game: Game }) {
+  const change = useChange(game.id)
+  const [editing, setEditing] = useState(false)
+  useBusy(editing)
+  if (!game.note && !game.isOrganiser) return null
+  return (
+    <Box>
+      <Typography variant="h6" component="h3" gutterBottom>{game.note ? p.note : copy.game.editTitle}</Typography>
+      {game.note && <Typography sx={{ whiteSpace: 'pre-line' }}>{game.note}</Typography>}
+      {game.isOrganiser && (
+        <Button size="small" onClick={() => { change.reset(); setEditing(true) }} sx={{ mt: 1, ml: -1 }}>{copy.game.edit}</Button>
+      )}
+      {editing && <EditDetails game={game} change={change} onClose={() => setEditing(false)} />}
+    </Box>
+  )
+}
 
 function SharedScreen({ game }: { game: Game }) {
   const [copied, setCopied] = useState<boolean | null>(null)
@@ -46,12 +65,7 @@ export function GameDetails({ game, intro, onClose }: { game: Game; intro?: stri
       <DialogContent>
         <Stack spacing={3}>
           {intro && <Typography>{intro}</Typography>}
-          {game.note && (
-            <Box>
-              <Typography variant="h6" component="h3" gutterBottom>{p.note}</Typography>
-              <Typography sx={{ whiteSpace: 'pre-line' }}>{game.note}</Typography>
-            </Box>
-          )}
+          <Note game={game} />
           <SharedScreen game={game} />
           {game.isOrganiser && <Manage game={game} change={manageChange} />}
           {game.isOrganiser && <PlayersCard game={game} change={playersChange} />}

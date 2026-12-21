@@ -25,7 +25,7 @@ import { type Change, useChange } from './useChange.ts'
 const g = copy.game
 const f = copy.form
 
-function EditDetails({ game, change, onClose }: { game: Game; change: Change; onClose: () => void }) {
+export function EditDetails({ game, change, onClose }: { game: Game; change: Change; onClose: () => void }) {
   const [values, setValues] = useState<FormValues>({ ...blank, ...fromGame(game) })
   const [errors, setErrors] = useState<ReturnType<typeof check>>({})
   const set = (changes: Partial<FormValues>) => setValues((now) => ({ ...now, ...changes }))
