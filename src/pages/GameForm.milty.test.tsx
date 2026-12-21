@@ -1,23 +1,26 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { catalogue, organiser } from '../test/fixtures.ts'
-import { blank, check, newRow } from './gameForm.ts'
+import { usualRulesFor } from '../../worker/milty/styles.ts'
+import { catalogue, names, organiser, player, view } from '../test/fixtures.ts'
+import { blank, check, fromGame, newRow, toBody } from './gameForm.ts'
 import { enter, renderAt } from '../test/render.tsx'
 
-it('creates a Milty game with pasted slices and a pick order set by the organiser', async () => {
+it('creates a Milty EQ game with pasted slices, bans and a pick order set by the organiser', async () => {
   const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
   await enter(user, await screen.findByLabelText('Title'), 'Solstice Showdown')
   for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Add a player' }))
   await user.click(await screen.findByRole('radio', { name: /Milty draft/ }))
+  await user.click(within(screen.getByRole('radiogroup', { name: 'Slices' })).getByRole('radio', { name: /Milty EQ/ }))
   await user.click(screen.getByRole('radio', { name: /Pasted/ }))
-  await enter(user, screen.getByRole('textbox', { name: /Slices/ }), '26, 41, 69, 77, 30\n64, 43, 27, 67, 59\n65, 44, 28, 68, 60\n66, 45, 29, 39, 61\n72, 46, 31, 40, 62\n73, 47, 32, 42, 63')
+  await enter(user, screen.getByRole('textbox', { name: /Slices/ }), '26, 41, 69, 30\n64, 43, 27, 59\n65, 44, 28, 60\n66, 45, 29, 61\n72, 46, 31, 62\n73, 47, 32, 63')
+  await user.click(within(screen.getByRole('radiogroup', { name: 'Factions' })).getByRole('radio', { name: /Bans first/ }))
   await user.click(within(screen.getByRole('radiogroup', { name: 'Pick order' })).getByRole('radio', { name: /Set by you/ }))
   await user.click(screen.getByRole('button', { name: 'Create game' }))
   await waitFor(() =>
     expect(calls.find((c) => c.method === 'POST' && c.path === '/api/games')?.body).toMatchObject({
       setup: 'milty',
-      milty: { source: 'pasted', orderMode: 'manual', bans: false },
-      pasted: expect.stringContaining('26, 41, 69, 77, 30'),
+      milty: { style: 'eq', source: 'pasted', orderMode: 'manual', bans: true },
+      pasted: expect.stringContaining('26, 41, 69, 30'),
     }),
   )
 })
@@ -26,4 +29,10 @@ it('does not hold a Milty form back for a dealt-sets size that Milty does not us
   const players = [newRow(null, 'Rachel'), newRow(), newRow(), newRow(), newRow()]
   const errors = check({ ...blank, title: 'Solstice Showdown', players, setup: 'milty', method: 'dealt_sets', setSize: 99 }, catalogue)
   expect(errors).toEqual({})
+})
+
+it('keeps the style of a Milty EQ game when its settings are saved', () => {
+  const milty = { style: 'eq' as const, sliceCount: 7, poolSize: 9, bans: false, source: 'random' as const, orderMode: 'random' as const, rules: usualRulesFor.eq, slices: [], fixed: {}, pool: [], order: [], picks: [], turn: null, canTakeBack: false }
+  const game = view({ setup: 'milty', players: names.slice(0, 6).map((name, i) => player(`p${i}`, name)), milty })
+  expect(toBody(fromGame(game), catalogue).milty).toMatchObject({ style: 'eq', rules: usualRulesFor.eq })
 })

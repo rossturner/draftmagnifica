@@ -1,8 +1,11 @@
 import type { ReactNode, SVGProps } from 'react'
+import { type Style, styleSlots } from '../../worker/milty/styles.ts'
 import { gold, paper } from '../theme.ts'
 
 export type ArtName =
   | 'steps' | 'twilightsFall' | 'milty'
+  | 'styleMilty' | 'styleEq' | 'styleNucleus'
+  | 'miltyPool' | 'miltyBans'
   | 'selection' | 'banRank' | 'assigned'
   | 'mapTable' | 'mapPlayers' | 'mapOrganiser'
   | 'seatsRandom' | 'seatsManual'
@@ -76,6 +79,19 @@ const ring = (cx: number, cy: number, radius: number, n: number, draw: (x: numbe
     return draw(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle), i)
   })
 
+const SLICE_AT = [[-1, 0], [0, -1], [1, -1], [-1, -1], [0, -2]] as const
+
+const SliceShape = ({ style }: { style: Style }) => (
+  <g>
+    {SLICE_AT.map(([q, r], slot) => (
+      <Hx key={slot} cx={60 + 10.5 * q} cy={44 + 12.12 * (r + q / 2)} {...(styleSlots[style].includes(slot) ? FULL : DASH)} />
+    ))}
+    <Hx cx={60} cy={44} {...HOME} />
+  </g>
+)
+
+const Card = ({ x, fill = PAPER }: { x: number; fill?: string }) => <rect x={x} y="21" width="14" height="20" rx="2" fill={fill} />
+
 const art: Record<ArtName, () => ReactNode> = {
   steps: () => (
     <g>
@@ -109,6 +125,27 @@ const art: Record<ArtName, () => ReactNode> = {
       <Tx x={105} y={35.5} size={10}>
         1
       </Tx>
+    </g>
+  ),
+  styleMilty: () => <SliceShape style="milty" />,
+  styleEq: () => <SliceShape style="eq" />,
+  styleNucleus: () => <SliceShape style="nucleus" />,
+  miltyPool: () => (
+    <g>
+      {[17, 35, 53, 71, 89].map((x, i) => (
+        <Card key={x} x={x} fill={i === 2 ? gold : PAPER} />
+      ))}
+      <Die x={54} y={46} s={12} />
+    </g>
+  ),
+  miltyBans: () => (
+    <g>
+      <circle cx="28" cy="31" r="11" />
+      <path d="M20.2 23.2 L35.8 38.8" />
+      <path d="M48 31 H60 M56 27 L60 31 L56 35" />
+      {[68, 86].map((x, i) => (
+        <Card key={x} x={x} fill={i === 0 ? gold : PAPER} />
+      ))}
     </g>
   ),
   selection: () => (

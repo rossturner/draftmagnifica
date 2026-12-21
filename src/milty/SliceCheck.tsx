@@ -66,7 +66,7 @@ export function SliceCheck({ game }: { game: Game }) {
           ))}
         </Stack>
       </CardContent>
-      {rules && <SliceRulesDialog rules={milty.rules} error={change.error?.message} onSave={save} onClose={() => setRules(false)} />}
+      {rules && <SliceRulesDialog style={milty.style} rules={milty.rules} error={change.error?.message} onSave={save} onClose={() => setRules(false)} />}
       {system && drawn && <SystemDialog game={game} drawn={drawn} at={{ tile: system }} onClose={() => setSystem(null)} />}
     </Card>
   )

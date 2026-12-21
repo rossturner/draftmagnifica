@@ -7,7 +7,8 @@ import { enoughTiles } from '../../worker/map/build.ts'
 import { readSaved } from '../../worker/map/link.ts'
 import type { Space } from '../../worker/map/spaces.ts'
 import { miltyPlayers } from '../../worker/milty/slots.ts'
-import { type SliceRules, usualRules } from '../../worker/milty/rules.ts'
+import type { SliceRules } from '../../worker/milty/rules.ts'
+import { type Style, styleFits, usualRulesFor } from '../../worker/milty/styles.ts'
 import { writeSlices } from '../../worker/milty/paste.ts'
 import { copy } from '../copy.ts'
 
@@ -31,6 +32,7 @@ export interface FormValues {
   layout: LayoutChoice
   layoutChanged: boolean
   setup: Setup
+  style: Style
   sliceCount: number | null
   poolSize: number | null
   miltyBans: boolean
@@ -67,13 +69,14 @@ export const blank: FormValues = {
   layout: { slug: null, link: null },
   layoutChanged: false,
   setup: 'standard',
+  style: 'milty',
   sliceCount: null,
   poolSize: null,
   miltyBans: false,
   source: 'random',
   pasted: '',
   orderMode: 'random',
-  rules: usualRules,
+  rules: usualRulesFor.milty,
 }
 
 export function fromGame(game: GameView): FormValues {
@@ -98,13 +101,14 @@ export function fromGame(game: GameView): FormValues {
     layout: { slug: game.map.own ? null : game.map.layoutSlug, link: game.map.own ? game.map.link : null },
     layoutChanged: false,
     setup: game.setup,
+    style: game.milty?.style ?? 'milty',
     sliceCount: game.milty?.sliceCount ?? null,
     poolSize: game.milty?.poolSize ?? null,
     miltyBans: game.milty?.bans ?? false,
     source: game.milty?.source ?? 'random',
     pasted: game.milty?.source === 'pasted' ? writeSlices(game.milty.slices) : '',
     orderMode: game.milty?.orderMode ?? 'random',
-    rules: game.milty?.rules ?? usualRules,
+    rules: game.milty?.rules ?? usualRulesFor[game.milty?.style ?? 'milty'],
   }
 }
 
@@ -116,6 +120,9 @@ export const colourFor = (values: FormValues): ColourMode =>
 
 export const miltyFits = (values: FormValues): 'pok' | 'players' | 'te' | null =>
   !values.expansionIds.includes('pok') ? 'pok' : !miltyPlayers(values.players.length) ? 'players' : values.players.length === 4 && !values.expansionIds.includes('te') ? 'te' : null
+
+export const styleNeed = (values: FormValues): 'players' | null =>
+  values.style === 'nucleus' && !styleFits('nucleus', values.players.length) ? 'players' : null
 
 export function maxDealt(values: FormValues, catalogue: Catalogue): number {
   return maxSetSize(values.expansionIds, Math.max(values.players.length, 1), catalogue)
@@ -184,6 +191,7 @@ export function check(values: FormValues, catalogue: Catalogue | undefined): For
     if (max >= 2 && (!Number.isInteger(size) || size < 2 || size > max)) errors.setSize = e.perPlayer(max)
   }
   if (values.setup === 'milty' && miltyFits(values) !== null) errors.setup = copy.form.miltyGone
+  else if (values.setup === 'milty' && styleNeed(values) !== null) errors.setup = copy.form.styleGone
   const layout = values.setup === 'milty' ? undefined : layoutError(values)
   if (layout) errors.layout = layout
   return errors
@@ -215,6 +223,7 @@ export function toBody(values: FormValues, catalogue: Catalogue | undefined) {
     milty:
       values.setup === 'milty'
         ? {
+            style: values.style,
             sliceCount: values.sliceCount ?? values.players.length + 1,
             poolSize: values.poolSize ?? values.players.length + 3,
             bans: values.miltyBans,

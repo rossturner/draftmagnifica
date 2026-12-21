@@ -18,6 +18,7 @@ import { MAX_PLAYERS, maxPlayers } from '../../worker/draft/limits.ts'
 import { expansionsIn } from '../../worker/draft/map.ts'
 import type { ColourMode, OrderMode, Setup, SpeakerMode } from '../../worker/draft/model.ts'
 import type { GameView } from '../../worker/draft/view.ts'
+import { type Style, styleFits, usualRulesFor } from '../../worker/milty/styles.ts'
 import { ApiError, answer, api } from '../api.ts'
 import { type Choice, ChoiceCards } from '../components/ChoiceCards.tsx'
 import { Layout } from '../components/Layout.tsx'
@@ -26,10 +27,10 @@ import { Failed, LoadingCards } from '../components/Loading.tsx'
 import { SmallChoice } from '../components/SmallChoice.tsx'
 import { copy } from '../copy.ts'
 import { useChange } from '../game/useChange.ts'
-import { MiltySettings } from '../milty/MiltySettings.tsx'
+import { MiltyFactions, MiltySlices } from '../milty/MiltySettings.tsx'
 import { keys, useCatalogue, useGame, useMe } from '../queries.ts'
 import { LayoutSection } from './LayoutSection.tsx'
-import { blank, check, type FormErrors, type FormValues, type SettledLayout, fromGame, layoutError, maxDealt, miltyFits, movedLayout, newRow, playerName, setSizeFor, settleExpansions, speakerFor, colourFor, toBody, withPlayers } from './gameForm.ts'
+import { blank, check, type FormErrors, type FormValues, type SettledLayout, fromGame, layoutError, maxDealt, miltyFits, movedLayout, styleNeed, newRow, playerName, setSizeFor, settleExpansions, speakerFor, colourFor, toBody, withPlayers } from './gameForm.ts'
 
 const f = copy.form
 const c = f.cards
@@ -97,6 +98,7 @@ function Form({
   }
   const milty = values.setup === 'milty'
   const miltyNeed = miltyFits(values)
+  const nucleusFits = styleFits('nucleus', values.players.length)
   const full = !milty && values.systemMode === 'organiser'
   const { expansionIds } = values
   const expansions = useMemo(() => expansionsIn({ expansionIds }), [expansionIds])
@@ -242,13 +244,46 @@ function Form({
               art: 'milty',
               labels: c.setup.miltyLabels,
               disabled: miltyNeed !== null,
-              settings: <MiltySettings values={values} errors={errors} set={set} />,
             },
             { value: 'twilightsFall', ...c.setup.twilightsFall, art: 'twilightsFall', labels: c.setup.twilightsFallLabels, comingLater: true },
           ]}
         />
         {milty && miltyNeed !== null && <FormHelperText error>{f.miltyGone}</FormHelperText>}
       </Section>
+      {milty && (
+        <Section title={f.slices} cards>
+          <ChoiceCards
+            label={f.slices}
+            value={values.style}
+            onChange={(style: Style) => set({ style, rules: usualRulesFor[style] })}
+            choices={[
+              { value: 'milty', ...f.styleCards.milty, art: 'styleMilty' },
+              { value: 'eq', ...f.styleCards.eq, art: 'styleEq' },
+              { value: 'nucleus', ...f.styleCards.nucleus, ...(nucleusFits ? {} : { text: f.styleNeeds.nucleus }), art: 'styleNucleus', disabled: !nucleusFits },
+            ]}
+          />
+          {styleNeed(values) !== null && <FormHelperText error>{f.styleGone}</FormHelperText>}
+          <Box sx={{ mt: 2 }}>
+            <MiltySlices values={values} errors={errors} set={set} />
+          </Box>
+        </Section>
+      )}
+      {milty && (
+        <Section title={f.factions} cards>
+          <ChoiceCards
+            label={f.factions}
+            value={values.miltyBans ? 'bans' : 'pool'}
+            onChange={(choice) => set({ miltyBans: choice === 'bans' })}
+            choices={[
+              { value: 'pool', ...f.miltyFactionCards.pool, art: 'miltyPool' },
+              { value: 'bans', ...f.miltyFactionCards.bans, art: 'miltyBans' },
+            ]}
+          />
+          <Box sx={{ mt: 2 }}>
+            <MiltyFactions values={values} errors={errors} set={set} />
+          </Box>
+        </Section>
+      )}
       {milty && (
         <Section title={f.pickOrder} cards>
           <ChoiceCards

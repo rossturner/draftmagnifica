@@ -207,6 +207,18 @@ export const copy = {
     },
     miltyNeeds: { pok: 'Needs Prophecy of Kings.', players: 'Needs 4 to 8 players.', te: 'Needs Thunder’s Edge for 4 players.' },
     miltyGone: 'A Milty draft no longer fits these players and expansions. Choose another setup.',
+    slices: 'Slices',
+    styleCards: {
+      milty: { title: 'Milty', text: 'Each slice has five systems, one of them shared with the neighbour on the left.' },
+      eq: { title: 'Milty EQ', text: 'Each slice has four systems. The systems between neighbours are placed before the draft.' },
+      nucleus: { title: 'Nucleus', text: 'Each slice has the three systems around a home. The centre of the map and the systems between neighbours are placed before the draft.' },
+    },
+    styleNeeds: { nucleus: 'Needs 6 or 8 players.' },
+    styleGone: 'Nucleus no longer fits this number of players. Choose another style.',
+    miltyFactionCards: {
+      pool: { title: 'Drawn at random', text: 'The faction pool is drawn from every faction in the chosen expansions.' },
+      bans: { title: 'Bans first', text: 'Each player may ban a faction, and every ban is shown as soon as it is made. The faction pool is then drawn from the factions that remain.' },
+    },
     layout: {
       label: 'Board layout',
       changed: 'Changed layout',
@@ -232,7 +244,7 @@ export const copy = {
         steps: { title: 'Standard', text: 'Factions, the map, seats and the speaker are each decided in their own way, which you choose below.' },
         twilightsFall: { title: 'Twilight’s Fall', text: 'The Thunder’s Edge game mode. Each player is a Mahact King who gathers abilities as the game goes on. Its own draft sets seats, the speaker and home systems.' },
         twilightsFallLabels: ['3 to 8 players', 'Thunder’s Edge'],
-        milty: { title: miltyName, text: 'Players take turns to pick a faction, a slice of the map and a place at the table. It comes in several versions, which you choose below.' },
+        milty: { title: miltyName, text: 'Players take turns to pick a faction, a slice of the map and a place at the table.' },
         miltyLabels: ['4 to 8 players', 'Prophecy of Kings'],
       },
       factions: {
@@ -285,7 +297,8 @@ export const copy = {
     bans: 'Bans',
     source: { label: 'Slices made', random: 'At random', pasted: 'Pasted' },
     pasted: 'Slices',
-    pastedHelp: 'One slice per line, five system numbers separated by commas, in the order the Milty generator uses.',
+    sliceCount: 'Number of slices',
+    pastedHelp: (count: number) => `One slice per line, ${({ 3: 'three', 4: 'four', 5: 'five' } as Record<number, string>)[count] ?? count} system numbers separated by commas, in the order the Milty generator uses.`,
     rulesButton: 'Slice rules',
     slice: (letter: string) => `Slice ${letter}`,
     home: 'Home',
