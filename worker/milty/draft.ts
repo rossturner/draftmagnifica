@@ -10,7 +10,7 @@ import { checkRules, ruleNames, rulesForSlices, type SliceRules } from './rules.
 import { inPlay, playLocked } from '../play/state.ts'
 import { type Board, makeBoard, rerollShared, rerollSliceOn, sharedFails } from './shared.ts'
 import { miltyPlayers } from './slots.ts'
-import { sliceKeys, sliceSize, styleFits } from './styles.ts'
+import { sliceKeys, sliceSize, styleFits, styleRules } from './styles.ts'
 import { maxSlices } from './tiers.ts'
 
 const emptyState = (slices: string[][], fixed: Record<string, string>): Milty => ({ slices, fixed, pool: [], order: [], picks: [] })
@@ -32,7 +32,7 @@ export function checkMilty(settings: Settings, playerCount: number, catalogue: C
     throw new GameError('invalid', `These expansions allow ${playerCount} to ${slices} slices.`, 'sliceCount')
   }
   if (settings.colourMode === 'players') throw new GameError('invalid', 'Players cannot choose colours in a Milty draft yet.')
-  checkRules(m.rules)
+  checkRules(styleRules(m.style, m.rules))
 }
 
 function pastedSlices(game: Game, pasted: string): string[][] {
@@ -62,9 +62,10 @@ const freshPasted = (game: Game, slices: string[][], chance: Chance) => {
   return emptyState(slices, rerollShared(m.style, game.players.length, { slices, fixed: {} }, expansionsIn(game), m.rules, chance).fixed)
 }
 
-export function reslice(before: Game | null, after: Game, pasted: string | null | undefined, chance: Chance): Game {
-  if (after.setup !== 'milty') return after.draftState ? { ...after, draftState: null } : after
-  const m = after.milty!
+export function reslice(before: Game | null, given: Game, pasted: string | null | undefined, chance: Chance): Game {
+  if (given.setup !== 'milty') return given.draftState ? { ...given, draftState: null } : given
+  const m = { ...given.milty!, rules: styleRules(given.milty!.style, given.milty!.rules) }
+  const after = { ...given, milty: m }
   const expansions = expansionsIn(after)
   const kept = before?.setup === 'milty' && before.draftState ? before.draftState : null
   const restyled = !!kept && before!.milty!.style !== m.style
@@ -144,7 +145,7 @@ export function rerollSharedSystems(game: Game, chance: Chance): Game {
 
 export function setSliceRules(game: Game, rules: SliceRules, chance: Chance): Game {
   inSetup(game)
-  checkRules(rules)
+  checkRules(styleRules(game.milty!.style, rules))
   return reslice(game, { ...game, milty: { ...game.milty!, rules } }, null, chance)
 }
 

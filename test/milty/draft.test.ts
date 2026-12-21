@@ -260,6 +260,13 @@ describe('variants', () => {
     expect(error).toMatchObject({ code: 'invalid', field: 'pasted' })
   })
 
+  it('keeps the Nucleus defaults for the rules Nucleus does not use, whatever is sent', () => {
+    const game = milty(6, { style: 'nucleus', rules: { ...usualRulesFor.nucleus, minAlpha: 3, minLegendary: 2, maxLegendary: 0, highNext: 4 } })
+    expect(game.milty!.rules).toEqual(usualRulesFor.nucleus)
+    const ruled = setSliceRules(game, { ...usualRulesFor.nucleus, minBeta: 5, safePath: 6 }, seeded(4))
+    expect(ruled.milty!.rules).toEqual(usualRulesFor.nucleus)
+  })
+
   it('rerolls the shared systems only before the draft and keeps the slices', () => {
     const game = milty(6, { style: 'eq', rules: usualRulesFor.eq })
     const after = rerollSharedSystems(game, seeded(4))

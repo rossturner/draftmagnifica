@@ -55,6 +55,10 @@ export const usualRulesFor: Record<Style, SliceRules> = {
   nucleus: { ...usualRules, minValue: NUCLEUS_MIN, maxValue: NUCLEUS_MAX, minResources: 0, minInfluence: 0, minAlpha: 0, minBeta: 0, minLegendary: 0, maxLegendary: 20, safePath: 0, frontPlanet: 0, highNext: 0 },
 }
 
+const unusedByNucleus = ['minAlpha', 'minBeta', 'minLegendary', 'maxLegendary', 'safePath', 'frontPlanet', 'highNext'] as const
+
+export const styleRules = (style: Style, rules: SliceRules): SliceRules => (style === 'nucleus' ? { ...rules, ...Object.fromEntries(unusedByNucleus.map((name) => [name, usualRulesFor.nucleus[name]])) } : rules)
+
 export const spread = (style: Style, tiles: readonly string[]): (string | undefined)[] => {
   const out: (string | undefined)[] = [undefined, undefined, undefined, undefined, undefined]
   styleSlots[style].forEach((slot, i) => { out[slot] = tiles[i] })
