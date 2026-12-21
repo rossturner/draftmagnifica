@@ -63,23 +63,21 @@ export function SliceCheck({ game }: { game: Game }) {
           {random && <Button variant="outlined" onClick={() => { change.reset(); setRules(true) }}>{words.rulesButton}</Button>}
         </Stack>
         {milty.slices.length > 0 && <Typography variant="body2" sx={{ mb: 2 }}>{totals(milty.slices, milty.fixed, milty.style)}</Typography>}
-        <Box sx={{ display: 'grid', gridTemplateColumns: shared ? { xs: 'minmax(0, 1fr)', md: '7fr 5fr' } : 'minmax(0, 1fr)', gap: 3, alignItems: 'start' }}>
-          {shared && drawn && (
-            <Box component="section" aria-label={words.check.board} sx={{ gridColumn: { md: 2 }, gridRow: { md: 1 }, minWidth: 0 }}>
-              <GameMapView drawn={drawn} height={360} onSelect={(key) => key && milty.fixed[key] && setSystem({ key })} />
-            </Box>
-          )}
-          <Stack spacing={2} sx={{ minWidth: 0 }}>
-            {milty.slices.map((_, index) => (
-              <SliceCard
-                key={sliceLetter(index)}
-                game={game}
-                index={index}
-                onSystem={(tile) => setSystem({ tile })}
-                action={random && <Button size="small" variant="outlined" onClick={() => reroll(index)} disabled={change.isPending}>{words.check.reroll}</Button>}
-              />
-            ))}
-          </Stack>
+        {shared && drawn && (
+          <Box component="section" aria-label={words.check.board} sx={{ mb: 2 }}>
+            <GameMapView drawn={drawn} height={440} onSelect={(key) => key && milty.fixed[key] && setSystem({ key })} />
+          </Box>
+        )}
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(auto-fill, minmax(280px, 1fr))' }, gap: 2 }}>
+          {milty.slices.map((_, index) => (
+            <SliceCard
+              key={sliceLetter(index)}
+              game={game}
+              index={index}
+              onSystem={(tile) => setSystem({ tile })}
+              action={random && <Button size="small" variant="outlined" onClick={() => reroll(index)} disabled={change.isPending}>{words.check.reroll}</Button>}
+            />
+          ))}
         </Box>
       </CardContent>
       {rules && <SliceRulesDialog style={milty.style} rules={milty.rules} error={change.error?.message} onSave={save} onClose={() => setRules(false)} />}

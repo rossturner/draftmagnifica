@@ -191,7 +191,7 @@ export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
               slices: <Slices game={game} columns="minmax(0, 1fr)" busy={busy} onPick={ask} onSystem={showTile} />,
               seats,
               factions: <Stack spacing={2}><Factions game={game} busy={busy} onPick={ask} /><Bans game={game} /></Stack>,
-              players,
+              players: <Stack spacing={2}><PickOrder game={game} />{players}</Stack>,
             }[tab]}
           </Stack>
         </TabbedPage>
