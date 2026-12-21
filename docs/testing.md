@@ -20,6 +20,7 @@ A bug that reached the owner earns a test only if it is one of these.
 - **Looks.** Styling, sizes, spacing, order and overlap. Look at the page in a browser instead.
 - **Static display.** That a page shows the data it was given, beyond one test for each page.
 - **The absence of something removed.** Once it is gone, it does not need a guard.
+- **A migration that has run in production.** It never changes and never runs there again, so delete its test once it is applied.
 - **Other people's code.** Material UI, the router, the browser, or anything TypeScript already checks.
 - **A second copy.** If the rules prove it, the API and the page do not prove it again. One example of a refusal reaching the page is enough for every refusal.
 - **Every variation.** Pick the ordinary case and the edge that is likely to break, not each combination.
