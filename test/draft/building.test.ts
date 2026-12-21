@@ -3,6 +3,7 @@ import { type Actor, addPlayer, removePlayer, replacePlayer, restartDraft, setSe
 import { closeBuild, mapOf, placeSystem, restartBuild, savedOf, setMap, settleMap, turnOf, undoPlacement } from '../../worker/draft/map.ts'
 import type { Game, Settings } from '../../worker/draft/model.ts'
 import { handForTurn, viewGame } from '../../worker/draft/view.ts'
+import { startPlay } from '../../worker/play/actions.ts'
 import { boardBySlug } from '../../worker/map/boards.ts'
 import { readSaved, type Saved, starting, startingLink, usualOptions, writeSaved } from '../../worker/map/link.ts'
 import { as, catalogue, failure, newGame, organiser, seeded } from './support.ts'
@@ -128,6 +129,11 @@ describe('taking back', () => {
     const different = startingLink(boardBySlug.get('5-standard')!)
     expect(failure(() => setMap(game, { slug: null, link: different })).code).toBe('conflict')
     expect(failure(() => undo(closed, organiser)).code).toBe('conflict')
+  })
+
+  it('keeps the placed systems once the game is in play', () => {
+    const playing = startPlay(placeOne(building(6)), organiser, { speakerPlayerId: null, victoryPoints: 10, cardsEach: 1 }, { requestId: 'start', at: '2027-01-16T12:00:00.000Z' })
+    expect(failure(() => restartBuild(playing)).code).toBe('conflict')
   })
 
   it('lets the organiser edit a map that was closed before every system was placed', () => {

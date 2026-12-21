@@ -125,11 +125,11 @@ export function recordAction(game: Game, actor: Actor, action: Action, stamp: St
       return revealed(action.objective) ? game : add('reveal', { card: action.objective })
     case 'change':
       if (!revealed(action.from)) throw stale()
-      if (state.objectives.find((o) => o.id === action.from)?.secret) throw invalid('This objective was revealed by Classified Document Leaks. Undo that law to change it.')
+      if (state.objectives.find((o) => o.id === action.from)?.secret) throw invalid('This objective was revealed by Classified Document Leaks. Remove Classified Document Leaks to change it.')
       if (!objectivesFor(game.expansionIds).some((o) => o.id === action.to) || revealed(action.to)) throw invalid('Choose an objective that has not been revealed.')
       return add('change', { card: action.to, fromCard: action.from })
     case 'unreveal':
-      if (state.objectives.find((o) => o.id === action.objective)?.secret) throw invalid('This objective was revealed by Classified Document Leaks. Undo that law to remove it.')
+      if (state.objectives.find((o) => o.id === action.objective)?.secret) throw invalid('This objective was revealed by Classified Document Leaks. Remove Classified Document Leaks to remove it.')
       return revealed(action.objective) ? add('unreveal', { card: action.objective }) : game
     case 'score':
     case 'unscore': {

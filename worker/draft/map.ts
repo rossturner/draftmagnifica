@@ -196,6 +196,7 @@ export function undoPlacement(game: Game, actor: Actor, position: number): Game 
 
 export function restartBuild(game: Game): Game {
   if (!game.build) throw new GameError('conflict', 'Players have not started placing systems.')
+  if (inPlay(game)) throw playLocked()
   return withoutBuild(game)
 }
 
