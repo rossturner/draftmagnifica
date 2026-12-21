@@ -70,6 +70,9 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 
 New games start with Choose from a selection, seats at random, the speaker at random and colours matched to factions.
 
+**The Council Keleres.**
+- [ ] The Council Keleres is a faction like any other in games with Thunder's Edge, in every way of deciding factions and in the Milty draft. Its home system, command tokens, control markers and hero come from whichever of the Mentak Coalition, the Xxcha Kingdom and the Argent Flight nobody is playing, so they are settled once every other player has a faction: the Keleres player chooses among those left, or takes the one left. Keleres cannot be offered or assigned when all three are being played. The design has to settle how each way of deciding factions handles this, and what a map shows for the Keleres home before it is known.
+
 **Organiser entering choices for a player.**
 - [x] The organiser can enter a ban, ranking or choice for a player who has not submitted. They cannot do this where it would show them something hidden, such as the factions another player is offered. The page tells them to open that player's link in a private window.
 
@@ -150,13 +153,15 @@ System tiles:
 - There is no separate speaker draft, because the speaker order follows the seating: the player in seat 1 is the speaker.
 - [ ] **Twilight's Fall**: the Thunder's Edge game mode, in which each player is a Mahact King. It needs Thunder's Edge and is for 3 to 8 players. The site runs all of its setup before game day, so that at the table players only take out the cards it names. The rules are in `docs/twilight-imperium.md`, section 7.
   - [ ] Two versions, chosen as the Setup card:
-    - **Twilight's Fall**, as the rulebook sets it up. Players draft faction reference cards, keeping one and passing the rest left until each holds three. Everyone reveals one card at once, and its priority number sets the seats and the speaker. The board is made in any of the game's usual ways. In turn from the speaker, clockwise, each player chooses a second card for their home system. Each player then picks a King. Their last card gives their starting units.
+    - **Twilight's Fall**, as the rulebook sets it up. Players draft faction reference cards, keeping one and passing the rest left until each holds three. Everyone reveals one card at once, and its priority number sets the seats and the speaker. The board is made in any of the game's usual ways. In turn from the speaker, clockwise, each player chooses a second card for their home system. Then, beginning with the player to the speaker's right and going counter-clockwise, each player picks a King, so the speaker picks last. Their last card gives their starting units.
     - **Twilight's Fall Milty**: a Milty draft whose snake picks are a slice, a pack of three faction reference cards and a King, as AsyncTI4 and TI4 Lab do it. Each player then assigns their three cards, in secret, to the priority number, the home system and the starting units, and the cards are revealed together. Priority order sets the seats and the speaker.
-  - [ ] Kings are drafted in the snake, or in turn, as the other tools do, not in the rulebook's order from the speaker's right.
+  - [ ] The organiser chooses how the faction reference cards are dealt: at random, or balanced, with each hand or pack holding one faction from the lowest third of priority numbers, one from the highest third and one at random from the rest.
   - [ ] A player who takes the Council Keleres home system draws a random unused faction's home instead.
   - [ ] The site draws the two stage I public objectives that start face up, and the game day tracker starts with them revealed. Secret objectives are dealt at the table on game day, after the splice: players would otherwise have to find their own in the deck, and could pick a better one unseen.
   - [ ] The inaugural splice: each player is dealt 3 abilities, 2 unit upgrades and 2 genomes, keeps one and passes the rest right, never keeping more than 3, 2 and 2 of each type. Each then keeps 2 abilities, 1 unit upgrade and 1 genome, any of which may be one of their King's two faction technologies instead, and all kept cards are revealed together. Hands and kept cards are hidden from other players until the reveal.
-  - [ ] Game day: the benediction phase in place of the agenda phase, run by the tyrant and skipped when there is no tyrant; the eight Twilight's Fall strategy cards; edicts; Aeterna's victory point for Mecatol Rex; Unravel's victory point; no Betray a Friend, Dictate Policy, Drive the Debate or Strengthen Bonds; and the cards each player has spliced, gained and lost.
+  - [ ] Veiled Heart, an option for the game: kept cards are never revealed. Each player's spliced cards stay hidden from the others until that player says they have revealed them on game day.
+  - [ ] Game day: the benediction phase in place of the agenda phase, run by the tyrant and skipped when there is no tyrant; the eight Twilight's Fall strategy cards; edicts; Aeterna's victory point for Mecatol Rex; Unravel's victory point; and no Betray a Friend, Dictate Policy, Drive the Debate or Strengthen Bonds. Each player's starting cards from the inaugural splice can be read on the game page.
+  - [ ] *Proposed:* recording the cards each player gains and loses in play, so that anyone can read another King's cards. Splices themselves are drawn from the physical decks at the table.
 - There is no separate SCPT option, because it is Milty with custom slices.
 
 ## The game page

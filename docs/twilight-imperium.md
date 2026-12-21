@@ -112,7 +112,9 @@ Names follow the publisher's spelling. FFG prefixes most names with "The". Store
 | 4 | The Deepwrought Scholarate | 95 | |
 | 5 | The Firmament / The Obsidian | 96a / 96b | **One faction.** It starts as The Firmament. During play it can purge its Firmament components and become The Obsidian, flipping its home system. Draft it as one entry. As a minor faction, its side is chosen at random. |
 
-### Council Keleres: excluded from this site's draft
+### Council Keleres: to be added as a normal faction
+
+The first version left Keleres out of every draft for the reasons below. In December 2026 the owner decided to offer it like any other Thunder's Edge faction (see the roadmap), so these are the problems the design has to solve, not reasons to leave it out.
 
 **The Council Keleres** comes from Codex III and is included in TE. Its faction ability "The Tribunii" says: "During setup, choose an unplayed faction from among the Mentak, the Xxcha, and The Argent Flight; take that faction's home system, command tokens, and control markers." It also takes the matching Keleres hero.
 
@@ -188,11 +190,11 @@ DS factions don't use "The" in the DS reference. Some tools add it.
 | Base | 17 |
 | PoK | 7 |
 | TE (new) | 5 |
-| Council Keleres (Codex III / TE) | 1, excluded from the draft |
+| Council Keleres (Codex III / TE) | 1, to be offered with TE (not yet built) |
 | DS | 24 |
 | DS Plus | 10 |
-| Official total without Keleres | 29 |
-| Total offered by this site (official without Keleres, plus DS and DS Plus) | 63 |
+| Official total with Keleres | 30 |
+| Total offered by this site today (official without Keleres, plus DS and DS Plus) | 63, and 64 once Keleres is added |
 
 ### Colours
 
