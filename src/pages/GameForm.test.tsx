@@ -32,7 +32,7 @@ describe('creating a game', () => {
       seatMode: 'random',
       colourMode: 'faction',
       speakerMode: 'random',
-      systemMode: 'table',
+      systemMode: 'players',
       mapVisibility: 'start',
       handMode: 'kept',
       victoryPoints: 10,
@@ -59,7 +59,7 @@ describe('creating a game', () => {
     card('Factions', 'Ban and rank').focus()
     await user.keyboard('{ArrowRight}')
     expect(card('Factions', 'Assigned by you')).toHaveProperty('checked', true)
-    expect(titles('Speaker')).toEqual(['At random', 'Chosen by you', 'At the table'])
+    expect(titles('Speaker')).toEqual(['At random', 'Chosen by you'])
     expect(card('Speaker', 'At random')).toHaveProperty('checked', true)
     expect(titles('Colours')).toEqual(['Matched to factions', 'At random'])
     expect(card('Colours', 'Matched to factions')).toHaveProperty('checked', true)

@@ -20,6 +20,7 @@ describe('choosing the map settings for a new game', () => {
     const { user, calls } = newGamePage()
     await addPlayers(user, 2)
     await user.click(card('Board layout', 'Standard'))
+    await user.click(screen.getByRole('radio', { name: 'Placed at the table' }))
     await user.click(card('Speaker', 'At the table'))
     await user.click(screen.getByRole('radio', { name: 'Placed by the players online' }))
     await user.click(screen.getByRole('radio', { name: 'Hand passed after each turn' }))

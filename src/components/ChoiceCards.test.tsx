@@ -39,7 +39,7 @@ describe('choice cards', () => {
     const { user } = renderUi(<Example />)
     const plum = screen.getByRole('radio', { name: 'Plum' })
     expect(plum).toHaveProperty('disabled', true)
-    expect(screen.getByText('Coming later')).toBeTruthy()
+    expect(screen.getByText('Coming soon')).toBeTruthy()
     expect(screen.getByText('Needs a tree')).toBeTruthy()
     await user.click(screen.getByText('Later.'))
     expect(screen.getByRole('radio', { name: 'Apple' })).toHaveProperty('checked', true)

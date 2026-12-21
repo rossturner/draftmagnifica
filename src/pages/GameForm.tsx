@@ -227,7 +227,7 @@ function Form({
           {f.addPlayer}
         </Button>
       </Section>
-      <Section title={f.victoryPoints} help={f.victoryPointsHelp}>
+      <Section title={f.victoryPoints}>
         <RadioGroup row aria-label={f.victoryPoints} value={values.victoryPoints} onChange={(event) => set({ victoryPoints: Number(event.target.value) as FormValues['victoryPoints'] })}>
           {([10, 12, 14] as const).map((points) => (
             <FormControlLabel key={points} value={points} control={<Radio />} label={String(points)} />
@@ -274,18 +274,18 @@ function Form({
           value={values.systemMode}
           onChange={(systemMode) => set({ systemMode })}
           choices={[
+            {
+              value: 'players',
+              ...c.map.players,
+              art: 'mapPlayers',
+              settings: <SmallChoice label={f.hands.label} value={values.handMode} onChange={(handMode) => set({ handMode })} choices={[{ value: 'kept', ...f.hands.kept }, { value: 'passed', ...f.hands.passed }]} />,
+            },
             { value: 'table', ...c.map.table, art: 'mapTable' },
             {
               value: 'organiser',
               ...c.map.organiser,
               art: 'mapOrganiser',
               settings: <SmallChoice label={f.visibility.label} value={values.mapVisibility} onChange={(mapVisibility) => set({ mapVisibility })} choices={[{ value: 'start', ...f.visibility.start }, { value: 'factions', ...f.visibility.factions }]} />,
-            },
-            {
-              value: 'players',
-              ...c.map.players,
-              art: 'mapPlayers',
-              settings: <SmallChoice label={f.hands.label} value={values.handMode} onChange={(handMode) => set({ handMode })} choices={[{ value: 'kept', ...f.hands.kept }, { value: 'passed', ...f.hands.passed }]} />,
             },
           ]}
         />

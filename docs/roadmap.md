@@ -43,7 +43,7 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] Players: 3 to 6 with any expansions, 7 or 8 with Prophecy of Kings, 9 with Prophecy of Kings and Thunder's Edge under house rules. Player numbers on the form are not the order around the table.
 - [x] How factions are decided, and how seats, the speaker and colours are decided. Each is described below.
 - [x] How the map is made. Described below.
-- [x] The settings on the game form are shown as rows of cards. Choices that are not built yet are shown disabled and marked "Coming later".
+- [x] The settings on the game form are shown as rows of cards. Choices that are not built yet are shown disabled and marked "Coming soon".
 - [ ] Whether the site is used to keep track of the game on game day.
 - [x] The number of victory points needed to win: 10, 12 or 14. 10 by default.
 - [x] How many strategy cards each player chooses in a 3 or 4 player game: one or two. Set in the form during setup, and again in the Start game dialog after the draft.

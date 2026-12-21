@@ -52,7 +52,7 @@ export const blank: FormValues = {
   seatMode: 'random',
   speakerMode: 'random',
   colourMode: 'faction',
-  systemMode: 'table',
+  systemMode: 'players',
   mapVisibility: 'start',
   handMode: 'kept',
   victoryPoints: 10,
