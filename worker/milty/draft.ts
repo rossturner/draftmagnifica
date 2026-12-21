@@ -57,7 +57,9 @@ function sharedFor(game: Game, board: Board, chance: Chance): Board {
   try {
     return rerollShared(m.style, game.players.length, board, expansionsIn(game), m.rules, chance)
   } catch (error) {
-    throw error instanceof GameError && error.field === 'rules' ? new GameError(error.code, error.message, 'pasted') : error
+    if (!(error instanceof GameError)) throw error
+    if (error.field === 'count') throw new GameError(error.code, 'Too few systems are left for the shared systems. Paste fewer slices.', 'pasted')
+    throw error.field === 'rules' ? new GameError(error.code, error.message, 'pasted') : error
   }
 }
 

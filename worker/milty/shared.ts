@@ -49,7 +49,7 @@ export function weakest(slices: readonly string[][], rules: SliceRules, work: Wo
 }
 
 function eqBoard(players: number, count: number, expansions: readonly Expansion[], rules: SliceRules, chance: Chance): Board {
-  const work = newWork()
+  const work = newWork(players)
   let slices = fill(slotsFor(count, []), expansions, rulesForSlices('eq', rules), chance, 'eq', new Set(), work)
   while (work.left > 0) {
     const fixed = drawFixed(players, slices, expansions, rules, chance, work)
@@ -73,7 +73,7 @@ function eqShared(players: number, slices: string[][], expansions: readonly Expa
 
 export function makeBoard(style: Style, players: number, count: number, expansions: readonly Expansion[], rules: SliceRules, chance: Chance): Board {
   checkCount(count, expansions, style, players)
-  if (style === 'milty') return { slices: makeSlices(count, expansions, rules, chance), fixed: {} }
+  if (style === 'milty') return { slices: makeSlices(count, expansions, rules, chance, [], 'milty', new Set(), newWork(players)), fixed: {} }
   if (style === 'nucleus') return nucleusBoard(players, count, expansions, rules, chance)
   return eqBoard(players, count, expansions, rules, chance)
 }

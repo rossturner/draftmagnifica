@@ -27,7 +27,7 @@ it('creates a Milty EQ game with pasted slices, bans and a pick order set by the
 
 it('shows why the site refused a Milty EQ game with pasted slices', async () => {
   const message = 'The pasted slices hold 4 legendary planets, and the slice rules allow at most 3.'
-  const { user } = renderAt('/games/new', { ...organiser, 'POST /api/games': refuse(400, message, 'rules') })
+  const { user } = renderAt('/games/new', { ...organiser, 'POST /api/games': refuse(400, message, 'pasted') })
   await enter(user, await screen.findByLabelText('Title'), 'Solstice Showdown')
   for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Add a player' }))
   await user.click(await screen.findByRole('radio', { name: /Milty draft/ }))

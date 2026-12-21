@@ -4,9 +4,10 @@ import { makeBoard, rerollShared, rerollSliceOn, sharedFails, weakest } from '..
 import { newWork, tally } from '../../worker/milty/make.ts'
 import { has, legendary, near, sliceFails } from '../../worker/milty/rules.ts'
 import { fixedSpaces, usualRulesFor } from '../../worker/milty/styles.ts'
-import { tieredTiles } from '../../worker/milty/tiers.ts'
+import { maxSlices, tieredTiles } from '../../worker/milty/tiers.ts'
 import { sliceValue } from '../../worker/milty/value.ts'
 import { seeded } from '../draft/fixtures.ts'
+import type { GameError } from '../../worker/draft/model.ts'
 
 const expansions = ['base', 'pok', 'te'] as const
 const all = (board: { slices: string[][]; fixed: Record<string, string> }) => [...board.slices.flat(), ...Object.values(board.fixed)]
@@ -126,6 +127,20 @@ describe('Nucleus', () => {
       expect(new Set(all(after)).size).toBe(all(after).length)
     }
   })
+})
+
+it('draws the most slices it allows for each style', () => {
+  for (const [style, players, all] of [['eq', 6, ['pok', 'te']], ['nucleus', 6, ['pok', 'te', 'us']]] as const) {
+    const most = maxSlices(all, style, players)
+    for (let seed = 1; seed <= 4; seed++) expect(makeBoard(style, players, most, all, usualRulesFor[style], seeded(seed)).slices).toHaveLength(most)
+  }
+})
+
+it('asks for fewer slices when the rules can be met for every player but not for the whole count', () => {
+  const rules = { ...usualRulesFor.nucleus, minValue: 8.5 }
+  expect(makeBoard('nucleus', 6, 6, ['pok', 'te'], rules, seeded(1)).slices).toHaveLength(6)
+  const error = (() => { try { makeBoard('nucleus', 6, 12, ['pok', 'te'], rules, seeded(1)) } catch (e) { return e as GameError } })()
+  expect(error).toMatchObject({ field: 'count', message: expect.stringMatching(/fewer slices/) })
 })
 
 it('keeps the time spent within the budget when the rules cannot be met, and names a rule', () => {

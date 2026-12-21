@@ -31,14 +31,33 @@ export function tierLimit(expansions: readonly Expansion[], style: Style): numbe
   return Math.min(t.high.length, t.med.length, t.low.length, Math.floor(t.red.length / 2))
 }
 
+// The largest count that passed 18 of 20 seeded draws under the style's default rules.
+const RELIABLE: Partial<Record<Style, Record<string, Record<number, number>>>> = {
+  eq: {
+    pok: { 5: 10, 6: 10, 7: 10, 8: 10 },
+    'pok,te': { 4: 13, 5: 12, 6: 12, 7: 13, 8: 12 },
+    'pok,us': { 5: 13, 6: 14, 7: 14, 8: 14 },
+    'pok,te,us': { 4: 16, 5: 16, 6: 14, 7: 16, 8: 16 },
+  },
+  nucleus: {
+    pok: { 6: 13, 8: 12 },
+    'pok,te': { 6: 17, 8: 16 },
+    'pok,us': { 6: 18, 8: 18 },
+    'pok,te,us': { 6: 21, 8: 20 },
+  },
+}
+
+const tileSets = (expansions: readonly Expansion[]) => (['pok', 'te', 'us'] as const).filter((id) => expansions.includes(id)).join()
+
 export function maxSlices(expansions: readonly Expansion[], style: Style, players: number): number {
   if (style === 'milty') return tierLimit(expansions, style)
   const tiles = Object.values(tieredTiles(expansions)).flat()
   const reds = tiles.filter((id) => tierOf.get(id) === 'red').length
   const fewestReds = Math.min(...tierChoices[style].map((c) => c.tiers.filter((tier) => tier === 'red').length))
   const forTiles = Math.floor((tiles.length - fixedSpaces(style, players).length) / sliceSize(style))
-  const forReds = players + Math.floor((reds - Math.max(redsWanted(players), players * fewestReds)) / fewestReds)
-  return Math.min(tierLimit(expansions, style), forTiles, forReds)
+  const forReds = fewestReds > 0 ? players + Math.floor((reds - Math.max(redsWanted(players), players * fewestReds)) / fewestReds) : Infinity
+  const reliable = RELIABLE[style]?.[tileSets(expansions)]?.[players] ?? Infinity
+  return Math.min(tierLimit(expansions, style), forTiles, forReds, reliable)
 }
 
 export function leftover(expansions: readonly Expansion[], used: Iterable<string>): string[] {

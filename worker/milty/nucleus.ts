@@ -232,14 +232,17 @@ function drawSlices(count: number, owed: Counts, placed: Record<string, string>,
   for (let i = 0; i < count; i++) {
     const musts = [...new Set(owedTiles.filter((_, m) => m % count === i))].filter((id) => pools[tierOf.get(id)!].includes(id))
     const slice = drawSlice(pools, rules, chance, work, 'nucleus', (s) => musts.every((id) => s.includes(id)) && s.filter(legendary).every((id) => musts.includes(id)), musts)
-    if (!slice) return null
+    if (!slice) {
+      work.reached = Math.max(work.reached, i)
+      return null
+    }
     made.push(slice)
   }
   return made
 }
 
 export function nucleusBoard(players: number, count: number, expansions: readonly Expansion[], rules: SliceRules, chance: Chance): Board {
-  const work = newWork()
+  const work = newWork(players)
   while (work.left > 0) {
     const { all, map } = drawTotals(chance)
     const features = chooseFeatures(map, leftover(expansions, []), chance)

@@ -72,9 +72,9 @@ describe('styles', () => {
     expect(wedgeValue('26', '27', '28')).toBeCloseTo(seat.value, 9)
   })
 
-  it('allows as many slices as each style’s tier mix can fill, leaving tiles and red systems for the fixed spaces', () => {
-    expect((['milty', 'eq', 'nucleus'] as const).map((style) => maxSlices(['pok'], style, 6))).toEqual([9, 12, 13])
-    expect(maxSlices(['pok'], 'eq', 8)).toBe(11)
+  it('allows as many slices as each style reliably draws, never more than the tiles and red systems allow', () => {
+    expect((['milty', 'eq', 'nucleus'] as const).map((style) => maxSlices(['pok'], style, 6))).toEqual([9, 10, 13])
+    expect(maxSlices(['pok', 'te'], 'eq', 6)).toBe(12)
     expect(maxSlices(['pok'], 'nucleus', 8)).toBe(12)
   })
 })

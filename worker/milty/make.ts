@@ -32,9 +32,11 @@ export interface Work {
   full: number
   short: number
   draws: number
+  enough: number
+  reached: number
 }
 
-export const newWork = (): Work => ({ left: BUDGET, slice: new Map(), set: new Map(), last: null, full: 0, short: 0, draws: 0 })
+export const newWork = (enough = Infinity): Work => ({ left: BUDGET, slice: new Map(), set: new Map(), last: null, full: 0, short: 0, draws: 0, enough, reached: 0 })
 export const tally = (counts: Map<string, number>, fails: readonly string[]) => fails.forEach((fail) => counts.set(fail, (counts.get(fail) ?? 0) + 1))
 const known = (slots: readonly (string[] | null)[]) => slots.filter((s): s is string[] => s !== null)
 
@@ -45,13 +47,12 @@ export type Drawn = 'all' | 'kept' | 'shared'
 
 export function blocked(rule: string, drawn: Drawn = 'all'): GameError {
   const refuse = (message: string) => new GameError('invalid', message, 'rules')
+  if (rule === 'count') return new GameError('invalid', `Too few systems are left for ${drawn === 'shared' ? 'the shared systems' : 'this many slices'}. Choose fewer slices.`, 'count')
   if (drawn === 'shared') {
-    if (rule === 'count') return refuse('Too few systems are left for the shared systems. Use fewer slices.')
     if (BALANCE.includes(rule) || FIXED.includes(rule) || !reasons[rule]) return refuse('The shared systems drawn this time could not be balanced. Try again, and a new set will be drawn.')
     return refuse(`No shared systems meet the slice rules with these slices. Loosen the rule for ${reasons[rule]}.`)
   }
   const where = drawn === 'kept' ? 'and keeps the current slices' : 'with these expansions'
-  if (rule === 'count') return refuse('Too few systems are left for this many slices. Choose fewer slices.')
   if (BALANCE.includes(rule)) return refuse(`The ${drawn === 'kept' ? 'slices' : 'slices and shared systems'} drawn this time could not be balanced. Try again to draw a new set, or choose fewer slices.`)
   if (FIXED.includes(rule) || !reasons[rule]) return refuse(`No set of slices meets the slice rules ${where}. Choose fewer slices, or loosen the slice rules.`)
   return refuse(`No set of slices meets the slice rules ${where}. Loosen the rule for ${reasons[rule]}.`)
@@ -63,6 +64,7 @@ const worstOf = (counts: Map<string, number>) => [...counts].sort((a, b) => b[1]
 export const mostFailed = (work: Work, otherwise: string) => worstOf(work.set)?.[0] ?? otherwise
 
 export const impossible = (work: Work, drawn: Drawn) => {
+  if (work.reached >= work.enough && work.short > work.full) return new GameError('invalid', 'The slice rules cannot be met for this many slices. Choose fewer slices.', 'count')
   const slice = worstOf(work.slice)
   const sliceBlocks = !!slice && slice[1] >= MOSTLY * work.draws
   const [worst] = (work.set.size && work.full > work.short && !sliceBlocks ? worstOf(work.set) : slice) ?? ['value']
@@ -221,6 +223,7 @@ function attempts(slots: readonly (string[] | null)[], expansions: readonly Expa
     const made = slots.map((slice) => slice ?? drawSlice(pools, rules, chance, work, style))
     if (made.some((s) => s === null)) {
       work.short++
+      work.reached = Math.max(work.reached, made.indexOf(null))
       continue
     }
     work.full++
@@ -240,8 +243,8 @@ export const redrawn = (slots: readonly (string[] | null)[], expansions: readonl
 
 export const slotsFor = (count: number, keep: readonly string[][]): (string[] | null)[] => [...keep, ...Array.from({ length: Math.max(0, count - keep.length) }, () => null)]
 
-export const makeSlices = (count: number, expansions: readonly Expansion[], rules: SliceRules, chance: Chance, keep: readonly string[][] = [], style: Style = 'milty', used: ReadonlySet<string> = new Set()): string[][] =>
-  fill(slotsFor(count, keep), expansions, rules, chance, style, used)
+export const makeSlices = (count: number, expansions: readonly Expansion[], rules: SliceRules, chance: Chance, keep: readonly string[][] = [], style: Style = 'milty', used: ReadonlySet<string> = new Set(), work: Work = newWork()): string[][] =>
+  fill(slotsFor(count, keep), expansions, rules, chance, style, used, work)
 
 const sameTiles = (a: readonly string[], b: readonly string[]) => [...a].sort().join() === [...b].sort().join()
 
