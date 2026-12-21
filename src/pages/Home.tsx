@@ -43,7 +43,6 @@ const example: GameView = {
   mapVisibility: 'start',
   handMode: 'kept',
   victoryPoints: 10,
-  cardsEach: 2,
   map: { link: startingLink(boardBySlug.get('6-standard')!), layoutSlug: null, own: false, hidden: false, fits: true },
   build: null,
   waitingFor: null,

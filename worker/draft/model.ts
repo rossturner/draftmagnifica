@@ -83,7 +83,6 @@ export interface Settings {
   mapVisibility: MapVisibility
   handMode: HandMode
   victoryPoints: number
-  cardsEach: number
 }
 
 export interface Game extends Settings {

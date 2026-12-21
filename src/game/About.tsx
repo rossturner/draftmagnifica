@@ -1,5 +1,4 @@
 import { Accordion, AccordionDetails, AccordionSummary, Box, Typography } from '@mui/material'
-import { choosesCardsEach } from '../../worker/play/state.ts'
 import { copy } from '../copy.ts'
 import { useCatalogue } from '../queries.ts'
 import type { Game } from './model.ts'
@@ -18,7 +17,6 @@ export function About({ game }: { game: Game }) {
     [a.seats, [game.seatMode === 'random' ? f.seatsRandom : f.seatsManual]],
     [a.speaker, [{ draft: f.speakerDraft, random: f.speakerRandom, organiser: f.speakerOrganiser, table: f.speakerTable }[game.speakerMode]]],
     [f.victoryPoints, [String(game.victoryPoints)]],
-    ...(choosesCardsEach(game.players.length) ? [[f.cardsEach, [game.cardsEach === 1 ? f.oneEach : f.twoEach]] as [string, string[]]] : []),
     [a.colours, [{ faction: f.cards.colours.faction.title, players: f.cards.colours.players.title, random: f.coloursRandom }[game.colourMode]]],
   ]
   return (

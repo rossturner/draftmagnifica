@@ -68,7 +68,7 @@ describe('refusing what does not fit', () => {
   it('lets only the organiser start before the map is finished, and closes it', () => {
     const building = settleMap({ ...readyToPlay(), systemMode: 'players' }, seeded(3))
     expect(turnOf(building)).not.toBeNull()
-    const input = { speakerPlayerId: null, victoryPoints: 10, cardsEach: 2 }
+    const input = { speakerPlayerId: null, victoryPoints: 10 }
     expect(failure(() => startPlay(building, as(building.players[0]!.id), input, stamp())).code).toBe('forbidden')
     expect(turnOf(startPlay(building, organiser, input, stamp()))).toBeNull()
   })
@@ -97,7 +97,7 @@ describe('refusing what does not fit', () => {
 
   it('does not refuse a start that is repeated after a lost response', () => {
     const game = readyToPlay()
-    const input = { speakerPlayerId: null, victoryPoints: 10, cardsEach: 2 }
+    const input = { speakerPlayerId: null, victoryPoints: 10 }
     const once = { requestId: 'start-once', at: '2027-01-16T12:00:00.000Z' }
     const begun = startPlay(game, organiser, input, once)
     expect(startPlay(begun, organiser, input, once)).toBe(begun)

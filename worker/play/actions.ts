@@ -7,7 +7,7 @@ import type { PlayRecord, RecordPlayer } from './model.ts'
 import { cardsEach, custodiansTaken, nextChooser, playState, zeroHolder } from './state.ts'
 
 export interface Stamp { requestId: string; at: string }
-export interface StartInput { speakerPlayerId: string | null; victoryPoints: number; cardsEach: number }
+export interface StartInput { speakerPlayerId: string | null; victoryPoints: number }
 export type Action =
   | { kind: 'choose'; card: string; chooser: string; receiver?: string | undefined }
   | { kind: 'giveBack'; card: string }
@@ -54,7 +54,7 @@ export function startPlay(game: Game, actor: Actor, input: StartInput, stamp: St
   const speaker = input.speakerPlayerId ?? game.speakerPlayerId
   if (!speaker) throw invalid('Choose who starts as speaker.', 'speakerPlayerId')
   player(game, speaker, 'speakerPlayerId')
-  let next: Game = { ...game, victoryPoints: input.victoryPoints, cardsEach: input.cardsEach }
+  let next: Game = { ...game, victoryPoints: input.victoryPoints }
   if (turnOf(game)) {
     if (!actor.organiser) throw new GameError('forbidden', 'Players are still placing systems. Only the organiser can start the game now.')
     next = closeBuild(next)
@@ -89,11 +89,11 @@ export function recordAction(game: Game, actor: Actor, action: Action, stamp: St
       if (state.holdings.some((h) => h.card === action.card)) throw stale()
       player(game, action.chooser, 'chooser')
       const chose = (id: string) => state.holdings.filter((h) => h.chooser === id).length
-      if (chose(action.chooser) >= cardsEach(game) || chose(action.chooser) > Math.min(...game.players.map((p) => chose(p.id)))) throw stale()
+      if (chose(action.chooser) >= cardsEach(game.players.length) || chose(action.chooser) > Math.min(...game.players.map((p) => chose(p.id)))) throw stale()
       const balanced = !!inPlayLaw('checks-and-balances')
       if (balanced && !action.receiver) throw invalid('Choose who received the card.', 'receiver')
       const receiver = action.receiver && action.receiver !== action.chooser ? player(game, action.receiver, 'receiver') : null
-      if (receiver && state.holdings.filter((h) => h.holder === receiver).length >= cardsEach(game)) throw invalid('That player already has their strategy cards.', 'receiver')
+      if (receiver && state.holdings.filter((h) => h.holder === receiver).length >= cardsEach(game.players.length)) throw invalid('That player already has their strategy cards.', 'receiver')
       return add('choose', { card: action.card, players: [one(action.chooser), ...(receiver ? [one(receiver, 0, 'other')] : [])] })
     }
     case 'giveBack':

@@ -132,7 +132,7 @@ describe('taking back', () => {
   })
 
   it('keeps the placed systems once the game is in play', () => {
-    const playing = startPlay(placeOne(building(6)), organiser, { speakerPlayerId: null, victoryPoints: 10, cardsEach: 1 }, { requestId: 'start', at: '2027-01-16T12:00:00.000Z' })
+    const playing = startPlay(placeOne(building(6)), organiser, { speakerPlayerId: null, victoryPoints: 10 }, { requestId: 'start', at: '2027-01-16T12:00:00.000Z' })
     expect(failure(() => restartBuild(playing)).code).toBe('conflict')
   })
 

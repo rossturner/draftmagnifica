@@ -1,6 +1,5 @@
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Radio, RadioGroup, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useId, useState } from 'react'
-import { choosesCardsEach } from '../../worker/play/state.ts'
 import { copy } from '../copy.ts'
 import { bySeat, type Game } from '../game/model.ts'
 import { useBusy } from '../live/busy.ts'
@@ -15,7 +14,6 @@ function StartDialog({ game, onClose }: { game: Game; onClose: () => void }) {
   const id = useId()
   const recorder = useRecord(game)
   const [victoryPoints, setVictoryPoints] = useState(game.victoryPoints)
-  const [cardsEach, setCardsEach] = useState(game.cardsEach)
   const [speaker, setSpeaker] = useState<string | null>(null)
   const needsSpeaker = !game.speakerPlayerId
   const seated = bySeat(game.players)
@@ -32,15 +30,6 @@ function StartDialog({ game, onClose }: { game: Game; onClose: () => void }) {
               {[10, 12, 14].map((n) => <ToggleButton key={n} value={n} sx={{ px: 2.5 }}>{n}</ToggleButton>)}
             </ToggleButtonGroup>
           </Box>
-          {choosesCardsEach(game.players.length) && (
-            <Box>
-              <Typography id={`${id}-cards`} variant="body2" color="textSecondary" gutterBottom>{f.cardsEach}</Typography>
-              <ToggleButtonGroup exclusive color="primary" value={cardsEach} onChange={(_, value: number | null) => value && setCardsEach(value)} aria-labelledby={`${id}-cards`}>
-                <ToggleButton value={1}>{f.oneEach}</ToggleButton>
-                <ToggleButton value={2}>{f.twoEach}</ToggleButton>
-              </ToggleButtonGroup>
-            </Box>
-          )}
           {needsSpeaker && (
             <Box>
               <Typography id={`${id}-speaker`} variant="body2" color="textSecondary">{copy.play.speaker}</Typography>
@@ -54,7 +43,7 @@ function StartDialog({ game, onClose }: { game: Game; onClose: () => void }) {
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{copy.game.cancel}</Button>
-        <Button variant="contained" disabled={(needsSpeaker && !speaker) || recorder.pending} onClick={() => recorder.start({ speakerPlayerId: needsSpeaker ? speaker : null, victoryPoints, cardsEach }, { onDone: onClose })}>
+        <Button variant="contained" disabled={(needsSpeaker && !speaker) || recorder.pending} onClick={() => recorder.start({ speakerPlayerId: needsSpeaker ? speaker : null, victoryPoints }, { onDone: onClose })}>
           {s.button}
         </Button>
       </DialogActions>

@@ -4,8 +4,7 @@ import type { Phase, PlayRecord, PlayState, Point, Snapshot, TurnEntry } from '.
 
 export const inPlay = (game: Game) => game.records.length > 0
 export const playLocked = () => new GameError('conflict', 'The game is in play. Restart the draft to change this.')
-export const choosesCardsEach = (playerCount: number) => playerCount <= 4
-export const cardsEach = (game: Game) => (choosesCardsEach(game.players.length) ? game.cardsEach : 1)
+export const cardsEach = (playerCount: number) => (playerCount <= 4 ? 2 : 1)
 
 export function fromSpeaker(game: Game, speaker: string | null): string[] {
   const seats = [...game.players].sort((a, b) => a.seat - b.seat).map((p) => p.id)
@@ -15,7 +14,7 @@ export function fromSpeaker(game: Game, speaker: string | null): string[] {
 
 export function nextChooser(game: Game, state: PlayState): string | null {
   const chose = (id: string) => state.holdings.filter((h) => h.chooser === id).length
-  for (let loop = 1; loop <= cardsEach(game); loop++) for (const id of fromSpeaker(game, state.speaker)) if (chose(id) < loop) return id
+  for (let loop = 1; loop <= cardsEach(game.players.length); loop++) for (const id of fromSpeaker(game, state.speaker)) if (chose(id) < loop) return id
   return null
 }
 

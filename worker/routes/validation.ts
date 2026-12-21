@@ -36,7 +36,6 @@ const settings = {
 
 const play = {
   victoryPoints: z.union([z.literal(10), z.literal(12), z.literal(14)]),
-  cardsEach: z.union([z.literal(1), z.literal(2)]),
 }
 
 const layout = z.object({ slug: id.nullable(), link: z.string().max(5000).nullable(), openedFrom: z.string().max(5000).nullish() })
@@ -65,7 +64,7 @@ const action = z.discriminatedUnion('kind', [
 ])
 
 export const schemas = {
-  playStart: z.object({ requestId, speakerPlayerId: id.nullable(), victoryPoints: z.number().int(), cardsEach: z.number().int() }),
+  playStart: z.object({ requestId, speakerPlayerId: id.nullable(), victoryPoints: z.number().int() }),
   playRecord: z.object({ requestId, action }),
   playUndo: z.object({ counter }),
   placement: z.object({ position, tile: id, key: z.string().regex(/^-?\d{1,2},-?\d{1,2}$/) }),
@@ -75,7 +74,6 @@ export const schemas = {
     note: details.note.default(''),
     ...settings,
     victoryPoints: play.victoryPoints.default(10),
-    cardsEach: play.cardsEach.default(2),
     playerNames: z.array(name).max(9, 'A game can have at most 9 players.'),
     layout: layout.optional(),
   }),
@@ -83,12 +81,11 @@ export const schemas = {
     ...details,
     ...settings,
     victoryPoints: play.victoryPoints.optional(),
-    cardsEach: play.cardsEach.optional(),
     players: z.array(z.object({ id: id.nullable(), name })).max(9, 'A game can have at most 9 players.'),
     layout: layout.optional(),
   }),
   details: z.object(details),
-  settings: z.object({ ...settings, victoryPoints: play.victoryPoints.optional(), cardsEach: play.cardsEach.optional() }),
+  settings: z.object({ ...settings, victoryPoints: play.victoryPoints.optional() }),
   layout,
   seats: z.object({ playerIds: ids }),
   speaker: z.object({ playerId: id }),

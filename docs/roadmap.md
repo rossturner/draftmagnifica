@@ -46,7 +46,6 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] The settings on the game form are shown as rows of cards. Choices that are not built yet are shown disabled and marked "Coming soon".
 - [ ] Whether the site is used to keep track of the game on game day.
 - [x] The number of victory points needed to win: 10, 12 or 14. 10 by default.
-- [x] How many strategy cards each player chooses in a 3 or 4 player game: one or two. Set in the form during setup, and again in the Start game dialog after the draft.
 - [x] A 9-player game uses Bureaucracy as the 8th strategy card and Imperial as the 9th. There is no choice.
 
 - [x] Before the game starts, the organiser can change these settings, and can add, remove or replace players.
@@ -177,7 +176,7 @@ Any player starts the game with Start game on the Game day step. While systems a
 ### Strategy cards and turn order
 
 - [x] Players record which player chose each strategy card. Cards nobody chose are shown as not chosen.
-- [x] Each player chooses one strategy card with 5 or more players. With 3 or 4 players, a game setting decides whether each player chooses one or two. The standard rule is two each.
+- [x] Each player chooses one strategy card with 5 or more players. With 3 or 4 players, each player chooses two, as the rules say.
 - [x] The site tracks the trade goods on strategy cards that were not chosen. Each unchosen card gains a trade good at the end of the strategy phase, and the page shows how many each card holds. They are cleared from a card when a player chooses it.
 - [x] Turn order follows the strategy cards, lowest number first. A player with two cards acts on their lower number.
 - [x] The Naalu Collective act first whatever strategy card they hold, as if it were numbered 0. For one round they can give this to another player with their promissory note, Gift of Prescience. Players can mark which player has the 0 token each round, and the turn order follows it.

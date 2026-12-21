@@ -50,5 +50,4 @@ export const settings: Settings = {
   mapVisibility: 'start',
   handMode: 'kept',
   victoryPoints: 10,
-  cardsEach: 2,
 }

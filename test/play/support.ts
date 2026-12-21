@@ -11,7 +11,7 @@ export const readyToPlay = (count = 6, expansionIds = ['pok']): Game => {
 }
 let count = 0
 export const stamp = (at = '2027-01-16T12:00:00.000Z') => ({ requestId: `r${++count}`, at })
-export const started = (players = 6, expansionIds = ['pok']) => startPlay(readyToPlay(players, expansionIds), organiser, { speakerPlayerId: null, victoryPoints: 10, cardsEach: 2 }, stamp())
+export const started = (players = 6, expansionIds = ['pok']) => startPlay(readyToPlay(players, expansionIds), organiser, { speakerPlayerId: null, victoryPoints: 10 }, stamp())
 export const act = (game: Game, action: Action, at?: string) => recordAction(game, organiser, action, stamp(at))
 export const state = (game: Game) => playState(game)!
 export const seat = (game: Game, n: number) => game.players.find((p) => p.seat === n)!.id

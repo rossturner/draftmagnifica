@@ -10,7 +10,7 @@ async function playing() {
   await game.organiser.ok('POST', `${game.path}/start`)
   for (const [i, p] of game.players.entries()) await game.organiser.ok('PUT', `${p.path}/faction`, { factionId: factions[i] })
   await game.organiser.ok('POST', `${game.path}/confirm`)
-  const view = await game.players[0]!.browser.ok<GameView>('POST', `${game.path}/play/start`, { requestId: 'start', speakerPlayerId: game.players[0]!.id, victoryPoints: 10, cardsEach: 2 })
+  const view = await game.players[0]!.browser.ok<GameView>('POST', `${game.path}/play/start`, { requestId: 'start', speakerPlayerId: game.players[0]!.id, victoryPoints: 10 })
   return { ...game, view }
 }
 const record = (browser: Browser, path: string, action: object, requestId = crypto.randomUUID()) => browser.ok<GameView>('POST', `${path}/play/records`, { requestId, action })

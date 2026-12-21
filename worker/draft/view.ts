@@ -74,7 +74,6 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
     mapVisibility: game.mapVisibility,
     handMode: game.handMode,
     victoryPoints: game.victoryPoints,
-    cardsEach: game.cardsEach,
     map: { link: writeSaved(sent), layoutSlug: game.layoutSlug, own: withoutBuild(game).map !== null, hidden, fits: fits(game) },
     speakerPlayerId: game.speakerPlayerId,
     build: viewBuild(game, actor),

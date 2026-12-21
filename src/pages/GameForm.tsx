@@ -20,7 +20,6 @@ import { MAX_PLAYERS, maxPlayers } from '../../worker/draft/limits.ts'
 import { expansionsIn } from '../../worker/draft/map.ts'
 import type { ColourMode, SpeakerMode } from '../../worker/draft/model.ts'
 import type { GameView } from '../../worker/draft/view.ts'
-import { choosesCardsEach } from '../../worker/play/state.ts'
 import { ApiError, answer, api } from '../api.ts'
 import { type Choice, ChoiceCards } from '../components/ChoiceCards.tsx'
 import { Layout } from '../components/Layout.tsx'
@@ -234,14 +233,6 @@ function Form({
           ))}
         </RadioGroup>
       </Section>
-      {choosesCardsEach(values.players.length) && (
-        <Section title={f.cardsEach} help={f.cardsEachHelp}>
-          <RadioGroup row aria-label={f.cardsEach} value={values.cardsEach} onChange={(event) => set({ cardsEach: Number(event.target.value) as FormValues['cardsEach'] })}>
-            <FormControlLabel value={1} control={<Radio />} label={f.oneEach} />
-            <FormControlLabel value={2} control={<Radio />} label={f.twoEach} />
-          </RadioGroup>
-        </Section>
-      )}
       <Section title={f.setup} cards>
         <ChoiceCards
           label={f.setup}

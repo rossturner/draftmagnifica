@@ -63,7 +63,6 @@ export async function loadGame(db: Db, id: string): Promise<Game | null> {
     mapVisibility: game.map_visibility,
     handMode: game.hand_mode,
     victoryPoints: game.victory_points,
-    cardsEach: game.cards_each,
     records: recordRows.map((r): PlayRecord => ({
       position: r.position,
       kind: r.kind,
@@ -394,7 +393,6 @@ function gameColumns(game: Game) {
     map_visibility: game.mapVisibility,
     hand_mode: game.handMode,
     victory_points: game.victoryPoints,
-    cards_each: game.cardsEach,
     play_counter: game.playCounter,
     play_round: play?.round ?? null,
     play_winner_id: play?.winner ?? null,

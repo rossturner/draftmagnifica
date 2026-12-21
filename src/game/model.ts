@@ -1,5 +1,5 @@
 import type { GameView } from '../../worker/draft/view.ts'
-import { choosesCardsEach } from '../../worker/play/state.ts'
+import { cardsEach } from '../../worker/play/state.ts'
 import { copy } from '../copy.ts'
 import { inSentence } from '../factions/names.ts'
 
@@ -39,8 +39,7 @@ export const cardsChosen = (game: Game) => (playerId: string) => game.play!.card
 
 export function canChoose(game: Game, playerId: string): boolean {
   const chose = cardsChosen(game)
-  const each = choosesCardsEach(game.players.length) ? game.cardsEach : 1
-  return chose(playerId) < each && chose(playerId) <= Math.min(...game.players.map((p) => chose(p.id)))
+  return chose(playerId) < cardsEach(game.players.length) && chose(playerId) <= Math.min(...game.players.map((p) => chose(p.id)))
 }
 
 export function statusOf(game: Game): { label: string; mine: boolean } {

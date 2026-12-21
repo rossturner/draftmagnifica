@@ -75,7 +75,6 @@ export interface FactionColour {
 
 export interface Game {
   build_closed: Generated<number>;
-  cards_each: Generated<number>;
   colour_mode: 'faction' | 'players' | 'random';
   created_at: string;
   hand_mode: Generated<'kept' | 'passed'>;
