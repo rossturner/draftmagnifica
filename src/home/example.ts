@@ -113,8 +113,8 @@ export const screen: Screen = { version: 0, started: true, players: seated.map((
 
 export const ranked = ['emirates-of-hacan', 'federation-of-sol', 'naalu-collective', 'winnu']
 export const assigned = 'federation-of-sol'
-export const offered = ['argent-flight', 'universities-of-jol-nar', 'nekro-virus']
-export const chosen = 'universities-of-jol-nar'
+export const offered = ['argent-flight', 'yssaril-tribes', 'nekro-virus']
+export const chosen = 'yssaril-tribes'
 
 export const slices: { tiles: string[]; chosenBy: string | null }[] = [
   { tiles: ['49', '35', '65', '20', '40'], chosenBy: 'Hannah' },
