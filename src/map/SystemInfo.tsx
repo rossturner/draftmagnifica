@@ -52,7 +52,7 @@ export function SystemInfo({ tile, partners, expansions, taken = [], seat, playe
         </TextField>
       )}
       {tile && (
-        <Box sx={{ width: { xs: 160, md: 260 }, alignSelf: 'center' }}>
+        <Box sx={{ width: { xs: 'min(100%, 300px)', md: 260 }, alignSelf: 'center' }}>
           <SystemTile id={tile.id} named={named} />
           {named && <Typography variant="body2" sx={{ mt: 0.5, textAlign: 'center', color: 'text.secondary' }}>{words.tile(tile.id)}</Typography>}
         </Box>
