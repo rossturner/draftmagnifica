@@ -127,7 +127,7 @@ export const playView = (changes: Partial<Play> = {}, game: Partial<View> = {}):
       points: [],
       totals: Object.fromEntries(names.map((_, i) => [`p${i + 1}`, 0])),
       custodiansTaken: false,
-      canGoBack: true,
+      backTo: { round: 1, phase: 'strategy' },
       winner: null,
       history: [],
       ...changes,

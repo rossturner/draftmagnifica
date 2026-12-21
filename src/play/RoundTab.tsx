@@ -7,7 +7,7 @@ import { useBusy } from '../live/busy.ts'
 import { gold, navy } from '../theme.ts'
 import { ActionPanel } from './ActionPanel.tsx'
 import { AgendaPanel } from './AgendaPanel.tsx'
-import { historyText, leader } from './historyText.ts'
+import { historyText, leader, phaseName } from './historyText.ts'
 import { LawsPanel } from './LawsPanel.tsx'
 import { ObjectivesPanel } from './ObjectivesPanel.tsx'
 import { Panel } from './Panel.tsx'
@@ -54,7 +54,7 @@ function Top({ game, recorder }: { game: Game; recorder: Recorder }) {
           </Button>
         )}
         <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
-          <MenuItem disabled={!play.canGoBack || recorder.blocked} onClick={() => { setMenu(null); recorder.send({ kind: 'previous', counter: play.counter }) }}>{p.previousPhase}</MenuItem>
+          <MenuItem disabled={!play.backTo || recorder.blocked} onClick={() => { setMenu(null); recorder.send({ kind: 'previous', counter: play.counter }) }}>{play.backTo ? p.previousPhase(phaseName(play.backTo.phase), play.backTo.round) : p.previousNone}</MenuItem>
         </Menu>
       </CardContent>
     </Card>

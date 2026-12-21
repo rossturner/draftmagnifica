@@ -1,4 +1,4 @@
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, List, ListItem, ListItemButton, Menu, MenuItem, Typography } from '@mui/material'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemButton, Menu, MenuItem, Typography } from '@mui/material'
 import { useState } from 'react'
 import { lawById } from '../../worker/play/cards.ts'
 import { copy } from '../copy.ts'
@@ -34,12 +34,12 @@ export function LawsPanel({ game, recorder }: { game: Game; recorder: Recorder }
               divider
               disableGutters
               secondaryAction={
-                <IconButton edge="end" disabled={recorder.blocked} aria-label={l.menu(lawName(law.id))} aria-haspopup="menu" onClick={(event) => setMenu({ anchor: event.currentTarget, id: law.id })}>
-                  <span aria-hidden>{copy.symbols.more}</span>
-                </IconButton>
+                <Button disabled={recorder.blocked} aria-label={l.menu(lawName(law.id))} aria-haspopup="menu" onClick={(event) => setMenu({ anchor: event.currentTarget, id: law.id })}>
+                  {l.change}
+                </Button>
               }
             >
-              <ListItemButton onClick={() => setReading(law.id)} sx={{ px: 0 }}>
+              <ListItemButton onClick={() => setReading(law.id)} sx={{ pl: 0, pr: 11 }}>
                 <Box>
                   <Typography sx={{ fontWeight: 600 }}>{lawName(law.id)}</Typography>
                   {law.holder && <Typography variant="body2" color="textSecondary"><PlayerName game={game} playerId={law.holder} /></Typography>}
@@ -49,6 +49,7 @@ export function LawsPanel({ game, recorder }: { game: Game; recorder: Recorder }
           ))}
         </List>
       )}
+      <Button fullWidth variant="outlined" sx={{ mt: 2 }} disabled={recorder.blocked} onClick={() => open({ kind: 'law' })}>{copy.play.agenda.addLaw}</Button>
       <Menu anchorEl={menu?.anchor} open={!!menu} onClose={() => setMenu(null)}>
         <MenuItem onClick={() => close(() => recorder.send({ kind: 'discard', law: menu!.id }))}>{l.discard}</MenuItem>
         <MenuItem onClick={() => close(() => recorder.send({ kind: 'removeLaw', law: menu!.id }))}>{l.remove}</MenuItem>

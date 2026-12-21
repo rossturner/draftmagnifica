@@ -1,5 +1,5 @@
 import { lawById, objectiveById, secretById, sourceById, strategyCardName } from '../../worker/play/cards.ts'
-import type { PlayView } from '../../worker/play/view.ts'
+import type { Phase, PlayView } from '../../worker/play/view.ts'
 import { copy } from '../copy.ts'
 import { byTotal, type Game, playerName } from '../game/model.ts'
 
@@ -10,6 +10,8 @@ export const objectiveName = (id: string | null) => (id ? (objectiveById.get(id)
 export const lawName = (id: string | null) => (id ? (lawById.get(id)?.name ?? id) : '')
 export const sourceName = (id: string | null) => (id === 'law' ? '' : id ? (sourceById.get(id)?.name ?? id) : '')
 export const cardName = (id: string | null) => (id ? (strategyCardName[id] ?? id) : '')
+
+export const phaseName = (phase: Phase) => copy.play.phases[phase].toLowerCase()
 
 export const leader = (game: Game) => byTotal(game)[0]!
 
@@ -27,12 +29,12 @@ export function historyText(entry: Entry, game: Game): string {
   switch (entry.kind) {
     case 'start': return h.start(name)
     case 'choose': return other ? h.chooseFor(name, cardName(entry.card), other) : h.choose(name, cardName(entry.card))
-    case 'giveBack': return h.giveBack(cardName(entry.card))
+    case 'giveBack': return h.giveBack(playerName(game, entry.holder), cardName(entry.card))
     case 'act': return h.act(name)
     case 'endTurn': return h.endTurn(name)
     case 'pass': return h.pass(name)
-    case 'next': return h.next
-    case 'previous': return h.previous
+    case 'next': return h.next(phaseName(entry.phase), entry.round)
+    case 'previous': return h.previous(phaseName(entry.phase), entry.round)
     case 'speaker': return h.speaker(name)
     case 'zero': return h.zero(name)
     case 'reveal': return h.reveal(objectiveName(entry.card))

@@ -26,7 +26,7 @@ it('asks before adding a point recorded a moment ago, then adds it', async () =>
   await user.click(await screen.findByRole('button', { name: 'Add points' }))
   await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Imperial Rider' }))
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Marcus' }))
-  await user.click(within(await screen.findByRole('dialog', { name: /moment ago/ })).getByRole('button', { name: 'Add another' }))
+  await user.click(within(await screen.findByRole('dialog', { name: /moment ago/ })).getByRole('button', { name: 'Add another point' }))
   await waitFor(() => expect(posted(calls)[1]!.action).toMatchObject({ kind: 'points', source: 'imperial-rider', again: true }))
 })
 
@@ -41,7 +41,7 @@ it('sends the same request ID again after a lost response', async () => {
 })
 
 it('undoes the last record with the counter the page has seen', async () => {
-  const game = playView({ history: [{ position: 11, kind: 'pass', card: null, fromCard: null, description: null, refersTo: null, players: [{ playerId: 'p2', role: 'player', points: 0 }], recordedByName: 'Hannah', byOrganiser: false, recordedAt: '2027-01-16T12:00:00.000Z' }] })
+  const game = playView({ history: [{ position: 11, round: 1, phase: 'action', holder: null, kind: 'pass', card: null, fromCard: null, description: null, refersTo: null, players: [{ playerId: 'p2', role: 'player', points: 0 }], recordedByName: 'Hannah', byOrganiser: false, recordedAt: '2027-01-16T12:00:00.000Z' }] })
   const { user, calls } = renderAt('/game/g1', { 'GET /api/games/g1': game, 'DELETE /api/games/g1/play/records/last': game })
   await user.click(await screen.findByRole('button', { name: /^Undo/ }))
   await waitFor(() => expect(calls.find((c) => c.method === 'DELETE')?.body).toEqual({ counter: 12 }))

@@ -151,8 +151,12 @@ function apply(game: Game, state: PlayState, record: PlayRecord): PlayState {
   }
 }
 
-export function playState(game: Game): PlayState | null {
+export function playStates(game: Game): PlayState[] | null {
   if (!inPlay(game)) return null
   const initial: PlayState = { round: 1, phase: 'strategy', speaker: game.speakerPlayerId, holdings: [], goods: {}, taken: {}, acting: null, passed: [], zero: null, objectives: [], secrets: {}, laws: [], points: [], winner: null, ended: [] }
-  return game.records.reduce((state, record) => apply(game, state, record), initial)
+  const states = [initial]
+  for (const record of game.records) states.push(apply(game, states.at(-1)!, record))
+  return states
 }
+
+export const playState = (game: Game): PlayState | null => playStates(game)?.at(-1) ?? null

@@ -15,7 +15,7 @@ const readAgendas = (name: string) => (JSON.parse(readFileSync(join(dir, name), 
 const lawTexts: Record<string, string> = {}
 for (const row of [...readAgendas('agendas-base.json'), ...readAgendas('agendas-pok.json')]) {
   const id = row.name.endsWith(' (Base Game)') ? `${cardSlug(row.name.replace(' (Base Game)', ''))}-base` : cardSlug(row.name)
-  lawTexts[id] = british([row.text1, row.text2].filter(Boolean).join('\n\n'))
+  lawTexts[id] = british(row.text1.replace(/^For:\s*/, ''))
 }
 const missing = laws.filter((each) => !lawTexts[each.id]).map((each) => each.name)
 if (missing.length > 0) throw new Error(`No card text for ${missing.join(', ')}.`)

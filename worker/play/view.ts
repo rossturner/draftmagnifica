@@ -1,11 +1,13 @@
 import type { Game } from '../draft/model.ts'
 import { strategyCardsFor } from './cards.ts'
 import type { LawInPlay, Phase, Point, RecordPlayer, RevealedObjective, TurnEntry } from './model.ts'
-import { custodiansTaken, nextChooser, playState, totals, turnOrder, votingOrder } from './state.ts'
+import { custodiansTaken, nextChooser, playStates, totals, turnOrder, votingOrder } from './state.ts'
 
 export function viewPlay(game: Game) {
-  const state = playState(game)
-  if (!state) return null
+  const states = playStates(game)
+  if (!states) return null
+  const state = states.at(-1)!
+  const back = state.ended.at(-1)
   const cards = strategyCardsFor(game.players.length)
   return {
     counter: game.playCounter,
@@ -31,9 +33,9 @@ export function viewPlay(game: Game) {
     points: state.points,
     totals: totals(game, state),
     custodiansTaken: custodiansTaken(state),
-    canGoBack: state.ended.length > 0,
+    backTo: back ? { round: back.round, phase: back.phase } : null,
     winner: state.winner,
-    history: game.records.map((r) => ({ position: r.position, kind: r.kind, card: r.card, fromCard: r.fromCard, description: r.description, refersTo: r.refersTo, players: r.players, recordedByName: r.recordedByName, byOrganiser: r.recordedBy === null, recordedAt: r.recordedAt })),
+    history: game.records.map((r, i) => ({ position: r.position, round: states[i + 1]!.round, phase: states[i + 1]!.phase, holder: r.kind === 'giveBack' ? (states[i]!.holdings.find((h) => h.card === r.card)?.holder ?? null) : null, kind: r.kind, card: r.card, fromCard: r.fromCard, description: r.description, refersTo: r.refersTo, players: r.players, recordedByName: r.recordedByName, byOrganiser: r.recordedBy === null, recordedAt: r.recordedAt })),
   }
 }
 
