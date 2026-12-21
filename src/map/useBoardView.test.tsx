@@ -117,3 +117,33 @@ it('fits the board to its new size when nothing is selected', async () => {
   await act(async () => fire())
   expect(shown()).toEqual({ x: 300, y: 110, k: 1 })
 })
+
+function Dragged() {
+  const { frame, view, zoom, handlers } = useBoardView({ bounds: { left: -1000, right: 1000, top: -1000, bottom: 1000 }, selectedAt: null })
+  return <div ref={frame} data-testid="frame" data-view={JSON.stringify(view)} {...handlers}><button onClick={() => zoom(2)}>in</button></div>
+}
+const touch = (type: 'pointerdown' | 'pointermove' | 'pointerup', x: number) => {
+  const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 0 })
+  Object.assign(event, { pointerId: 1, pointerType: 'touch' })
+  act(() => void screen.getByTestId('frame').dispatchEvent(event))
+}
+const swipe = () => {
+  touch('pointerdown', 0)
+  touch('pointermove', 30)
+  touch('pointermove', 60)
+  touch('pointerup', 60)
+}
+
+it('pans a zoomed-in board with one finger but leaves a fitted board to scroll the page', () => {
+  stub()
+  Element.prototype.setPointerCapture ??= () => {}
+  Element.prototype.hasPointerCapture ??= () => false
+  render(<Dragged />)
+  const fittedX = shown().x
+  swipe()
+  expect(shown().x).toBe(fittedX)
+  act(() => screen.getByText('in').click())
+  const zoomedX = shown().x
+  swipe()
+  expect(shown().x).toBeGreaterThan(zoomedX)
+})

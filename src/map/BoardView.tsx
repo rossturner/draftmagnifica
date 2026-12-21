@@ -57,7 +57,7 @@ export function BoardView({ map, expansions, bare = false, shaping = false, posi
   const outside = useMemo(() => new Set(positions.map(spaceKey)), [positions])
   const bounds = useMemo(() => extent(places.map((p) => p.at)), [places])
   const selectedAt = places.find((p) => p.key === selected)?.at ?? null
-  const { frame, view, fit, zoom, bring, handlers } = useBoardView({
+  const { frame, view, zoomedIn, fit, zoom, bring, handlers } = useBoardView({
     bounds,
     selectedAt,
     onSelect,
@@ -128,7 +128,7 @@ export function BoardView({ map, expansions, bare = false, shaping = false, posi
       <Box
         ref={frame}
         {...(controls === 'none' ? {} : handlers)}
-        sx={{ position: 'absolute', inset: 0, userSelect: 'none', ...(controls === 'none' ? {} : { touchAction: 'pan-y', cursor: 'grab' }) }}
+        sx={{ position: 'absolute', inset: 0, userSelect: 'none', ...(controls === 'none' ? {} : { touchAction: zoomedIn ? 'none' : 'pan-y', cursor: 'grab' }) }}
       >
         <Box aria-hidden sx={{ position: 'absolute', transformOrigin: '0 0' }} style={{ transform }}>
           {places.map(({ key, at: [x, y], space, tile }) => (

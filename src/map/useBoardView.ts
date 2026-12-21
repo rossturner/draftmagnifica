@@ -41,6 +41,8 @@ const spaceUnder = (target: Element | null) => target?.closest('[data-space]')?.
 export function useBoardView({ bounds: { left, right, top, bottom }, selectedAt, still = false, onSelect, canGrab, onRelease }: Options) {
   const frame = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 0.5 })
+  const [fitted, setFitted] = useState(0.5)
+  const zoomedIn = view.k > fitted * 1.001
   const fingers = useRef(new Map<number, Point>())
   const drag = useRef<{ moved: number; spread: number; tile: string | null }>({ moved: 0, spread: 0, tile: null })
 
@@ -48,6 +50,7 @@ export function useBoardView({ bounds: { left, right, top, bottom }, selectedAt,
     const width = frame.current?.clientWidth || 600
     const tall = frame.current?.clientHeight || 600
     const k = Math.min(width / (right - left + 20), tall / (bottom - top + 20))
+    setFitted(k)
     setView({ k, x: width / 2 - (k * (left + right)) / 2, y: tall / 2 - (k * (top + bottom)) / 2 })
   }, [left, right, top, bottom])
   useEffect(fit, [fit])
@@ -129,7 +132,7 @@ export function useBoardView({ bounds: { left, right, top, bottom }, selectedAt,
     fingers.current.set(event.pointerId, [event.clientX, event.clientY])
     drag.current.moved += Math.abs(dx) + Math.abs(dy)
     if (drag.current.moved < SLOP || drag.current.tile) return
-    if (event.pointerType !== 'mouse' && fingers.current.size === 1) return
+    if (event.pointerType !== 'mouse' && fingers.current.size === 1 && !zoomedIn) return
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId)
     if (fingers.current.size === 1) return setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }))
     const [a, b] = [...fingers.current.values()] as [Point, Point]
@@ -153,6 +156,7 @@ export function useBoardView({ bounds: { left, right, top, bottom }, selectedAt,
   return {
     frame,
     view,
+    zoomedIn,
     fit,
     zoom,
     bring,
