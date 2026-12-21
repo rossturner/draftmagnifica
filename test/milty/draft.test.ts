@@ -82,6 +82,7 @@ function draftAll(game: Game): Game {
   const P = game.players.length
   for (let round = 0; round < 3; round++) {
     for (let i = 0; i < P; i++) {
+      if (!pickTurn(game)) return game
       const position = game.draftState!.picks.length
       const kind = (['faction', 'slice', 'seat'] as const)[(round + i) % 3]!
       const { playerId } = turnOf(game)
@@ -273,5 +274,41 @@ describe('variants', () => {
     expect(after.draftState!.slices).toEqual(game.draftState!.slices)
     const started = startDraft(game, catalogue, seeded(9))
     expect(failure(() => rerollSharedSystems(started, seeded(4))).code).toBe('conflict')
+  })
+})
+
+describe('automatic picks', () => {
+  const lastSeat = () => {
+    let game = startDraft(milty(4), catalogue, seeded(9))
+    while (pickTurn(game) && game.draftState!.picks.length < 11) {
+      const turn = pickTurn(game)!
+      const has = (kind: string) => game.draftState!.picks.some((p) => p.playerId === turn.playerId && p.kind === kind)
+      const freeSeat = [0, 1, 2, 3].find((s) => !game.draftState!.picks.some((p) => p.kind === 'seat' && p.seat === s))!
+      const freeSlice = game.draftState!.slices.findIndex((_, i) => !game.draftState!.picks.some((p) => p.kind === 'slice' && p.slice === i))
+      const freeFaction = game.draftState!.pool.find((f) => !game.draftState!.picks.some((p) => p.kind === 'faction' && p.factionId === f))!
+      const pick = !has('slice') ? { kind: 'slice' as const, slice: freeSlice } : !has('faction') ? { kind: 'faction' as const, factionId: freeFaction } : { kind: 'seat' as const, seat: freeSeat }
+      game = pickMilty(game, organiser, turn.position, pick, catalogue, seeded(1))
+    }
+    return game
+  }
+
+  it('makes the last seat pick automatically and finishes the draft', () => {
+    const game = lastSeat()
+    expect(game.stage).toBe('ready')
+    expect(game.draftState!.picks.at(-1)).toMatchObject({ kind: 'seat', madeBy: 'site' })
+  })
+
+  it('takes back the automatic picks with the pick that led to them', () => {
+    const game = lastSeat()
+    const lastReal = game.draftState!.picks.findLastIndex((p) => p.madeBy !== 'site')
+    const back = takeBackPick(game, organiser, game.draftState!.picks.length)
+    expect(back.draftState!.picks).toHaveLength(lastReal)
+    expect(back.stage).toBe('picking')
+  })
+
+  it('lets a player take back their own pick while every later pick is automatic', () => {
+    const game = lastSeat()
+    const real = game.draftState!.picks.findLast((p) => p.madeBy !== 'site')!
+    expect(takeBackPick(game, as(real.playerId), game.draftState!.picks.length).draftState!.picks).not.toContainEqual(real)
   })
 })

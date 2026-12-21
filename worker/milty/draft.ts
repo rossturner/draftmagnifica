@@ -185,7 +185,7 @@ export function joinedTiles(game: Game): Record<string, string> {
 export function drawPool(game: Game, catalogue: Catalogue, chance: Chance): Game {
   const banned = new Set(game.players.flatMap((p) => (p.ban?.factionId ? [p.ban.factionId] : [])))
   const free = factionPool(game.expansionIds, catalogue).filter((id) => !banned.has(id))
-  return { ...game, stage: 'picking', draftState: { ...game.draftState!, pool: shuffle(free, chance).slice(0, game.milty!.poolSize) } }
+  return settle({ ...game, stage: 'picking', draftState: { ...game.draftState!, pool: shuffle(free, chance).slice(0, game.milty!.poolSize) } }, catalogue, chance)
 }
 
 export function startMilty(game: Game, catalogue: Catalogue, chance: Chance): Game {
@@ -215,7 +215,29 @@ export function pickMilty(game: Game, actor: Actor, position: number, pick: Milt
   if (!available(game, pick)) throw new GameError('conflict', 'Another player has taken that.')
   const picks = [...game.draftState!.picks, { ...pick, playerId: turn.playerId, madeBy: actor.playerId === turn.playerId ? 'player' as const : 'organiser' as const }]
   const next = { ...game, draftState: { ...game.draftState!, picks } }
-  return picks.length === game.players.length * 3 ? finishMilty(next, catalogue, chance) : next
+  return picks.length === game.players.length * 3 ? finishMilty(next, catalogue, chance) : settle(next, catalogue, chance)
+}
+
+function optionsFor(game: Game, playerId: string): MiltyPickInput[] {
+  const state = game.draftState!
+  const had = new Set(state.picks.filter((p) => p.playerId === playerId).map((p) => p.kind))
+  const out: MiltyPickInput[] = []
+  if (!had.has('faction')) out.push(...state.pool.map((factionId) => ({ kind: 'faction' as const, factionId })).filter((p) => available(game, p)))
+  if (!had.has('slice')) out.push(...state.slices.map((_, slice) => ({ kind: 'slice' as const, slice })).filter((p) => available(game, p)))
+  if (!had.has('seat')) out.push(...game.players.map((_, seat) => ({ kind: 'seat' as const, seat })).filter((p) => available(game, p)))
+  return out
+}
+
+function settle(game: Game, catalogue: Catalogue, chance: Chance): Game {
+  for (;;) {
+    const turn = pickTurn(game)
+    if (!turn) return game
+    const options = optionsFor(game, turn.playerId)
+    if (options.length !== 1) return game
+    const picks = [...game.draftState!.picks, { ...options[0]!, playerId: turn.playerId, madeBy: 'site' as const }]
+    game = { ...game, draftState: { ...game.draftState!, picks } }
+    if (picks.length === game.players.length * 3) return finishMilty(game, catalogue, chance)
+  }
 }
 
 function finishMilty(game: Game, catalogue: Catalogue, chance: Chance): Game {
@@ -237,7 +259,7 @@ function finishMilty(game: Game, catalogue: Catalogue, chance: Chance): Game {
 }
 
 function takeBackRefusal(game: Game, actor: Actor): GameError | null {
-  const last = game.draftState?.picks.at(-1)
+  const last = game.draftState?.picks.findLast((p) => p.madeBy !== 'site')
   if (game.setup !== 'milty' || !last || (game.stage !== 'picking' && game.stage !== 'ready')) return new GameError('conflict', 'There is no pick to take back.')
   if (inPlay(game)) return playLocked()
   if (!actor.organiser && last.playerId !== actor.playerId) return new GameError('conflict', 'Another player has picked since then.')
@@ -252,5 +274,5 @@ export function takeBackPick(game: Game, actor: Actor, position: number): Game {
   const state = game.draftState!
   if (position !== state.picks.length) throw new GameError('conflict', 'Another pick has been made since you opened this page. Check the draft and try again.')
   const reopened: Game = game.stage === 'ready' ? { ...game, stage: 'picking', speakerPlayerId: null, mapRevealed: false, players: game.players.map((p) => ({ ...p, result: null })) } : game
-  return { ...reopened, draftState: { ...state, picks: state.picks.slice(0, -1) } }
+  return { ...reopened, draftState: { ...state, picks: state.picks.slice(0, state.picks.findLastIndex((p) => p.madeBy !== 'site')) } }
 }
