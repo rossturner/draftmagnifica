@@ -266,8 +266,7 @@ A display page for a screen at the table, at `/game/{id}/screen`. It has no cont
 
 ## Other pages
 
-- [x] **Homepage:** says what the site is for and shows what it does before game day. It has the sign-in buttons, with Google's and Discord's own branding.
-- [x] The homepage also shows what the site does during the game.
+- [x] **Homepage:** an overview for people who organise games, answering what they would ask: what the site is for, how factions are chosen, how the map is made, what a Milty draft is, what happens on game day and how to start. It shows the site's own maps, slices, shared screen and phone page with an example game. The sign-in buttons, with Google's and Discord's own branding, are at the end, after an explanation of the organiser's sign-in and the players' links.
 - [ ] The homepage shows what the site does after the game, once the report is built.
 - [x] **My games:** the organiser's games, each with its date and how far it has got.
 - [x] **New game:** one form with the settings above.

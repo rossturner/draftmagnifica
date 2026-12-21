@@ -4,11 +4,11 @@ import { Link as RouterLink } from 'react-router'
 import { copy, rulesSummaryUrl } from '../copy.ts'
 import { SiteBar } from './SiteBar.tsx'
 
-export function Layout({ children, playingAs, width = 'lg' }: { children: ReactNode; playingAs?: string; width?: 'md' | 'lg' }) {
+export function Layout({ children, playingAs, width = 'lg' }: { children: ReactNode; playingAs?: string; width?: 'md' | 'lg' | false }) {
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <SiteBar playingAs={playingAs} />
-      <Container component="main" maxWidth={width} sx={{ flexGrow: 1, pt: 3, pb: 4 }}>
+      <Container component="main" maxWidth={width} disableGutters={!width} sx={{ flexGrow: 1, ...(width && { pt: 3, pb: 4 }) }}>
         {children}
       </Container>
       <Box component="footer" sx={{ borderTop: 1, borderColor: 'divider' }}>

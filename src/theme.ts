@@ -7,6 +7,7 @@ export const cinzel = '"Cinzel", serif'
 export const ownRow = 'rgba(226,180,90,0.08)'
 export const chosenTile = 'rgba(226,180,90,0.14)'
 export const paper = '#131A2B'
+export const homeBand = '#0E1424'
 export const chosenCard = 'rgba(226,180,90,0.06)'
 export const chosenArt = 'rgba(226,180,90,0.10)'
 

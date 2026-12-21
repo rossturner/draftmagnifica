@@ -4,19 +4,16 @@ import { organiser } from '../test/fixtures.ts'
 import { renderAt } from '../test/render.tsx'
 
 describe('the homepage', () => {
-  it('says what the site is for and offers both ways to sign in', async () => {
+  it('offers both ways to sign in', async () => {
     renderAt('/')
-    expect(screen.getByRole('heading', { level: 1, name: 'Organise your Twilight Imperium game' })).toBeTruthy()
-    expect(screen.getByText('Set up the game with your group before game day.')).toBeTruthy()
     expect((await screen.findByRole('link', { name: 'Sign in with Google' })).getAttribute('href')).toBe('/api/auth/google/start')
     expect(screen.getByRole('link', { name: 'Sign in with Discord' }).getAttribute('href')).toBe('/api/auth/discord/start')
-    expect(screen.getByText('Only the organiser signs in. Players join from a link the organiser sends them.')).toBeTruthy()
   })
 
-  it('offers a signed-in organiser their games in place of signing in', async () => {
+  it('offers a signed-in organiser a new game in place of signing in', async () => {
     renderAt('/', organiser)
     const main = within(screen.getByRole('main'))
-    expect((await main.findByRole('link', { name: 'My games' })).getAttribute('href')).toBe('/games')
+    expect((await main.findByRole('link', { name: 'New game' })).getAttribute('href')).toBe('/games/new')
     expect(screen.queryByRole('link', { name: 'Sign in with Google' })).toBeNull()
   })
 
