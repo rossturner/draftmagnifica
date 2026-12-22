@@ -41,6 +41,7 @@ export const copy = {
     signIn: 'Sign in',
     privacy: 'Privacy',
     terms: 'Terms',
+    sourceCode: 'Source code on GitHub',
     fanProject: 'Draft Magnifica is a fan project and is not affiliated with Fantasy Flight Games.',
     wentWrong: 'Something went wrong.',
     offline: 'The site could not be reached. Check your connection and try again.',
@@ -1636,5 +1637,7 @@ export const copy = {
     ],
   },
 }
+
+export const sourceCodeUrl = 'https://github.com/rossturner/draftmagnifica'
 
 export const rulesSummaryUrl = 'https://scottmk.github.io/ti4-reference/rules-summary'

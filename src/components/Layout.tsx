@@ -1,7 +1,7 @@
 import { Box, Container, Link, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router'
-import { copy, rulesSummaryUrl } from '../copy.ts'
+import { copy, rulesSummaryUrl, sourceCodeUrl } from '../copy.ts'
 import { SiteBar } from './SiteBar.tsx'
 
 export function Layout({ children, playingAs, width = 'lg' }: { children: ReactNode; playingAs?: string; width?: 'md' | 'lg' | false }) {
@@ -18,6 +18,9 @@ export function Layout({ children, playingAs, width = 'lg' }: { children: ReactN
           </Typography>
           <Link variant="caption" href={rulesSummaryUrl} target="_blank" rel="noreferrer">
             {copy.site.rulesReferences}
+          </Link>
+          <Link variant="caption" href={sourceCodeUrl} target="_blank" rel="noreferrer">
+            {copy.site.sourceCode}
           </Link>
           <Link variant="caption" component={RouterLink} to="/privacy">
             {copy.site.privacy}
