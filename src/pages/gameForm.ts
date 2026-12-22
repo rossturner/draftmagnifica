@@ -1,4 +1,4 @@
-import { MAX_PLAYERS, MIN_PLAYERS, maxPlayers, maxSetSize } from '../../worker/draft/limits.ts'
+import { factionPool, MAX_PLAYERS, MIN_PLAYERS, maxPlayers, maxSetSize } from '../../worker/draft/limits.ts'
 import { defaultLayout, expansionsIn } from '../../worker/draft/map.ts'
 import type { Catalogue, ColourMode, Dealing, HandMode, LayoutChoice, MapVisibility, Method, Mode, OrderMode, SeatMode, Setup, SliceSource, SpeakerMode, SystemMode } from '../../worker/draft/model.ts'
 import type { GameView } from '../../worker/draft/view.ts'
@@ -143,6 +143,10 @@ export const maxSlicesFor = (values: FormValues) => maxSlices(expansionsIn(value
 
 export const sliceCountFor = (values: FormValues) => values.sliceCount ?? values.players.length + 1
 
+export const maxPoolFor = (values: FormValues, catalogue: Catalogue) => factionPool(values.expansionIds, catalogue).length
+
+export const poolSizeFor = (values: FormValues) => (values.mode === 'twilight' ? null : values.poolSize) ?? values.players.length + 3
+
 export const maxPacksFor = (values: FormValues) => maxPacks(values.expansionIds)
 
 export const styleNeed = (values: FormValues): 'players' | null =>
@@ -226,6 +230,11 @@ export function check(values: FormValues, catalogue: Catalogue | undefined): For
     const most = maxSlicesFor(values)
     if (!Number.isInteger(slices) || slices < count || slices > most) errors.sliceCount = copy.milty.slicesWrong(count, most)
   }
+  if (!errors.setup && values.setup === 'milty' && values.mode === 'standard' && catalogue) {
+    const pool = poolSizeFor(values)
+    const most = maxPoolFor(values, catalogue)
+    if (!Number.isInteger(pool) || pool < count || pool > most) errors.poolSize = copy.milty.poolWrong(count, most)
+  }
   const layout = values.setup === 'milty' ? undefined : layoutError(values)
   if (layout) errors.layout = layout
   return errors
@@ -262,7 +271,7 @@ export function toBody(values: FormValues, catalogue: Catalogue | undefined) {
         ? {
             style: values.style,
             sliceCount: sliceCountFor(values),
-            poolSize: (twilight ? null : values.poolSize) ?? values.players.length + 3,
+            poolSize: poolSizeFor(values),
             bans: values.mode === 'twilight' ? false : values.miltyBans,
             source: values.source,
             orderMode: values.orderMode,

@@ -53,6 +53,14 @@ it('refuses fewer slices than players, and more than the systems allow, only whe
   expect(refused(5, { source: 'pasted' })).toBe(false)
 })
 
+it('refuses a faction pool smaller than the players or larger than the factions there are, except in Twilight’s Fall', () => {
+  const players = [newRow(null, 'Rachel'), newRow(), newRow(), newRow(), newRow(), newRow()]
+  const values = { ...blank, title: 'Solstice Showdown', players, setup: 'milty' as const, expansionIds: ['pok'] }
+  const refused = (poolSize: number | null, changes = {}) => check({ ...values, poolSize, ...changes }, catalogue).poolSize !== undefined
+  expect([5, 6, null, 15, 16].map((count) => refused(count))).toEqual([true, false, false, false, true])
+  expect(refused(99, { mode: 'twilight', expansionIds: ['pok', 'te'] })).toBe(false)
+})
+
 it('keeps the style of a Milty EQ game when its settings are saved', () => {
   const rules = { ...usualRulesFor.eq, maxValue: 9, minAlpha: 1 }
   const milty = { style: 'eq' as const, sliceCount: 7, poolSize: 9, bans: false, source: 'random' as const, orderMode: 'random' as const, rules, slices: [], fixed: {}, pool: [], order: [], picks: [], turn: null, canTakeBack: false }

@@ -344,6 +344,8 @@ export const copy = {
     title: miltyName,
     slices: 'Slices',
     pool: 'Faction pool',
+    poolHelp: (players: number, most: number) => `The faction pool is the number of factions players can pick from. Each player picks one, and any left over are not used. The usual number is ${players + 3}, three more than the number of players. A larger pool gives more choice, and a smaller one makes an early pick matter more. You can have ${players} to ${most}.`,
+    poolWrong: (players: number, most: number) => `The faction pool can hold ${players} to ${most} factions. Each player needs one.`,
     bans: 'Bans',
     source: { label: 'Slices made', random: 'At random', pasted: 'Set by you' },
     pasted: 'Slices',

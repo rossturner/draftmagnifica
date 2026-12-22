@@ -1,10 +1,10 @@
 import { Box, Button, FormHelperText, Stack, TextField } from '@mui/material'
 import { useState } from 'react'
-import type { SliceSource } from '../../worker/draft/model.ts'
+import type { Catalogue, SliceSource } from '../../worker/draft/model.ts'
 import { sliceSize } from '../../worker/milty/styles.ts'
 import { SmallChoice } from '../components/SmallChoice.tsx'
 import { copy } from '../copy.ts'
-import { type FormErrors, type FormValues, maxSlicesFor, miltyFits, styleNeed } from '../pages/gameForm.ts'
+import { type FormErrors, type FormValues, maxPoolFor, maxSlicesFor, miltyFits, styleNeed } from '../pages/gameForm.ts'
 import { SliceRulesDialog } from './SliceRulesDialog.tsx'
 
 const m = copy.milty
@@ -83,6 +83,7 @@ export function MiltySlices({ values, errors, set }: Props) {
   )
 }
 
-export function MiltyFactions({ values, errors, set }: Props) {
-  return <CountField label={m.pool} value={values.poolSize} fallback={values.players.length + 3} error={errors.poolSize} onChange={(poolSize) => set({ poolSize })} />
+export function MiltyFactions({ values, errors, set, catalogue }: Props & { catalogue: Catalogue | undefined }) {
+  const help = catalogue && !miltyFits(values) ? m.poolHelp(values.players.length, maxPoolFor(values, catalogue)) : undefined
+  return <CountField label={m.pool} value={values.poolSize} fallback={values.players.length + 3} error={errors.poolSize} help={help} onChange={(poolSize) => set({ poolSize })} />
 }

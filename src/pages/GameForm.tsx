@@ -313,7 +313,7 @@ function Form({
                 ]}
               />
               <Box sx={{ mt: 1.5 }}>
-                <MiltyFactions values={values} errors={errors} set={set} />
+                <MiltyFactions values={values} errors={errors} set={set} catalogue={catalogue} />
               </Box>
             </Section>
           )}
