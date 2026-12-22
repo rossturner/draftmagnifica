@@ -1211,6 +1211,7 @@ export const copy = {
       piecesInstead: (colour: string, own: string) => `${capital(colour)} pieces, because the box has no ${own} pieces`,
       home: (tile: string) => `Home system, tile ${tile}`,
       homeDrawn: (tile: string) => `Home system, tile ${tile}, drawn at random for the Council Keleres`,
+      aboutHome: (name: string) => `${name}, about the home system`,
       planet: 'Planet card',
       planets: 'Planet cards',
       units: 'Starting units',

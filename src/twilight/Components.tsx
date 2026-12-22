@@ -1,14 +1,18 @@
 import { Box, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { homeSystemWithPlanetsOf } from '../../worker/map/build.ts'
+import { type Tile, tiles } from '../../worker/map/tiles.ts'
 import { objectiveById } from '../../worker/play/cards.ts'
 import { cardById, KELERES, kingById, referenceById } from '../../worker/twilight/cards.ts'
 import { extrasFor, piecesFor, removedCards } from '../../worker/twilight/components.ts'
+import { InfoText } from '../components/InfoText.tsx'
 import { copy, joined } from '../copy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { shortName, useColourName, useFactionName } from '../factions/names.ts'
 import { bySeat, type Game, type GamePlayer } from '../game/model.ts'
 import { PlayerSentence } from '../game/PlayerName.tsx'
+import { systemName } from '../map/labels.ts'
+import { SystemInfo } from '../map/SystemInfo.tsx'
 import { StartGame } from '../play/StartGame.tsx'
 import { blackEdge, gold, playerColours } from '../theme.ts'
 import { CardInfo } from './CardInfo.tsx'
@@ -34,6 +38,15 @@ function Row({ icon, label, children }: { icon: ReactNode; label: string; childr
         </Typography>
       </Box>
     </Box>
+  )
+}
+
+function HomeInfo({ tile, text }: { tile: Tile; text: string }) {
+  const partners = (worm: string) => tiles.filter((other) => other.faction === tile.faction && other.id !== tile.id && other.worm.includes(worm))
+  return (
+    <InfoText text={text} title={systemName(tile).name} label={d.aboutHome(text)} width={340}>
+      <SystemInfo named lines={false} tile={tile} partners={partners} expansions={[]} />
+    </InfoText>
   )
 }
 
@@ -69,10 +82,10 @@ function Pile({ game, player, pieces }: { game: Game; player: GamePlayer; pieces
         {homeId && home && (
           <>
             <Row icon={<FactionIcon factionId={homeId} size={30} />} label={drawn ? d.homeDrawn(home.id) : d.home(home.id)}>
-              {shortName(factionName(homeId))}
+              <HomeInfo tile={home} text={shortName(factionName(homeId))} />
             </Row>
             <Row icon={<FactionIcon factionId={homeId} size={30} />} label={home.planets.length > 1 ? d.planets : d.planet}>
-              {home.planets.map((planet) => planet.name).join(', ')}
+              <HomeInfo tile={home} text={home.planets.map((planet) => planet.name).join(', ')} />
             </Row>
           </>
         )}
