@@ -27,7 +27,7 @@ it('shows a player with a card to choose as having a turn, whatever standard set
       mode: 'twilight', stage, method: 'assigned', isOrganiser: false,
       me: { playerId: 'p1', ban: null, ranking: null, colourRanking: [], set: [], pick: null },
       players: names.map((name, i) => player(`p${i + 1}`, name)),
-      twilight: { dealing: 'even', packCount: null, phase, choosing, submitted: [], objectives: [], packs: [], revealed: null, starting: null, me: null },
+      twilight: { dealing: 'even', packCount: null, phase, choosing, keptCounts: null, submitted: [], objectives: [], packs: [], revealed: null, starting: null, me: null },
     } as never)
   expect(statusOf(twilight(['p1'])).label).toBe(copy.game.status.yourTurn)
   expect(statusOf(twilight(['p2'])).label).toBe(copy.game.status.waitingForOthers)
@@ -45,7 +45,7 @@ describe('a map reopened after the splice was dealt', () => {
       me: { playerId: 'p1', ban: null, ranking: null, colourRanking: [], set: [], pick: null },
       players: names.map((name, i) => player(`p${i + 1}`, name, { seat: i + 1 })),
       build: { position: 28, total: 30, turn: turn ? { playerId: turn, extra: false, twice: false } : null, placements: [] },
-      twilight: { dealing: 'even', packCount: null, phase, choosing, submitted: [], objectives: [], packs: [], revealed: null, starting: null, me: null },
+      twilight: { dealing: 'even', packCount: null, phase, choosing, keptCounts: null, submitted: [], objectives: [], packs: [], revealed: null, starting: null, me: null },
     } as never)
 
   it('counts a turn to place a system as a turn, and a splice choice beside it', () => {

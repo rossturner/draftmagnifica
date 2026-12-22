@@ -30,6 +30,17 @@ describe('setting up', () => {
 })
 
 describe('choosing reference cards', () => {
+  it('counts a player’s choice for everyone to see, even once they hold their next cards', () => {
+    const started = begun()
+    const { order, hands } = started.twilightState!
+    const [first, second] = order as [string, string]
+    const once = keepReference(started, as(first), { card: hands[0]![0]!, held: 0 })
+    const twice = keepReference(once, as(second), { card: hands[1]![0]!, held: 0 })
+    const seen = viewGame(twice, organiser, catalogue).twilight!
+    expect(seen.choosing).toContain(second)
+    expect(seen.keptCounts).toEqual(Object.fromEntries(order.map((id) => [id, id === first || id === second ? 1 : 0])))
+  })
+
   it('refuses a card that is not in the player’s hand, a second click, and anyone choosing for another player', () => {
     const game = begun()
     const now = passing(referenceTable(game), [])

@@ -1281,8 +1281,12 @@ export const copy = {
       capacity: 'Capacity',
     },
     progress: {
-      choosing: { waiting: 'Still to choose', done: 'Chosen' },
-      finishing: { waiting: 'Still to finish', done: 'Finished' },
+      cards: 'Cards chosen',
+      count: (kept: number, total: number) => `${kept} of ${total}`,
+      toChoose: (card: number) => `Still to choose card ${card}`,
+      waitingForCards: 'Waiting for the next cards',
+      stillToFinish: 'Still to finish',
+      finished: 'Finished',
     },
     revealed: {
       title: 'Seats and Kings',

@@ -10,7 +10,7 @@ const twilight = (phase: string, mine: object) => view({
   mode: 'twilight', stage: 'picking', expansionIds: ['pok', 'te'],
   players: names.map((name, i) => player(`p${i + 1}`, name)),
   me: { playerId: 'p1', ban: null, ranking: null, colourRanking: [], set: [], pick: null },
-  twilight: { dealing: 'even', packCount: null, phase, choosing: ['p1'], submitted: [], objectives: [], packs: [], revealed: null, starting: null, me: { ...me, ...mine } },
+  twilight: { dealing: 'even', packCount: null, phase, choosing: ['p1'], keptCounts: null, submitted: [], objectives: [], packs: [], revealed: null, starting: null, me: { ...me, ...mine } },
 } as never)
 
 it('keeps the selected reference card', async () => {

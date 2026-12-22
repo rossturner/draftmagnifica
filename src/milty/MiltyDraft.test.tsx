@@ -48,7 +48,7 @@ it('sends the pick for the turn the confirmation was opened on', async () => {
 const twilightPicks = (changes: object = {}) => ({ ...drafting({
   pool: [], ...changes,
 }), mode: 'twilight',
-  twilight: { dealing: 'even', packCount: null, phase: 'picks', choosing: [], submitted: [], objectives: [], packs: [['barony-of-letnev', 'winnu', 'naalu-collective'], ['federation-of-sol', 'embers-of-muaat', 'arborec']], revealed: null, starting: null, me: null },
+  twilight: { dealing: 'even', packCount: null, phase: 'picks', choosing: [], keptCounts: null, submitted: [], objectives: [], packs: [['barony-of-letnev', 'winnu', 'naalu-collective'], ['federation-of-sol', 'embers-of-muaat', 'arborec']], revealed: null, starting: null, me: null },
 })
 
 it('takes a pack of reference cards in Twilight’s Fall', async () => {

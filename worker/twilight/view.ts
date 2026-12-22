@@ -40,11 +40,13 @@ export function viewTwilight(game: Game, actor: Actor) {
       default: return []
     }
   }
+  const passed = phase === 'cards' ? reference : phase === 'splice' ? spliced : null
   const mine = state && game.players.find((p) => p.id === actor.playerId)
   return {
     ...game.twilight!,
     phase,
     choosing: waiting(),
+    keptCounts: passed && Object.fromEntries(game.players.map((p) => [p.id, passed.keptBy(p.id).length])),
     submitted: phase === 'starting' || phase === 'done' ? chosen : submitted,
     objectives: state?.objectives ?? [],
     packs: milty && state ? state.hands : [] as string[][],
