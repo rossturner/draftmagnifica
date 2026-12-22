@@ -54,6 +54,7 @@ const twilightPicks = (changes: object = {}) => ({ ...drafting({
 it('takes a pack of reference cards in Twilight’s Fall', async () => {
   const game = twilightPicks()
   const { user, calls } = renderAt('/game/g1', { 'GET /api/games/g1': game, 'POST /api/games/g1/milty/picks': game })
+  await user.click(await screen.findByRole('button', { name: 'Packs' }))
   await user.click(await screen.findByRole('button', { name: 'Take pack 2' }))
   await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Take pack 2' }))
   await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ position: 0, pick: { kind: 'pack', pack: 1 } }))

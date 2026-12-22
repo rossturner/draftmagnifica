@@ -10,6 +10,7 @@ import { shortName, useFactionName } from '../factions/names.ts'
 import { BansList } from '../game/BanRank.tsx'
 import { type Game, playerName } from '../game/model.ts'
 import { PlayerName, PlayerSentence } from '../game/PlayerName.tsx'
+import { PlayersCard } from '../game/PlayersCard.tsx'
 import { SystemDialog } from '../game/SystemDialog.tsx'
 import { useChange } from '../game/useChange.ts'
 import { useBusy } from '../live/busy.ts'
@@ -134,6 +135,7 @@ function Bans({ game }: { game: Game }) {
 export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
   const wide = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true })
   const change = useChange(game.id)
+  const playersChange = useChange(game.id)
   const [pick, setPick] = useState<{ pick: Pick; position: number; playerId: string } | null>(null)
   const [system, setSystem] = useState<{ key: string } | { tile: string } | null>(null)
   const cards = kindsOf(game).includes('pack')
@@ -163,16 +165,10 @@ export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
     </>
   )
   const showTile = (tile: string) => setSystem({ tile })
-  const seats = drawn && <MiltySeats game={game} drawn={drawn} height={wide ? 360 : 300} busy={busy} onPick={ask} onSystem={(key) => setSystem({ key })} />
+  const seats = drawn && <MiltySeats game={game} drawn={drawn} wide={wide} busy={busy} onPick={ask} onSystem={(key) => setSystem({ key })} />
   const players = <MiltyPlayers game={game} wide={wide} />
   const packs = <Packs game={game} busy={busy} onPick={(pack) => ask({ kind: 'pack', pack })} />
   const kings = <Kings game={game} busy={busy} onPick={(kingId) => ask({ kind: 'king', kingId })} />
-  const chooseFrom = cards ? (
-    <>
-      <Titled title={words.packsTitle}>{packs}</Titled>
-      <Titled title={words.kingsTitle}>{kings}</Titled>
-    </>
-  ) : <Factions game={game} busy={busy} onPick={ask} />
   if (!turn) {
     return (
       <Stack spacing={3}>
@@ -184,37 +180,26 @@ export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
   }
   return (
     <>
-      {wide ? (
-        <Box sx={{ display: 'grid', gridTemplateColumns: '7fr 5fr', gap: 3, alignItems: 'start' }}>
-          <Stack spacing={3} sx={{ minWidth: 0 }}>
-            {top}
-            <PickOrder game={game} />
-            <Slices game={game} columns="repeat(auto-fill, minmax(300px, 1fr))" busy={busy} onPick={ask} onSystem={showTile} />
-            {chooseFrom}
-          </Stack>
-          <Stack spacing={3} sx={{ minWidth: 0 }}>
-            {seats}
-            <Titled title={words.playersTitle}>{players}</Titled>
-            <Bans game={game} />
-          </Stack>
-        </Box>
-      ) : (
-        <TabbedPage title={game.title} label={words.tabsLabel} tabs={cards ? cardTabKeys : tabKeys} labels={words.tabs} icons={icons} tab={tab} onTab={setTab} details={(close) => <GameDetails game={game} intro={intro} onClose={close} />}>
-          <Stack spacing={2}>
-            {top}
-            <NextPickers game={game} />
-            {{
-              slices: <Slices game={game} columns="minmax(0, 1fr)" busy={busy} onPick={ask} onSystem={showTile} />,
-              seats,
-              map: seats,
-              packs,
-              kings,
-              factions: <Stack spacing={2}><Factions game={game} busy={busy} onPick={ask} /><Bans game={game} /></Stack>,
-              players: <Stack spacing={2}><PickOrder game={game} />{players}</Stack>,
-            }[tab]}
-          </Stack>
-        </TabbedPage>
-      )}
+      <TabbedPage title={game.title} label={words.tabsLabel} tabs={cards ? cardTabKeys : tabKeys} labels={words.tabs} icons={icons} tab={tab} onTab={setTab} tabsOnTop={wide} details={(close) => <GameDetails game={game} intro={intro} onClose={close} />}>
+        <Stack spacing={2}>
+          {top}
+          <NextPickers game={game} />
+          {{
+            slices: <Slices game={game} columns={wide ? 'repeat(auto-fill, minmax(300px, 1fr))' : 'minmax(0, 1fr)'} busy={busy} onPick={ask} onSystem={showTile} />,
+            seats,
+            map: seats,
+            packs,
+            kings,
+            factions: <Stack spacing={2}><Factions game={game} busy={busy} onPick={ask} /><Bans game={game} /></Stack>,
+            players: (
+              <Box sx={{ display: 'grid', gridTemplateColumns: wide && game.isOrganiser ? '7fr 5fr' : 'minmax(0, 1fr)', gap: 3, alignItems: 'start' }}>
+                <Stack spacing={2} sx={{ minWidth: 0 }}><PickOrder game={game} />{players}</Stack>
+                {game.isOrganiser && <PlayersCard game={game} change={playersChange} />}
+              </Box>
+            ),
+          }[tab]}
+        </Stack>
+      </TabbedPage>
       {pick && <PickConfirm game={game} pick={pick.pick} playerId={pick.playerId} onConfirm={() => send(pick)} onClose={() => setPick(null)} />}
       {system && drawn && <SystemDialog game={game} drawn={drawn} at={system} onClose={() => setSystem(null)} />}
     </>

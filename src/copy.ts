@@ -408,7 +408,7 @@ export const copy = {
     automatic: 'Automatic',
     take: { faction: (name: string | number) => `Take ${name}`, slice: (letter: string | number) => `Take slice ${letter}`, seat: (n: string | number) => `Take seat ${n}`, pack: (n: string | number) => `Take pack ${n}`, king: (name: string | number) => `Take ${name}` },
     packsTitle: 'Packs',
-    packsHelp: 'Each pack holds three faction reference cards. You will use one part of each card in your pack: its priority number, its home system or its starting units. Select a faction’s icon to read about it, or a home system to see it in full.',
+    packsHelp: 'Each pack holds three faction reference cards. You will use one part of each card in your pack: its priority number, its home system or its starting units. Select a home system to see it in full.',
     kingsTitle: 'Kings',
     kingsHelp: 'Each player takes one King. A King gives the player their colour, commodities, flagship, mech and faction technologies. Select a King’s symbol to read about them.',
     pack: (n: string | number) => `Pack ${n}`,

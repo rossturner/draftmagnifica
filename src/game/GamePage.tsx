@@ -1,4 +1,4 @@
-import { Alert, Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
+import { Alert, Box, Stack, Typography } from '@mui/material'
 import { useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
@@ -194,11 +194,10 @@ function Drafting({ game }: { game: Game }) {
   const intro =
     game.setup === 'milty' ? miltyIntro(game) : inTwilight(game) ? g.introTwilight : game.method === 'dealt_sets' ? g.introSelection(numberWord(game.setSize ?? 0)) : game.method === 'assigned' ? g.introAssigned(game.systemMode === 'players') : g.introBanRank
   const miltyPicking = game.setup === 'milty' && game.stage === 'picking' && !!game.milty?.turn
-  const wide = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true })
-  if (miltyPicking && !wide) return <MiltyDraft game={game} intro={intro} />
+  if (miltyPicking) return <MiltyDraft game={game} intro={intro} />
   const side = (
     <Stack spacing={3}>
-      {!miltyPicking && <MapCard game={game} />}
+      <MapCard game={game} />
       {game.isOrganiser && <PlayersCard game={game} change={playersChange} />}
       <About game={game} />
     </Stack>
@@ -208,7 +207,7 @@ function Drafting({ game }: { game: Game }) {
       <Header game={game} />
       <Box component="section" aria-label={g.steps} sx={{ mt: 3 }}>
         <Typography sx={{ mb: 2.5 }}>{intro}</Typography>
-        <Box sx={{ display: 'grid', gridTemplateColumns: buildingMap(game) || miltyPicking ? 'minmax(0, 1fr)' : { xs: '1fr', md: '7fr 5fr' }, gap: 3, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: buildingMap(game) ? 'minmax(0, 1fr)' : { xs: '1fr', md: '7fr 5fr' }, gap: 3, alignItems: 'start' }}>
           <Stack spacing={3}>
             {game.stage === 'setting_up' && !game.isOrganiser && <Typography>{g.setup.player}</Typography>}
             {game.setup === 'milty' && game.stage === 'setting_up' && game.isOrganiser && <SliceCheck game={game} />}
