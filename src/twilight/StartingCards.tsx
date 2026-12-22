@@ -107,7 +107,7 @@ export function StartingRevealed({ game }: { game: Game }) {
   return (
     <Box>
       <Typography sx={{ mb: 1.75 }}>{s.revealed}</Typography>
-      <Box component="ul" aria-label={s.revealedTitle} sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 1.25, p: 0, m: 0, listStyle: 'none' }}>
+      <Box component="ul" aria-label={s.revealedTitle} sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 1.25, p: 0, m: 0, listStyle: 'none' }}>
         {seated.map((player) => {
           const kingId = player.result?.kingId
           return (

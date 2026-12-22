@@ -25,7 +25,7 @@ function Facts({ game }: { game: Game }) {
   const objectives = game.twilight!.objectives
   if (!king && objectives.length === 0) return null
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 1.25, mb: 2.25 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 1.25, mb: 2.25 }}>
       {king && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5, py: 1 }}>
           <KingIcon kingId={king.id} size={34} expansionIds={game.expansionIds} />

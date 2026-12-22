@@ -70,7 +70,7 @@ export function KingRanking({ ranked, onChange, minimum, expansionIds }: { ranke
           ))}
         </Box>
       )}
-      <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
+      <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))' }}>
         {kings
           .filter((king) => !ranked.includes(king.id))
           .map((king) => (

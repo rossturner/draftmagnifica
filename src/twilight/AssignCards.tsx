@@ -109,7 +109,7 @@ export function AssignCards({ game, change }: { game: Game; change: Change }) {
               <Typography variant="body2" color="textSecondary" sx={{ mb: 1.25 }}>
                 {parts[part].help}
               </Typography>
-              <RadioGroup aria-label={parts[part].title} value={chosen[part] ?? ''} onChange={(event) => pick(part, event.target.value)} sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))' }}>
+              <RadioGroup aria-label={parts[part].title} value={chosen[part] ?? ''} onChange={(event) => pick(part, event.target.value)} sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))' }}>
                 {cards.map((card) => (
                   <PartOption key={card} part={part} card={card} value={card} selected={chosen[part] === card} usedElsewhere={usedFor(chosen, card) !== part ? usedFor(chosen, card) : null} />
                 ))}

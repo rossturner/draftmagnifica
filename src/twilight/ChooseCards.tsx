@@ -88,7 +88,7 @@ function HandPicker({ game, change, hand, kept }: { game: Game; change: Change; 
         {c.hidden}
       </Typography>
       <Refused change={change} />
-      <RadioGroup aria-label={c.hand} value={selected ?? ''} onChange={(event) => setSelected(event.target.value)} sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))' }}>
+      <RadioGroup aria-label={c.hand} value={selected ?? ''} onChange={(event) => setSelected(event.target.value)} sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))' }}>
         {hand.map((card) => (
           <HandCard key={card} card={card} value={card} selected={selected === card} />
         ))}
