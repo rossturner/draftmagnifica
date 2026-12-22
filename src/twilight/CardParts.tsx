@@ -6,6 +6,7 @@ import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { factionIcon } from '../factions/links.ts'
 import { SystemTile } from '../map/SystemTile.tsx'
 import { cinzel, gold } from '../theme.ts'
+import { HomePicture } from './HomeInfo.tsx'
 import { unitName, unitsText } from './twilightModel.ts'
 
 export function CardIcon({ card, size = 26 }: { card: string; size?: number }) {
@@ -52,7 +53,9 @@ export function PartsRow({ priority, home, units, homeNote, priorityTitle, units
         <PriorityNumber card={priority} size={22} />
       </Box>
       <Box>
-        <HomeSystem card={home} width={74} />
+        <HomePicture factionId={home}>
+          <HomeSystem card={home} width={74} />
+        </HomePicture>
         {homeNote && (
           <Typography variant="caption" color="textSecondary">
             {homeNote}
