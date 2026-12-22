@@ -2,7 +2,7 @@ import { Box, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { homeSystemWithPlanetsOf } from '../../worker/map/build.ts'
 import { objectiveById } from '../../worker/play/cards.ts'
-import { cardById, KELERES, kingById, referenceById, TECHNOLOGIES } from '../../worker/twilight/cards.ts'
+import { cardById, KELERES, kingById, referenceById } from '../../worker/twilight/cards.ts'
 import { extrasFor, piecesFor, removedCards } from '../../worker/twilight/components.ts'
 import { copy, joined } from '../copy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
@@ -63,11 +63,6 @@ function Pile({ game, player, pieces }: { game: Game; player: GamePlayer; pieces
             {king?.name}
           </Row>
         )}
-        {TECHNOLOGIES.map((id) => (
-          <Row key={id} icon={kingId ? <KingIcon kingId={kingId} size={26} expansionIds={game.expansionIds} /> : null} label={chosen.includes(id) ? d.technologyStarting : d.technology}>
-            <CardInfo card={id} expansionIds={game.expansionIds} />
-          </Row>
-        ))}
         <Row icon={<Box aria-hidden component="span" sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: playerColours[colourId ?? ''] ?? playerColours.grey, boxShadow: colourId === 'black' ? `0 0 0 1.5px ${blackEdge}` : 'none' }} />} label={d.pieces}>
           {pieces === colourId ? d.piecesText(colourName(pieces)) : d.piecesInstead(colourName(pieces), colourName(colourId ?? '').toLowerCase())}
         </Row>
@@ -86,7 +81,7 @@ function Pile({ game, player, pieces }: { game: Game; player: GamePlayer; pieces
             {unitsText(units)}
           </Row>
         )}
-        {chosen.filter((id) => !TECHNOLOGIES.some((tech) => tech === id)).map((id) => {
+        {chosen.map((id) => {
           const card = cardById.get(id)
           return (
             <Row key={id} icon={card?.origin ? <CardIcon card={card.origin} size={30} /> : kingId ? <KingIcon kingId={kingId} size={26} expansionIds={game.expansionIds} /> : null} label={kinds[card?.type ?? ''] ?? ''}>
@@ -127,6 +122,7 @@ function Table({ game }: { game: Game }) {
           d.strategy,
           d.decks,
           d.tokens,
+          d.technologies,
           game.speakerPlayerId && <PlayerSentence say={d.speaker} game={game} playerId={game.speakerPlayerId} />,
           d.cardDecks,
           d.secrets(pok),
