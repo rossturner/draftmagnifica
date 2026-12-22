@@ -9,6 +9,7 @@ import type { Space } from '../../worker/map/spaces.ts'
 import { miltyPlayers } from '../../worker/milty/slots.ts'
 import type { SliceRules } from '../../worker/milty/rules.ts'
 import { type Style, styleFits, usualRulesFor } from '../../worker/milty/styles.ts'
+import { maxSlices } from '../../worker/milty/tiers.ts'
 import { writeSlices } from '../../worker/milty/paste.ts'
 import { maxPacks } from '../../worker/twilight/draft.ts'
 import { copy } from '../copy.ts'
@@ -138,6 +139,10 @@ export const setupCard = (values: FormValues): SetupCard => (values.mode === 'tw
 export const twilightNeed = (values: FormValues, setup: Setup): 'te' | 'pok' | 'players' | null =>
   !values.expansionIds.includes('te') ? 'te' : setup === 'milty' ? miltyFits(values) : values.players.length < 3 || values.players.length > 8 ? 'players' : null
 
+export const maxSlicesFor = (values: FormValues) => maxSlices(expansionsIn(values), values.style, values.players.length)
+
+export const sliceCountFor = (values: FormValues) => values.sliceCount ?? values.players.length + 1
+
 export const maxPacksFor = (values: FormValues) => maxPacks(values.expansionIds)
 
 export const styleNeed = (values: FormValues): 'players' | null =>
@@ -216,6 +221,11 @@ export function check(values: FormValues, catalogue: Catalogue | undefined): For
     if (values.setup === 'milty' && (!Number.isInteger(packs) || packs < count || packs > most)) errors.packCount = copy.form.packsWrong(count, most)
   } else if (values.setup === 'milty' && miltyFits(values) !== null) errors.setup = copy.form.miltyGone
   if (!errors.setup && values.setup === 'milty' && styleNeed(values) !== null) errors.setup = copy.form.styleGone
+  if (!errors.setup && values.setup === 'milty' && values.source === 'random') {
+    const slices = sliceCountFor(values)
+    const most = maxSlicesFor(values)
+    if (!Number.isInteger(slices) || slices < count || slices > most) errors.sliceCount = copy.milty.slicesWrong(count, most)
+  }
   const layout = values.setup === 'milty' ? undefined : layoutError(values)
   if (layout) errors.layout = layout
   return errors
@@ -251,7 +261,7 @@ export function toBody(values: FormValues, catalogue: Catalogue | undefined) {
       values.setup === 'milty'
         ? {
             style: values.style,
-            sliceCount: values.sliceCount ?? values.players.length + 1,
+            sliceCount: sliceCountFor(values),
             poolSize: (twilight ? null : values.poolSize) ?? values.players.length + 3,
             bans: values.mode === 'twilight' ? false : values.miltyBans,
             source: values.source,

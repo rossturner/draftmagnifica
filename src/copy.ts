@@ -28,6 +28,8 @@ const colours = ({ blue, red }: Share) => joined([...(blue ? [`${blue} blue`] : 
 type NamedBoard = { slug: string; seats: number }
 const boardName = ({ slug, seats }: NamedBoard) => `${seats} players, ${boardNames[slug]!.toLowerCase()}`
 
+const sizeWord = (size: number) => ({ 3: 'three', 4: 'four', 5: 'five' } as Record<number, string>)[size] ?? size
+
 export const copy = {
   expansions,
   site: {
@@ -346,7 +348,9 @@ export const copy = {
     source: { label: 'Slices made', random: 'At random', pasted: 'Set by you' },
     pasted: 'Slices',
     sliceCount: 'Number of slices',
-    pastedHelp: (count: number) => `One slice per line, ${({ 3: 'three', 4: 'four', 5: 'five' } as Record<number, string>)[count] ?? count} system numbers separated by commas, in the order the Milty generator uses.`,
+    sliceCountHelp: (size: number, players: number, most: number) => `A slice is a set of ${sizeWord(size)} systems that go on the map near one player’s home system. Each player picks one, and any left over are not used. The usual number is ${players + 1}, one more than the number of players, so that the last player to pick still has a choice. You can have ${players} to ${most}.`,
+    slicesWrong: (players: number, most: number) => `There can be ${players} to ${most} slices. Each player needs one.`,
+    pastedHelp: (count: number) => `One slice per line, ${sizeWord(count)} system numbers separated by commas, in the order the Milty generator uses.`,
     rulesButton: 'Slice rules',
     slice: (letter: string | number) => `Slice ${letter}`,
     home: 'Home',

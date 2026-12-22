@@ -4,7 +4,7 @@ import type { SliceSource } from '../../worker/draft/model.ts'
 import { sliceSize } from '../../worker/milty/styles.ts'
 import { SmallChoice } from '../components/SmallChoice.tsx'
 import { copy } from '../copy.ts'
-import type { FormErrors, FormValues } from '../pages/gameForm.ts'
+import { type FormErrors, type FormValues, maxSlicesFor, miltyFits, styleNeed } from '../pages/gameForm.ts'
 import { SliceRulesDialog } from './SliceRulesDialog.tsx'
 
 const m = copy.milty
@@ -44,7 +44,7 @@ export function MiltySlices({ values, errors, set }: Props) {
         choices={[{ value: 'random', title: m.source.random, text: '' }, { value: 'pasted', title: m.source.pasted, text: '' }]}
       />
       {random ? (
-        <CountField label={m.sliceCount} value={values.sliceCount} fallback={values.players.length + 1} error={errors.sliceCount ?? errors.count} onChange={(sliceCount) => set({ sliceCount })} />
+        <CountField label={m.sliceCount} value={values.sliceCount} fallback={values.players.length + 1} error={errors.sliceCount ?? errors.count} help={miltyFits(values) || styleNeed(values) ? undefined : m.sliceCountHelp(sliceSize(values.style), values.players.length, maxSlicesFor(values))} onChange={(sliceCount) => set({ sliceCount })} />
       ) : (
         <TextField
           multiline
