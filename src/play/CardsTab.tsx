@@ -8,7 +8,7 @@ import { PlayerIcon } from '../game/PlayerName.tsx'
 import { CardInfo, CardText } from '../twilight/CardInfo.tsx'
 import { KingIcon } from '../twilight/KingIcon.tsx'
 import { Dot } from '../twilight/layout.tsx'
-import { cardLine, unitName, unitStats } from '../twilight/twilightModel.ts'
+import { byType, cardLine, unitName, unitStats } from '../twilight/twilightModel.ts'
 import { useOrigin } from '../twilight/useCardName.ts'
 import { cinzel, gold, outline, paper } from '../theme.ts'
 import { useOpen } from './open.ts'
@@ -16,13 +16,11 @@ import { UndoLatest } from './UndoLatest.tsx'
 import type { Recorder } from './useRecord.ts'
 
 const c = copy.play.cards
-const order = ['ability', 'upgrade', 'genome', 'paradigm', 'tech']
 const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 1.5 }
 const boxed = { border: 1, borderColor: outline, borderRadius: 1, bgcolor: paper, p: 1.5 }
 
 interface Held { id: string; card: GameCard | undefined }
-const rank = ({ card }: Held) => (card ? order.indexOf(card.type) : order.length)
-const sorted = (cards: readonly string[]): Held[] => cards.map((id) => ({ id, card: cardById.get(id) })).sort((a, b) => rank(a) - rank(b))
+const sorted = (cards: readonly string[]): Held[] => byType(cards).map((id) => ({ id, card: cardById.get(id) }))
 
 function Heading({ game, player, big }: { game: Game; player: GamePlayer; big?: boolean }) {
   const colour = useColourName()

@@ -46,7 +46,13 @@ export function cardLine(card: GameCard, origin: (id: string) => string): { dot:
 
 export const spliceTypes = ['ability', 'upgrade', 'genome'] as const
 
+const typeOrder: readonly string[] = [...spliceTypes, 'paradigm', 'tech']
+
 export const typeOfCard = (card: string) => cardById.get(card)?.type
+
+const rank = (card: string) => { const at = typeOrder.indexOf(typeOfCard(card) ?? ''); return at < 0 ? typeOrder.length : at }
+
+export const byType = (cards: readonly string[]) => [...cards].sort((a, b) => rank(a) - rank(b))
 
 export const countOf = (cards: readonly string[], type: string) => cards.filter((card) => typeOfCard(card) === type).length
 

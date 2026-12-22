@@ -11,7 +11,7 @@ import { gold } from '../theme.ts'
 import { CardInfo } from './CardInfo.tsx'
 import { ChoosingList } from './ChoosingList.tsx'
 import { KingIcon } from './KingIcon.tsx'
-import { cardMeta, countOf, spliceTypes, startingProblem, toggled, typeOfCard } from './twilightModel.ts'
+import { byType, cardMeta, countOf, spliceTypes, startingProblem, toggled, typeOfCard } from './twilightModel.ts'
 import { CardGroup, Dot, Side, SideBySide, StickyBar } from './layout.tsx'
 import { SpliceCard } from './SpliceCard.tsx'
 
@@ -121,7 +121,7 @@ export function StartingRevealed({ game }: { game: Game }) {
                   </Typography>
                 </Box>
               </Box>
-              {starting[player.id]!.map((card) => (
+              {byType(starting[player.id]!).map((card) => (
                 <Box key={card} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0 10px', borderTop: 1, borderColor: 'divider' }}>
                   <CardInfo card={card} expansionIds={game.expansionIds} />
                   <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: 13, color: 'text.secondary' }}>

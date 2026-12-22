@@ -14,7 +14,7 @@ import { blackEdge, gold, playerColours } from '../theme.ts'
 import { CardInfo } from './CardInfo.tsx'
 import { CardIcon } from './CardParts.tsx'
 import { KingIcon } from './KingIcon.tsx'
-import { unitsText } from './twilightModel.ts'
+import { byType, unitsText } from './twilightModel.ts'
 
 const d = copy.twilight.day
 const kinds = copy.twilight.cards.kind
@@ -81,7 +81,7 @@ function Pile({ game, player, pieces }: { game: Game; player: GamePlayer; pieces
             {unitsText(units)}
           </Row>
         )}
-        {chosen.map((id) => {
+        {byType(chosen).map((id) => {
           const card = cardById.get(id)
           return (
             <Row key={id} icon={card?.origin ? <CardIcon card={card.origin} size={30} /> : kingId ? <KingIcon kingId={kingId} size={26} expansionIds={game.expansionIds} /> : null} label={kinds[card?.type ?? ''] ?? ''}>
