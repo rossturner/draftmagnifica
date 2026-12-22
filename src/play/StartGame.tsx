@@ -23,7 +23,6 @@ function StartDialog({ game, onClose }: { game: Game; onClose: () => void }) {
       <DialogContent>
         <Stack spacing={2.5}>
           <Typography>{s.body}</Typography>
-          {startsBeforeCards(game) && <Alert severity="warning">{s.unfinishedCards}</Alert>}
           {game.build?.turn && <Alert severity="warning">{s.unfinishedMap}</Alert>}
           <Box>
             <Typography id={`${id}-points`} variant="body2" color="textSecondary" gutterBottom>{f.victoryPoints}</Typography>
@@ -52,12 +51,12 @@ function StartDialog({ game, onClose }: { game: Game; onClose: () => void }) {
   )
 }
 
-export function StartGame({ game, quiet = false }: { game: Game; quiet?: boolean }) {
+export function StartGame({ game }: { game: Game }) {
   const [open, setOpen] = useState(false)
-  if (!game.isOrganiser && !game.me) return null
+  if (startsBeforeCards(game) || (!game.isOrganiser && !game.me)) return null
   return (
     <Box>
-      <Button variant={quiet ? 'outlined' : 'contained'} size={quiet ? 'medium' : 'large'} onClick={() => setOpen(true)}>{s.button}</Button>
+      <Button variant="contained" size="large" onClick={() => setOpen(true)}>{s.button}</Button>
       {open && <StartDialog game={game} onClose={() => setOpen(false)} />}
     </Box>
   )

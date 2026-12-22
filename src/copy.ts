@@ -650,7 +650,6 @@ export const copy = {
       title: 'Start the game?',
       button: 'Start game',
       unfinishedMap: 'Players have not finished placing systems. The empty spaces stay empty.',
-      unfinishedCards: 'The starting cards are not all chosen. Nobody’s starting cards are recorded or shown, even those of players who have already chosen. Players can add their cards on the Cards tab.',
       body: 'The game page changes to keep track of the game while you play.',
     },
     history: {

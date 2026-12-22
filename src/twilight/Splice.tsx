@@ -5,7 +5,6 @@ import { cardById, kingById, SPLICE_CARDS, SPLICE_LIMITS } from '../../worker/tw
 import { answer, api } from '../api.ts'
 import { copy } from '../copy.ts'
 import { Refused } from '../game/BanRank.tsx'
-import { StartGame } from '../play/StartGame.tsx'
 import { type Game, myPlayer } from '../game/model.ts'
 import type { Change } from '../game/useChange.ts'
 import { useBusy } from '../live/busy.ts'
@@ -142,7 +141,6 @@ export function Splice({ game, change, state }: { game: Game; change: Change; st
             </Button>
           </Box>
         )}
-        {game.isOrganiser && <StartGame game={game} quiet />}
       </Stack>
     )
   }
@@ -167,7 +165,6 @@ export function Splice({ game, change, state }: { game: Game; change: Change; st
         </Stack>
       )}
       {mine && phase !== 'starting' && <ChoosingList game={game} />}
-      {game.isOrganiser && <Box sx={{ mt: 2.5 }}><StartGame game={game} quiet /></Box>}
     </Stack>
   )
 }

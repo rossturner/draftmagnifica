@@ -185,7 +185,7 @@ One page per game. What it shows depends on how far the game has got and on who 
 
 These rules are agreed. A box is ticked when the site does it.
 
-Any player starts the game with Start game on the Game day step, choosing the victory points needed to win: 10, 12 or 14, with 10 chosen at first. While systems are still being placed, only the organiser can, and in Twilight's Fall the same holds until every player has chosen their starting cards. Once the game starts, the game page changes from the steps to the game in play.
+Any player starts the game with Start game on the Game day step, choosing the victory points needed to win: 10, 12 or 14, with 10 chosen at first. While systems are still being placed, only the organiser can. In Twilight's Fall nobody can until every player has finished the inaugural splice and chosen their starting cards. Once the game starts, the game page changes from the steps to the game in play.
 
 ### Who can change what
 

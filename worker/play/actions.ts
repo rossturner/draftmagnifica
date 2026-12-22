@@ -57,12 +57,12 @@ export function startPlay(game: Game, actor: Actor, input: StartInput, stamp: St
   if (game.records[0]?.requestId === stamp.requestId) return game
   if (game.records.length > 0) throw new GameError('conflict', 'The game has already started.')
   if (game.stage !== 'ready') throw new GameError('conflict', game.mode === 'twilight' ? 'Every player needs to choose their cards before the game can start.' : 'Every player needs a faction before the game can start.')
+  if (game.mode === 'twilight' && !startingDone(game)) throw new GameError('conflict', 'Every player needs to choose their starting cards before the game can start.')
   checkPlayOptions(input)
   const speaker = input.speakerPlayerId ?? game.speakerPlayerId
   if (!speaker) throw invalid('Choose who starts as speaker.', 'speakerPlayerId')
   player(game, speaker, 'speakerPlayerId')
   if (game.mode === 'twilight' && speaker !== game.speakerPlayerId) throw new GameError('conflict', 'In Twilight’s Fall the speaker is decided by the reveal.')
-  if (game.mode === 'twilight' && !actor.organiser && !startingDone(game)) throw new GameError('forbidden', 'Players are still choosing their cards. Only the organiser can start the game now.')
   let next: Game = { ...game, victoryPoints: input.victoryPoints }
   if (turnOf(game)) {
     if (!actor.organiser) throw new GameError('forbidden', 'Players are still placing systems. Only the organiser can start the game now.')

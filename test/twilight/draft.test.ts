@@ -9,6 +9,7 @@ import { startPlay } from '../../worker/play/actions.ts'
 import { viewScreen } from '../../worker/play/view.ts'
 import { passing } from '../../worker/twilight/passing.ts'
 import { as, assignAll, begun, catalogue, failure, keepAll, kingIds, organiser, seeded, twilight } from './support.ts'
+import { readyToStart } from './splicing.ts'
 
 const priorityOf = (game: Game, id: string) => referenceById.get(game.twilightState!.assignments[id]!.priority)!.priority
 const bySeat = (game: Game) => [...game.players].sort((a, b) => a.seat - b.seat)
@@ -172,7 +173,7 @@ describe('seats and speaker come only from the reveal', () => {
   })
 
   it('starts play with the revealed speaker only', () => {
-    const game = assignAll(keepAll(begun()))
+    const game = readyToStart()
     const stamp = { requestId: 'r1', at: '2026-01-01T00:00:00.000Z' }
     const other = game.players.find((p) => p.id !== game.speakerPlayerId)!.id
     expect(failure(() => startPlay(game, organiser, { speakerPlayerId: other, victoryPoints: 10 }, stamp)).code).toBe('conflict')

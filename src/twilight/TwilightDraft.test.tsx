@@ -67,14 +67,6 @@ it('sends starting cards with a technology in place of a card', async () => {
   await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ cards: ['mitosis', 'star-forge', 'exotrireme', 'wavelength'] }))
 })
 
-it('lets the organiser start the game from the splice, with one start button', async () => {
-  const game = { ...twilight('splice', { splice: { hand: null, kept: [] } }), stage: 'ready' as const, speakerPlayerId: 'p1', isOrganiser: true }
-  const { user, calls } = renderAt('/game/g1', { 'GET /api/games/g1': game, 'POST /api/games/g1/play/start': game })
-  await user.click(await screen.findByRole('button', { name: 'Start game' }))
-  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Start game' }))
-  await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ victoryPoints: 10 }))
-})
-
 it('starts the inaugural splice for the organiser', async () => {
   const game = { ...twilight('map', {}), stage: 'ready' as const, isOrganiser: true }
   const { user, calls } = renderAt('/game/g1', { 'GET /api/games/g1': game, 'POST /api/games/g1/twilight/splice': game })

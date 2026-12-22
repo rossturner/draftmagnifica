@@ -4,44 +4,23 @@ import { startPlay, undoRecord } from '../../worker/play/actions.ts'
 import { strategyCardsFor } from '../../worker/play/cards.ts'
 import { nextChooser, turnOrder } from '../../worker/play/state.ts'
 import { viewPlay } from '../../worker/play/view.ts'
-import { settleMap } from '../../worker/draft/map.ts'
-import { viewGame } from '../../worker/draft/view.ts'
-import { chooseStarting, settleTwilight } from '../../worker/twilight/splice.ts'
-import { as, assignAll, begun, catalogue, failure, keepAll, organiser, seeded } from './support.ts'
-import { four, spliceAll } from './splicing.ts'
+import { as, assignAll, begun, failure, keepAll, organiser } from './support.ts'
+import { chosenBy, readyToStart, spliced } from './splicing.ts'
 import { act, next, seat, started, state } from '../play/support.ts'
 
 const start = { speakerPlayerId: null, victoryPoints: 10 }
 const stamp = (n: number) => ({ requestId: `start-${n}`, at: '2027-01-23T12:00:00.000Z' })
 
-it('lets only the organiser start before the splice is finished, shows no choices, and keeps them for an undo', () => {
-  let game = spliceAll(settleTwilight(assignAll(keepAll(begun(6, { systemMode: 'table' }))), seeded(8)))
-  const [a, b] = game.players.map((p) => p.id) as [string, string]
-  const chosen = four(game, a)
-  game = chooseStarting(game, as(a), chosen)
-  expect(failure(() => startPlay(game, as(b), start, stamp(1))).code).toBe('forbidden')
-  const playing = startPlay(game, organiser, start, stamp(1))
-  expect(chosen.some((card) => JSON.stringify(viewGame(playing, as(b), catalogue)).includes(`"${card}"`))).toBe(false)
-  expect(failure(() => chooseStarting(playing, as(b), four(game, b))).code).toBe('conflict')
-  const undone = undoRecord(playing, organiser, playing.playCounter)
-  expect(undone.twilightState!.starting[a]).toEqual(chosen)
-  expect(chooseStarting(undone, as(b), four(game, b)).twilightState!.starting[b]).toHaveLength(4)
+it('refuses to start, even for the organiser, until every player has chosen their starting cards', () => {
+  const game = spliced()
+  const ids = game.players.map((p) => p.id)
+  for (const early of [assignAll(keepAll(begun(6, { systemMode: 'players', speakerMode: 'random' }))), game, chosenBy(game, ids.slice(1))]) {
+    expect(failure(() => startPlay(early, organiser, start, stamp(1))).code).toBe('conflict')
+  }
+  expect(startPlay(chosenBy(game, ids), as(ids[0]!), start, stamp(2)).records).toHaveLength(1)
 })
 
-it('deals the splice when undoing a start that closed the map before it', () => {
-  const game = settleTwilight(settleMap(assignAll(keepAll(begun(6, { systemMode: 'players', speakerMode: 'random' }))), seeded(9)), seeded(8))
-  expect(game.twilightState!.splice).toBeNull()
-  const playing = startPlay(game, organiser, start, stamp(2))
-  expect(playing.twilightState!.splice).toBeNull()
-  const undone = settleTwilight(undoRecord(playing, organiser, playing.playCounter), seeded(8))
-  expect(undone.twilightState!.splice).not.toBeNull()
-})
-
-function playing(): Game {
-  let game = spliceAll(settleTwilight(assignAll(keepAll(begun(6, { systemMode: 'table' }))), seeded(8)))
-  for (const { id } of game.players) game = chooseStarting(game, as(id), four(game, id))
-  return startPlay(game, organiser, start, stamp(3))
-}
+const playing = () => startPlay(readyToStart(), organiser, start, stamp(3))
 
 function chooseAll(game: Game): Game {
   for (const card of strategyCardsFor(6, 'twilight').slice(0, 6)) game = act(game, { kind: 'choose', card, chooser: nextChooser(game, state(game))! })
@@ -55,14 +34,6 @@ it('starts with the drawn objectives and starting cards, which undo cannot remov
   expect(state(game).tyrant).toBeNull()
   expect(state(game).objectives.map((o) => o.id)).toEqual(game.twilightState!.objectives)
   expect(state(game).held).toEqual(game.twilightState!.starting)
-})
-
-it('reveals the drawn objectives after an early start but none of the starting cards', () => {
-  let game = spliceAll(settleTwilight(assignAll(keepAll(begun(6, { systemMode: 'table' }))), seeded(8)))
-  game = chooseStarting(game, as(game.players[0]!.id), four(game, game.players[0]!.id))
-  const early = startPlay(game, organiser, start, stamp(4))
-  expect(state(early).objectives.map((o) => o.id)).toEqual(game.twilightState!.objectives)
-  expect(Object.values(state(early).held).flat()).toEqual([])
 })
 
 it('holds a benediction phase only when there is a tyrant, whatever the custodians token', () => {

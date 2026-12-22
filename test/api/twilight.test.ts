@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GameView } from '../../worker/draft/view.ts'
 import { usualRules } from '../../worker/milty/rules.ts'
-import { cardById, kings } from '../../worker/twilight/cards.ts'
+import { cardById, kings, SPLICE_LIMITS } from '../../worker/twilight/cards.ts'
 import { setUp } from './game-setup.ts'
 
 export const twilightGame = { expansionIds: ['pok', 'te'], method: 'dealt_sets', setSize: 2, setsVisible: true, seatMode: 'random', speakerMode: 'random', mode: 'twilight', twilight: { dealing: 'even', packCount: null }, playerNames: ['Hannah', 'Marcus', 'Priya'] }
@@ -28,6 +28,40 @@ export async function toReveal(changes: object = {}) {
     await player.browser.ok('PUT', `${game.path}/twilight/assignment`, { priority, home, units, kingIds: kings.map((k) => k.id) })
   }
   return game
+}
+
+type Playing = Awaited<ReturnType<typeof setUp>>
+
+async function finishSplice(game: Playing) {
+  for (let waiting = true; waiting; ) {
+    waiting = false
+    for (const player of game.players) {
+      const { twilight } = await player.browser.ok<GameView>('GET', game.path)
+      const splice = twilight!.me!.splice!
+      if (twilight!.phase !== 'splice' || !splice.hand) continue
+      const typeOf = (id: string) => cardById.get(id)!.type as keyof typeof SPLICE_LIMITS
+      const card = splice.hand.find((c) => splice.kept.filter((k) => typeOf(k.card) === typeOf(c)).length < SPLICE_LIMITS[typeOf(c)])!
+      await player.browser.ok('POST', `${game.path}/twilight/splice/keeps`, { card, held: splice.kept.length })
+      waiting = true
+    }
+  }
+}
+
+async function chooseStarting(game: Playing, player: Playing['players'][number]) {
+  const kept = (await player.browser.ok<GameView>('GET', game.path)).twilight!.me!.splice!.kept.map((k) => k.card)
+  const ofType = (type: string) => kept.filter((c) => cardById.get(c)!.type === type)
+  const cards = [...ofType('ability').slice(0, 2), ofType('upgrade')[0]!, ofType('genome')[0]!]
+  await player.browser.ok('PUT', `${game.path}/twilight/starting`, { cards })
+  return cards
+}
+
+async function toPlay() {
+  const game = await toReveal({ systemMode: 'table' })
+  await finishSplice(game)
+  for (const player of game.players) await chooseStarting(game, player)
+  const { speakerPlayerId } = await game.organiser.ok<GameView>('GET', game.path)
+  const view = await game.organiser.ok<GameView>('POST', `${game.path}/play/start`, { requestId: 'start', speakerPlayerId, victoryPoints: 10 })
+  return { game, view }
 }
 
 describe('a Twilight’s Fall game', () => {
@@ -82,7 +116,6 @@ describe('a Twilight’s Fall game', () => {
 
   it('stores the objectives, hands, keeps and starting cards, and a restart of the splice replaces the hands and clears the rest', async () => {
     const game = await toReveal({ systemMode: 'table' })
-    const limits: Record<string, number> = { ability: 3, upgrade: 2, genome: 2 }
     const view = (player: { browser: { ok: <T>(method: string, path: string) => Promise<T> } }) => player.browser.ok<GameView>('GET', game.path)
     const listed = async () => (await game.organiser.ok<{ games: { id: string; twilightPhase: string | null; doneCount: number }[] }>('GET', '/games')).games.find((g) => game.path.endsWith(g.id))!
     const first = await view(game.players[0]!)
@@ -95,27 +128,12 @@ describe('a Twilight’s Fall game', () => {
     expect(restarted.twilight!.objectives).toEqual(objectives)
     expect((await view(game.players[0]!)).twilight!.me!.splice!.hand).not.toEqual(dealt)
 
+    await finishSplice(game)
     const sent: Record<string, string[]> = {}
-    for (let waiting = true; waiting; ) {
-      waiting = false
-      for (const player of game.players) {
-        const { twilight } = await view(player)
-        const splice = twilight!.me!.splice!
-        if (twilight!.phase !== 'splice' || !splice.hand) continue
-        const kept = splice.kept.map((k) => cardById.get(k.card)!.type)
-        const card = splice.hand.find((c) => kept.filter((t) => t === cardById.get(c)!.type).length < limits[cardById.get(c)!.type]!)!
-        await player.browser.ok('POST', `${game.path}/twilight/splice/keeps`, { card, held: splice.kept.length })
-        waiting = true
-      }
-    }
     for (const player of game.players) {
-      const { twilight } = await view(player)
-      expect(twilight!.phase).toBe('starting')
+      expect((await view(player)).twilight!.phase).toBe('starting')
       expect(await listed()).toMatchObject({ twilightPhase: 'starting', doneCount: Object.keys(sent).length })
-      const kept = twilight!.me!.splice!.kept.map((k) => k.card)
-      const ofType = (type: string) => kept.filter((c) => cardById.get(c)!.type === type)
-      sent[player.id] = [...ofType('ability').slice(0, 2), ofType('upgrade')[0]!, ofType('genome')[0]!]
-      await player.browser.ok('PUT', `${game.path}/twilight/starting`, { cards: sent[player.id] })
+      sent[player.id] = await chooseStarting(game, player)
     }
     const seen = await view(game.players[1]!)
     expect(seen.twilight!.phase).toBe('done')
@@ -130,9 +148,7 @@ describe('a Twilight’s Fall game', () => {
   })
 
   it('stores a tyrant and an edict that names a player, and gives them back', async () => {
-    const game = await toReveal({ systemMode: 'table' })
-    const seen = await game.organiser.ok<GameView>('GET', game.path)
-    await game.organiser.ok('POST', `${game.path}/play/start`, { requestId: 'start', speakerPlayerId: seen.speakerPlayerId, victoryPoints: 10 })
+    const { game } = await toPlay()
     const [tyrant, censured] = [game.players[1]!.id, game.players[2]!.id]
     const record = (action: object) => game.organiser.ok<GameView>('POST', `${game.path}/play/records`, { requestId: crypto.randomUUID(), action })
     await record({ kind: 'tyrant', playerId: tyrant })
@@ -142,9 +158,8 @@ describe('a Twilight’s Fall game', () => {
   })
 
   it('replaces the tyrant’s edict through the route and keeps an extra edict apart', async () => {
-    const game = await toReveal({ systemMode: 'table' })
-    const seen = await game.organiser.ok<GameView>('GET', game.path)
-    let view = await game.organiser.ok<GameView>('POST', `${game.path}/play/start`, { requestId: 'start', speakerPlayerId: seen.speakerPlayerId, victoryPoints: 10 })
+    const { game, view: started } = await toPlay()
+    let view = started
     const record = async (action: object) => (view = await game.organiser.ok<GameView>('POST', `${game.path}/play/records`, { requestId: crypto.randomUUID(), action }))
     await record({ kind: 'tyrant', playerId: game.players[1]!.id })
     while (view.play!.chooser) await record({ kind: 'choose', card: view.play!.cards.find((c) => !c.holder)!.id, chooser: view.play!.chooser })
@@ -157,16 +172,15 @@ describe('a Twilight’s Fall game', () => {
   })
 
   it('stores a card that moves from one player to another, and puts it back on undo', async () => {
-    const game = await toReveal({ systemMode: 'table' })
-    const seen = await game.organiser.ok<GameView>('GET', game.path)
-    await game.organiser.ok('POST', `${game.path}/play/start`, { requestId: 'start', speakerPlayerId: seen.speakerPlayerId, victoryPoints: 10 })
+    const { game } = await toPlay()
     const [a, b] = [game.players[0]!.id, game.players[1]!.id]
     const record = (action: object) => game.organiser.ok<GameView>('POST', `${game.path}/play/records`, { requestId: crypto.randomUUID(), action })
-    await record({ kind: 'gainCard', card: 'pillage', playerId: a })
-    const moved = await record({ kind: 'gainCard', card: 'pillage', playerId: b })
-    expect(moved.play!.held).toMatchObject({ [a]: [], [b]: ['pillage'] })
+    await record({ kind: 'gainCard', card: 'awakening', playerId: a })
+    const holders = (view: GameView) => Object.entries(view.play!.held).filter(([, cards]) => cards.includes('awakening')).map(([id]) => id)
+    const moved = await record({ kind: 'gainCard', card: 'awakening', playerId: b })
+    expect(holders(moved)).toEqual([b])
     expect(moved.play!.history.at(-1)!.players).toEqual([{ playerId: b, role: 'player', points: 0 }, { playerId: a, role: 'other', points: 0 }])
     const undone = await game.organiser.ok<GameView>('DELETE', `${game.path}/play/records/last`, { counter: moved.play!.counter })
-    expect(undone.play!.held).toMatchObject({ [a]: ['pillage'], [b]: [] })
+    expect(holders(undone)).toEqual([a])
   })
 })
