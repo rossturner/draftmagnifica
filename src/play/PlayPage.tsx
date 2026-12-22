@@ -1,4 +1,4 @@
-import { Alert, Button, Dialog, DialogActions, DialogTitle } from '@mui/material'
+import { Alert, Button, Dialog, DialogActions, DialogTitle, useMediaQuery, useTheme } from '@mui/material'
 import { useCallback, useState } from 'react'
 import { TabbedPage } from '../components/TabbedPage.tsx'
 import { useTab } from '../components/useTab.ts'
@@ -34,6 +34,7 @@ function Repeat({ asking }: { asking: NonNullable<Recorder['asking']> }) {
 export function PlayPage({ game }: { game: Game }) {
   const tabs = tabsFor(game.mode)
   const [tab, setTab] = useTab(tabs)
+  const wide = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true })
   const recorder = useRecord(game)
   const [open, setOpen] = useState<Open | null>(null)
   const [closed, setClosed] = useState<string | null>(null)
@@ -55,7 +56,7 @@ export function PlayPage({ game }: { game: Game }) {
   }[tab]
   return (
     <OpenProvider value={show}>
-      <TabbedPage title={game.title} label={p.tabsLabel} tabs={tabs} labels={p.tabs} icons={icons} tab={tab} onTab={setTab} details={(close) => <GameDetails game={game} onClose={close} />}>
+      <TabbedPage title={game.title} label={p.tabsLabel} tabs={tabs} labels={p.tabs} icons={icons} tab={tab} onTab={setTab} tabsOnTop={wide} details={(close) => <GameDetails game={game} onClose={close} />}>
         {closed && <Alert severity="info" onClose={() => setClosed(null)} sx={{ mb: 2 }}>{closed}</Alert>}
         {recorder.error && <Alert severity="error" onClose={recorder.clearError} sx={{ mb: 2 }}>{recorder.error.message}</Alert>}
         {body}

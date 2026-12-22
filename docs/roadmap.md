@@ -175,7 +175,7 @@ One page per game. What it shows depends on how far the game has got and on who 
 - [x] Players can see which players have finished a step and which have not.
 - [x] The page says who you are viewing it as.
 - [x] **Live updates:** the page is told of changes over a live connection, and fetches when it opens, when you return to it, when the connection reopens and after you submit. It does not poll and has no refresh button.
-- [x] **In play:** once the game starts, the page has four tabs (Round, Points, Map and History), or five in Twilight's Fall, which adds Cards between Points and Map, with the game's settings and players behind a Game details button. My games shows "In play, round N", or the winner once the game is finished.
+- [x] **In play:** once the game starts, the page has four tabs (Round, Points, Map and History), or five in Twilight's Fall, which adds Cards between Points and Map. The tabs are along the bottom on a phone and under the title on a wide screen, with the game's settings and players behind a Game details button. My games shows "In play, round N", or the winner once the game is finished.
 
 **Faction information.**
 - [x] Selecting a faction's icon anywhere on the site opens a panel with the faction's name and expansion, and links to its reference pages.
