@@ -1,7 +1,7 @@
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Radio, RadioGroup, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useId, useState } from 'react'
 import { copy } from '../copy.ts'
-import { bySeat, type Game } from '../game/model.ts'
+import { bySeat, type Game, startsBeforeCards } from '../game/model.ts'
 import { useBusy } from '../live/busy.ts'
 import { PlayerRow } from './PlayerPicker.tsx'
 import { useRecord } from './useRecord.ts'
@@ -23,6 +23,7 @@ function StartDialog({ game, onClose }: { game: Game; onClose: () => void }) {
       <DialogContent>
         <Stack spacing={2.5}>
           <Typography>{s.body}</Typography>
+          {startsBeforeCards(game) && <Alert severity="warning">{s.unfinishedCards}</Alert>}
           {game.build?.turn && <Alert severity="warning">{s.unfinishedMap}</Alert>}
           <Box>
             <Typography id={`${id}-points`} variant="body2" color="textSecondary" gutterBottom>{f.victoryPoints}</Typography>
@@ -51,12 +52,12 @@ function StartDialog({ game, onClose }: { game: Game; onClose: () => void }) {
   )
 }
 
-export function StartGame({ game }: { game: Game }) {
+export function StartGame({ game, quiet = false }: { game: Game; quiet?: boolean }) {
   const [open, setOpen] = useState(false)
   if (!game.isOrganiser && !game.me) return null
   return (
     <Box>
-      <Button variant="contained" size="large" onClick={() => setOpen(true)}>{s.button}</Button>
+      <Button variant={quiet ? 'outlined' : 'contained'} size={quiet ? 'medium' : 'large'} onClick={() => setOpen(true)}>{s.button}</Button>
       {open && <StartDialog game={game} onClose={() => setOpen(false)} />}
     </Box>
   )

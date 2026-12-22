@@ -8,7 +8,7 @@ import type { Expansion } from '../map/tiles.ts'
 import { usualWeights } from '../map/value.ts'
 import { joinedTiles } from '../milty/draft.ts'
 import { miltyLayout, miltyPlayers } from '../milty/slots.ts'
-import { inPlay, playLocked } from '../play/state.ts'
+import { inPlay, playLocked } from '../play/locked.ts'
 import type { Actor } from './game.ts'
 import { type Build, type Chance, type Game, GameError, type LayoutChoice, type Placement, type Player } from './model.ts'
 
@@ -32,11 +32,12 @@ export const fits = (game: Game) => homesInOrder(layoutSpaces(game)).length === 
 export const hasChoice = (game: Game) => !!game.build?.placements.some((p) => !p.automatic)
 export const hasEnded = ({ hands, extras, placements }: NonNullable<Game['build']>) => placements.length === hands.flat().length + extras.length
 
-type Seated = { players: readonly { seat: number | null; result: { factionId: string | null } | null }[] }
+type Seated = { players: readonly { seat: number | null; result: { factionId: string | null; homeId?: string | null } | null }[] }
 
 export function homesOf(game: Seated, spaces: readonly Space[]): Record<number, string> {
   return Object.fromEntries(homesInOrder(spaces).flatMap((home, i) => {
-    const factionId = game.players.find((p) => p.seat === i + 1)?.result?.factionId
+    const result = game.players.find((p) => p.seat === i + 1)?.result
+    const factionId = result?.homeId ?? result?.factionId
     const tile = factionId ? homeTileOf(factionId) : undefined
     return tile ? [[home.seat, tile]] : []
   }))
@@ -181,6 +182,7 @@ export function settleMap(game: Game, chance: Chance): Game {
 }
 
 export function placeSystem(game: Game, actor: Actor, move: { position: number; tile: string; key: string }): Game {
+  if (inPlay(game)) throw playLocked()
   const board = game.build ? boardIn(game) : null
   const turn = board && turnOn(game, board)
   if (!turn) throw new GameError('conflict', 'Players are not placing systems at the moment.')
@@ -196,6 +198,7 @@ export function lastChoice(game: Game): number {
 }
 
 export function undoPlacement(game: Game, actor: Actor, position: number): Game {
+  if (inPlay(game)) throw playLocked()
   const last = lastChoice(game)
   if (last < 0) throw new GameError('conflict', 'There is no placement to take back.')
   if (position !== game.build!.placements.length) throw new GameError('conflict', 'Another system has been placed since you opened this page. Check the map and try again.')

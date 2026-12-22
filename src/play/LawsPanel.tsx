@@ -1,10 +1,11 @@
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItem, ListItemButton, Menu, MenuItem, Typography } from '@mui/material'
+import { Box, Button, List, ListItem, ListItemButton, Menu, MenuItem, Typography } from '@mui/material'
 import { useState } from 'react'
 import { lawById } from '../../worker/play/cards.ts'
 import { copy } from '../copy.ts'
 import type { Game } from '../game/model.ts'
 import { PlayerName } from '../game/PlayerName.tsx'
 import { useBusy } from '../live/busy.ts'
+import { CardTextDialog } from './CardTextDialog.tsx'
 import { lawName } from './historyText.ts'
 import { useOpen } from './open.ts'
 import { Panel } from './Panel.tsx'
@@ -55,17 +56,7 @@ export function LawsPanel({ game, recorder }: { game: Game; recorder: Recorder }
         <MenuItem onClick={() => close(() => recorder.send({ kind: 'removeLaw', law: menu!.id }))}>{l.remove}</MenuItem>
         {menu && lawById.get(menu.id)?.elects && <MenuItem onClick={() => close(() => open({ kind: 'moveLaw', law: menu.id }))}>{l.move}</MenuItem>}
       </Menu>
-      {reading && (
-        <Dialog open onClose={() => setReading(null)} aria-labelledby="law-text-title" fullWidth maxWidth="sm">
-          <DialogTitle id="law-text-title">{lawName(reading)}</DialogTitle>
-          <DialogContent>
-            <Typography sx={{ whiteSpace: 'pre-line' }}>{lawById.get(reading)?.text}</Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setReading(null)}>{copy.play.close}</Button>
-          </DialogActions>
-        </Dialog>
-      )}
+      {reading && <CardTextDialog title={lawName(reading)} text={lawById.get(reading)?.text} onClose={() => setReading(null)} />}
     </Panel>
   )
 }

@@ -1,9 +1,10 @@
-import { useColourName, useFactionName } from '../factions/names.ts'
+import { useColourName } from '../factions/names.ts'
 import { type Game, type GamePlayer, seatLabel } from './model.ts'
+import { useResultName } from './useResultName.ts'
 
 export function useSeatLabel(game: Game, player: GamePlayer) {
-  const factionName = useFactionName()
+  const resultName = useResultName()
   const colourName = useColourName()
-  const { factionId, colourId } = player.result ?? {}
-  return seatLabel(game, player, { faction: factionId ? factionName(factionId) : null, colour: colourId ? colourName(colourId) : null })
+  const colourId = player.result?.colourId
+  return seatLabel(game, player, { faction: resultName(player.result), colour: colourId ? colourName(colourId) : null })
 }

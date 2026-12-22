@@ -1,4 +1,4 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItemButton, TextField, ToggleButton, ToggleButtonGroup, Typography, useMediaQuery, useTheme } from '@mui/material'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, List, ListItemButton, TextField, ToggleButton, ToggleButtonGroup, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { type ReactNode, useId, useState } from 'react'
 import { lawsFor, objectiveById, objectivesFor, secretObjectives } from '../../worker/play/cards.ts'
 import { copy } from '../copy.ts'
@@ -10,22 +10,31 @@ import type { Recorder } from './useRecord.ts'
 const o = copy.play.objectives
 const l = copy.play.laws
 
-interface Item { id: string; name: string; text?: string }
+export interface Item { id: string; name: string; text?: string; find?: string; kind?: string; detail?: string; note?: string }
+export interface Filter { label: string; all: string; options: Record<string, string> }
 
-function ListPicker({ title, items, search, empty, above, onPick, onClose }: { title: string; items: readonly Item[]; search: string; empty: string; above?: ReactNode; onPick: (id: string) => void; onClose: () => void }) {
+export function ListPicker({ title, items, search, empty, above, filter, onPick, onClose }: { title: string; items: readonly Item[]; search?: string; empty?: string; above?: ReactNode; filter?: Filter; onPick: (id: string) => void; onClose: () => void }) {
   useBusy(true)
   const id = useId()
   const theme = useTheme()
   const phone = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true })
   const [query, setQuery] = useState('')
+  const [kind, setKind] = useState('all')
   const q = query.trim().toLowerCase()
-  const shown = items.filter((item) => !q || `${item.name} ${item.text ?? ''}`.toLowerCase().includes(q))
+  const shown = items.filter((item) => (kind === 'all' || item.kind === kind) && (!q || `${item.name} ${item.text ?? ''} ${item.find ?? ''}`.toLowerCase().includes(q)))
   return (
     <Dialog open onClose={onClose} aria-labelledby={id} fullWidth maxWidth="sm" fullScreen={phone}>
       <DialogTitle id={id}>{title}</DialogTitle>
       <DialogContent>
         {above}
-        <TextField fullWidth size="small" type="search" label={search} value={query} onChange={(event) => setQuery(event.target.value)} sx={{ mt: 1, mb: 1 }} autoComplete="off" />
+        {search && <TextField fullWidth size="small" type="search" label={search} value={query} onChange={(event) => setQuery(event.target.value)} sx={{ mt: 1, mb: 1 }} autoComplete="off" />}
+        {filter && (
+          <Box role="group" aria-label={filter.label} sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 1 }}>
+            {Object.entries({ all: filter.all, ...filter.options }).map(([value, name]) => (
+              <ToggleButton key={value} value={value} size="small" color="primary" selected={kind === value} onChange={() => setKind(value)} sx={{ px: 1.25 }}>{name}</ToggleButton>
+            ))}
+          </Box>
+        )}
         {shown.length === 0 ? (
           <Typography color="textSecondary" sx={{ py: 2 }}>{empty}</Typography>
         ) : (
@@ -33,6 +42,8 @@ function ListPicker({ title, items, search, empty, above, onPick, onClose }: { t
             {shown.map((item) => (
               <ListItemButton key={item.id} divider onClick={() => onPick(item.id)} sx={{ px: 1, py: 1, display: 'block' }}>
                 <Typography sx={{ fontWeight: 600 }}>{item.name}</Typography>
+                {item.detail && <Typography variant="body2" color="textSecondary">{item.detail}</Typography>}
+                {item.note && <Typography variant="body2" sx={{ color: 'warning.light' }}>{item.note}</Typography>}
                 {item.text && <Typography variant="body2" color="textSecondary" sx={{ whiteSpace: 'pre-line' }}>{item.text}</Typography>}
               </ListItemButton>
             ))}

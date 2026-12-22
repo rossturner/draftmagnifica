@@ -27,7 +27,7 @@ import { useBusy } from '../live/busy.ts'
 import { useLinks } from '../queries.ts'
 import { AskName, Confirm } from './dialogs.tsx'
 import { gameMap } from './gameMap.ts'
-import { assigning, drafting, type Game, type GamePlayer, hasFinished, hasPlacementChoice, miltyOf } from './model.ts'
+import { assigning, drafting, type Game, type GamePlayer, hasFinished, hasPlacementChoice, inTwilight, miltyOf, playersLocked, seatsFromReveal } from './model.ts'
 import { PlayerName } from './PlayerName.tsx'
 import type { Change } from './useChange.ts'
 
@@ -68,7 +68,7 @@ function removalEffects(game: Game, player: GamePlayer): string[] {
 }
 
 function joiningEffect(game: Game): string[] {
-  if (game.setup === 'milty') return game.stage === 'setting_up' ? [p.joining.miltyGrows] : [p.joining.miltyStarted]
+  if (game.setup === 'milty') return game.stage === 'setting_up' ? [inTwilight(game) ? p.joining.twilightMiltyGrows : p.joining.miltyGrows] : [p.joining.miltyStarted]
   if (game.stage === 'setting_up') return []
   if (game.method === 'assigned') return [game.stage === 'ready' ? p.joining.assignedConfirmed : p.joining.assignedOpen]
   if (game.method === 'dealt_sets') return [p.joining.selection]
@@ -152,10 +152,10 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
   const playing = !!game.play
   const miltySettings = miltyOf(game)
   const milty = !!miltySettings
-  const miltyStarted = milty && game.stage !== 'setting_up'
+  const locked = playersLocked(game)
   const seatsOpen = miltySettings
     ? game.stage === 'setting_up' && miltySettings.orderMode === 'manual'
-    : !playing && game.seatMode === 'manual' && (game.stage === 'setting_up' || (game.stage === 'ready' && game.systemMode === 'players' && !hasPlacementChoice(game)))
+    : !playing && !seatsFromReveal(game) && game.seatMode === 'manual' && (game.stage === 'setting_up' || (game.stage === 'ready' && game.systemMode === 'players' && !hasPlacementChoice(game)))
   const param = player ? { gameId, playerId: player.id } : null
   const close = () => setAsking(null)
   return (
@@ -218,10 +218,10 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
         </List>
         {!playing && (
           <Stack direction="row" sx={{ mt: 1.5 }}>
-            <Button size="small" variant="outlined" disabled={miltyStarted} onClick={() => setAsking({ kind: 'add' })}>
+            <Button size="small" variant="outlined" disabled={locked} onClick={() => setAsking({ kind: 'add' })}>
               {p.add}
             </Button>
-            {miltyStarted && (
+            {locked && (
               <Typography variant="caption" color="textSecondary" sx={{ alignSelf: 'center', ml: 1.5 }}>
                 {p.joining.miltyStarted}
               </Typography>
@@ -231,7 +231,7 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
         {seatsOpen && (
           <Seats game={game} change={change} pickOrder={milty} />
         )}
-        {!playing && !milty && game.speakerMode === 'organiser' && (
+        {!playing && !milty && !seatsFromReveal(game) && game.speakerMode === 'organiser' && (
           <FormControl size="small" fullWidth sx={{ mt: 3 }} disabled={hasPlacementChoice(game)}>
             <InputLabel id="choose-speaker" shrink>
               {p.speaker}
@@ -263,7 +263,7 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
         <MenuItem onClick={() => pick('rename')}>{p.rename}</MenuItem>
         <MenuItem onClick={() => pick('replace')}>{p.replace}</MenuItem>
         <MenuItem onClick={() => pick('reset')}>{p.reset}</MenuItem>
-        {!playing && !miltyStarted && <MenuItem onClick={() => pick('remove')}>{p.remove}</MenuItem>}
+        {!playing && !locked && <MenuItem onClick={() => pick('remove')}>{p.remove}</MenuItem>}
       </Menu>
       {asking?.kind === 'add' && (
         <AskName
@@ -289,7 +289,7 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
       {asking?.kind === 'replace' && player && param && (
         <AskName
           title={p.replaceTitle(player.name)}
-          body={[p.replaceBody(player.name)]}
+          body={[p.replaceBody(player.name, inTwilight(game))]}
           label={p.newName}
           confirm={p.replace}
           onClose={close}

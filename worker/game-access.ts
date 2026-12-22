@@ -8,6 +8,7 @@ import type { Actor } from './draft/game.ts'
 import { settleMap } from './draft/map.ts'
 import { type Catalogue, type Chance, type Game, GameError, type Player } from './draft/model.ts'
 import { tellRoom } from './live/tell.ts'
+import { settleTwilight } from './twilight/splice.ts'
 
 const PLAYER_COOKIE_SECONDS = 400 * 24 * 60 * 60
 const ATTEMPTS = 2
@@ -89,7 +90,7 @@ export async function changeGame(
   const catalogue = await cachedCatalogue(db)
   for (let attempt = 1; ; attempt++) {
     const before = (attempt === 1 && c.get('game')) || (await findGame(c))
-    const after = settleMap(change(before, await actorIn(c, before), catalogue), chance)
+    const after = settleTwilight(settleMap(change(before, await actorIn(c, before), catalogue), chance), chance)
     try {
       await saveGame(db, c.env.DB, before, after)
       const saved = { ...after, version: before.version + 1 }

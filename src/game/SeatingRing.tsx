@@ -1,20 +1,20 @@
 import { Avatar, Box, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { copy } from '../copy.ts'
-import { FactionIcon } from '../factions/FactionIcon.tsx'
-import { shortName, useFactionName } from '../factions/names.ts'
+import { shortName } from '../factions/names.ts'
 import { gold, navy, outline, ringed } from '../theme.ts'
 import { capPercent, RADIUS, SEAT_MAX, spacingPercent } from './seats.ts'
-import { drafting, type Game, type GamePlayer } from './model.ts'
+import { drafting, type Game, type GamePlayer, emblemOf } from './model.ts'
+import { ResultIcon } from './ResultIcon.tsx'
+import { useResultName } from './useResultName.ts'
 import { useSeatLabel } from './useSeatLabel.ts'
 
 const t = copy.game.table
 
 export function SeatMark({ game, player, size, unfinished = null }: { game: Game; player: GamePlayer; size: number; unfinished?: number | null }) {
-  const factionId = player.result?.factionId
-  if (factionId) {
+  if (emblemOf(player)) {
     return (
       <Box sx={ringed(player.result?.colourId)}>
-        <FactionIcon factionId={factionId} size={size - 8} />
+        <ResultIcon game={game} player={player} size={size - 8} />
       </Box>
     )
   }
@@ -38,9 +38,9 @@ export function SeatMark({ game, player, size, unfinished = null }: { game: Game
 }
 
 function Seat({ game, player, angle, width, crowded, radiusY }: { game: Game; player: GamePlayer; angle: number; width: string; crowded: boolean; radiusY: number }) {
-  const factionName = useFactionName()
+  const resultName = useResultName()
   const label = useSeatLabel(game, player)
-  const factionId = player.result?.factionId
+  const shown = resultName(player.result)
   const you = player.id === game.me?.playerId
   const speaker = game.speakerPlayerId === player.id
   return (
@@ -67,9 +67,9 @@ function Seat({ game, player, angle, width, crowded, radiusY }: { game: Game; pl
         {player.name}
         {you ? t.you : ''}
       </Typography>
-      {factionId && (
+      {shown && (
         <Typography variant="caption" sx={{ display: { xs: crowded ? 'none' : 'block', sm: 'block' }, lineHeight: 1.2 }}>
-          {shortName(factionName(factionId))}
+          {shortName(shown)}
         </Typography>
       )}
       {speaker && (

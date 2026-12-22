@@ -1,9 +1,10 @@
-import { type Game, GameError } from '../draft/model.ts'
-import { lawById, objectiveById, strategyCardsFor } from './cards.ts'
+import type { Game } from '../draft/model.ts'
+import { inPlay } from './locked.ts'
+import { afterStatus, lawById, objectiveById, strategyCardsFor } from './cards.ts'
+import { heldByOne, replacedBy } from '../twilight/cards.ts'
+import { startingDone } from '../twilight/splice.ts'
 import type { Phase, PlayRecord, PlayState, Point, Snapshot, TurnEntry } from './model.ts'
 
-export const inPlay = (game: Game) => game.records.length > 0
-export const playLocked = () => new GameError('conflict', 'The game is in play. Restart the draft to change this.')
 export const cardsEach = (playerCount: number) => (playerCount <= 4 ? 2 : 1)
 
 export function fromSpeaker(game: Game, speaker: string | null): string[] {
@@ -18,10 +19,11 @@ export function nextChooser(game: Game, state: PlayState): string | null {
   return null
 }
 
-export const zeroHolder = (game: Game, state: PlayState) => state.zero ?? game.players.find((p) => p.result?.factionId === 'naalu-collective')?.id ?? null
+export const telepathicHolder = (game: Game, state: PlayState) => game.players.find((p) => state.held[p.id]?.includes('telepathic'))?.id ?? null
+export const zeroHolder = (game: Game, state: PlayState) => state.zero ?? telepathicHolder(game, state) ?? game.players.find((p) => p.result?.factionId === 'naalu-collective')?.id ?? null
 
 export function turnOrder(game: Game, state: PlayState): TurnEntry[] {
-  const cards = strategyCardsFor(game.players.length)
+  const cards = strategyCardsFor(game.players.length, game.mode)
   const zero = zeroHolder(game, state)
   return game.players
     .flatMap((p) => {
@@ -68,13 +70,14 @@ function forward(game: Game, state: PlayState): PlayState {
   if (state.phase === 'strategy') {
     const held = new Set(state.holdings.map((h) => h.card))
     const goods = { ...state.goods }
-    for (const card of strategyCardsFor(game.players.length)) if (!held.has(card)) goods[card] = (goods[card] ?? 0) + 1
+    for (const card of strategyCardsFor(game.players.length, game.mode)) if (!held.has(card)) goods[card] = (goods[card] ?? 0) + 1
     const moved = { ...state, phase: 'action' as Phase, goods, passed: [], ended }
     return { ...moved, acting: turnOrder(game, moved)[0]?.playerId ?? null }
   }
   if (state.phase === 'action') return { ...state, phase: 'status', acting: null, ended }
   const cleared = { ...state, holdings: [], passed: [], acting: null, zero: null, ended }
-  if (state.phase === 'status' && custodiansTaken(state)) return { ...cleared, phase: 'agenda' }
+  const following = state.phase === 'status' ? afterStatus(game.mode, { tyrant: state.tyrant, custodiansTaken: custodiansTaken(state) }) : 'round'
+  if (following !== 'round') return { ...cleared, phase: following }
   return { ...cleared, phase: 'strategy', round: state.round + 1 }
 }
 
@@ -116,6 +119,18 @@ function mark(state: PlayState, id: string, playerId: string, scored: boolean): 
   return { ...state, objectives: state.objectives.map((o) => (o.id !== id ? o : { ...o, scoredBy: scored ? [...o.scoredBy, playerId] : o.scoredBy.filter((p) => p !== playerId) })) }
 }
 
+export const holderOf = (state: Pick<PlayState, 'held'>, card: string, except: string): string | null =>
+  heldByOne(card) ? (Object.entries(state.held).find(([id, cards]) => id !== except && cards.includes(card))?.[0] ?? null) : null
+
+function gain(state: PlayState, playerId: string, card: string): PlayState {
+  const held = Object.fromEntries(Object.entries(state.held).map(([id, cards]) => {
+    if (id !== playerId) return [id, heldByOne(card) ? cards.filter((c) => c !== card) : cards]
+    const old = replacedBy(cards, card)
+    return [id, [...cards.filter((c) => c !== old), card]]
+  }))
+  return { ...state, held }
+}
+
 function apply(game: Game, state: PlayState, record: PlayRecord): PlayState {
   const player = who(record)
   switch (record.kind) {
@@ -145,14 +160,23 @@ function apply(game: Game, state: PlayState, record: PlayRecord): PlayState {
     case 'points': return addPoints(state, record)
     case 'move': return { ...state, points: state.points.map((p) => (p.position === record.refersTo && p.playerId === who(record, 'other') ? { ...p, playerId: player! } : p)) }
     case 'remove': return { ...state, points: state.points.filter((p) => !(p.position === record.refersTo && p.playerId === player)) }
+    case 'tyrant': return { ...state, tyrant: player }
+    case 'edict':
+    case 'extraEdict': return { ...state, edicts: [...state.edicts.filter((e) => e.position !== record.refersTo), { id: record.card!, round: state.round, position: record.position, playerId: player, at: state.ended.length, extra: record.kind === 'extraEdict' }] }
+    case 'removeEdict': return { ...state, edicts: state.edicts.filter((e) => e.position !== record.refersTo) }
+    case 'gainCard': return gain(state, player!, record.card!)
+    case 'loseCard': return { ...state, held: { ...state.held, [player!]: (state.held[player!] ?? []).filter((c) => c !== record.card) } }
     case 'finish': return { ...state, winner: player }
     default: return state
   }
 }
 
+const drawn = (game: Game) => (game.twilightState?.objectives ?? []).map((id) => ({ id, worth: 1, scoredBy: [], secret: false }))
+const startingCards = (game: Game): Record<string, string[]> => (game.mode === 'twilight' ? Object.fromEntries(game.players.map((p) => [p.id, startingDone(game) ? game.twilightState!.starting[p.id]! : []])) : {})
+
 export function playStates(game: Game): PlayState[] | null {
   if (!inPlay(game)) return null
-  const initial: PlayState = { round: 1, phase: 'strategy', speaker: game.speakerPlayerId, holdings: [], goods: {}, taken: {}, acting: null, passed: [], zero: null, objectives: [], secrets: {}, laws: [], points: [], winner: null, ended: [] }
+  const initial: PlayState = { round: 1, phase: 'strategy', speaker: game.speakerPlayerId, holdings: [], goods: {}, taken: {}, acting: null, passed: [], zero: null, objectives: drawn(game), secrets: {}, laws: [], tyrant: null, edicts: [], held: startingCards(game), points: [], winner: null, ended: [] }
   const states = [initial]
   for (const record of game.records) states.push(apply(game, states.at(-1)!, record))
   return states

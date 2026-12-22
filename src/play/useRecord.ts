@@ -37,6 +37,7 @@ export function useRecord(game: Game) {
     start: (input: StartInput, options: Done = {}) => run(`start:${JSON.stringify(input)}`, (requestId) => answer(api.games[':gameId'].play.start.$post({ param, json: { requestId, ...input } })), options),
     asking: asking && {
       message: asking.message,
+      kind: asking.action.kind,
       again: () => {
         setAsking(null)
         send({ ...asking.action, again: true } as Action)

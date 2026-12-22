@@ -9,6 +9,7 @@ import App from '../App.tsx'
 import { Providers } from '../providers.tsx'
 import { queryDefaults } from '../queries.ts'
 import { FactionInfo } from '../factions/FactionInfo.tsx'
+import { KingInfo } from '../twilight/KingInfo.tsx'
 import { catalogue } from './fixtures.ts'
 import { Navigator } from './Navigator.tsx'
 import { Where } from './Where.tsx'
@@ -49,7 +50,9 @@ export function renderUi(ui: ReactNode, routes: Served = {}) {
   render(
     <Providers client={client}>
       <MemoryRouter>
-        <FactionInfo>{ui}</FactionInfo>
+        <FactionInfo>
+          <KingInfo>{ui}</KingInfo>
+        </FactionInfo>
       </MemoryRouter>
     </Providers>,
   )

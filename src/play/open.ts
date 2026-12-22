@@ -11,6 +11,10 @@ export type Open =
   | { kind: 'receiver'; card: string; chooser: string }
   | { kind: 'speaker' }
   | { kind: 'finish' }
+  | { kind: 'tyrant' }
+  | { kind: 'edict' }
+  | { kind: 'censure'; replaces?: number | undefined; extra?: boolean | undefined }
+  | { kind: 'addCard'; playerId: string }
   | { kind: 'moveLaw'; law: string }
   | { kind: 'movePoint'; position: number; from: string }
 

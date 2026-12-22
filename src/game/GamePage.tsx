@@ -17,12 +17,16 @@ import { HandEditor, OtherHands, Picking } from './Hand.tsx'
 import { MapCard } from './GameMap.tsx'
 import { Header } from './Header.tsx'
 import { Manage } from './Manage.tsx'
-import { buildingMap, type Game, myPlayer, numberWord, type StepKey } from './model.ts'
+import { buildingMap, type Game, inTwilight, myPlayer, numberWord, spliceBegun, type StepKey } from './model.ts'
 import { PlayPage } from '../play/PlayPage.tsx'
 import { StartGame } from '../play/StartGame.tsx'
 import { PlaceSystems } from './PlaceSystems.tsx'
 import { MiltyDraft } from '../milty/MiltyDraft.tsx'
 import { SliceCheck } from '../milty/SliceCheck.tsx'
+import { AssignCards } from '../twilight/AssignCards.tsx'
+import { ChooseCards, KeptCards } from '../twilight/ChooseCards.tsx'
+import { Revealed } from '../twilight/Revealed.tsx'
+import { Splice } from '../twilight/Splice.tsx'
 import { PlayersCard } from './PlayersCard.tsx'
 import { Progress } from './Progress.tsx'
 import { AssignedList } from './Results.tsx'
@@ -72,7 +76,7 @@ function useEntry(gameId: string): Entry & { retry: () => void } {
   return { ...entry, retry: () => setAttempt((count) => count + 1) }
 }
 
-const miltyIntro = (game: Game) => g.introMilty((game.milty?.style ?? 'milty') !== 'milty')
+const miltyIntro = (game: Game) => (inTwilight(game) ? g.introTwilightMilty((game.milty?.style ?? 'milty') !== 'milty') : g.introMilty((game.milty?.style ?? 'milty') !== 'milty'))
 
 function stepContent(game: Game, change: Change, placing: Placing, key: StepKey, state: 'now' | 'done'): ReactNode {
   const playing = !!game.me
@@ -143,15 +147,21 @@ function stepContent(game: Game, change: Change, placing: Placing, key: StepKey,
       </>
     )
   }
+  if (key === 'referenceCards') {
+    if (state === 'done') return game.twilight!.me ? <KeptCards cards={game.twilight!.me.kept.map((kept) => kept.card)} /> : null
+    return <ChooseCards game={game} change={change} />
+  }
+  if (key === 'assignCards') return state === 'done' ? <Revealed game={game} /> : <AssignCards game={game} change={change} />
   if (key === 'milty') return <MiltyDraft game={game} intro={miltyIntro(game)} />
   if (key === 'map') {
     return (
       <Stack spacing={3}>
         <PlaceSystems game={game} placing={placing} />
-        {game.isOrganiser && state === 'now' && <StartGame game={game} />}
+        {game.isOrganiser && state === 'now' && !spliceBegun(game) && <StartGame game={game} />}
       </Stack>
     )
   }
+  if (key === 'splice') return <Splice game={game} change={change} state={state} />
   if (key === 'gameDay') return <GameDay game={game} />
   return null
 }
@@ -182,10 +192,10 @@ function Drafting({ game }: { game: Game }) {
   const manageChange = useChange(game.id)
   const placing = usePlacing(game)
   const intro =
-    game.setup === 'milty' ? miltyIntro(game) : game.method === 'dealt_sets' ? g.introSelection(numberWord(game.setSize ?? 0)) : game.method === 'assigned' ? g.introAssigned(game.systemMode === 'players') : g.introBanRank
-  const miltyPicking = game.setup === 'milty' && game.stage === 'picking'
+    game.setup === 'milty' ? miltyIntro(game) : inTwilight(game) ? g.introTwilight : game.method === 'dealt_sets' ? g.introSelection(numberWord(game.setSize ?? 0)) : game.method === 'assigned' ? g.introAssigned(game.systemMode === 'players') : g.introBanRank
+  const miltyPicking = game.setup === 'milty' && game.stage === 'picking' && !!game.milty?.turn
   const wide = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true })
-  if (miltyPicking && game.milty?.turn && !wide) return <MiltyDraft game={game} intro={intro} />
+  if (miltyPicking && !wide) return <MiltyDraft game={game} intro={intro} />
   const side = (
     <Stack spacing={3}>
       {!miltyPicking && <MapCard game={game} />}

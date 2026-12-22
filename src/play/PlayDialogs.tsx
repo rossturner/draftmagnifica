@@ -4,10 +4,12 @@ import { objectiveById } from '../../worker/play/cards.ts'
 import { copy } from '../copy.ts'
 import { canChoose, type Game, type GamePlayer } from '../game/model.ts'
 import { useBusy } from '../live/busy.ts'
+import { AddCard } from './AddCard.tsx'
 import { AddPoints } from './AddPoints.tsx'
 import { LawPicker, ObjectivePicker } from './CardPicker.tsx'
+import { EdictPicker } from './EdictPicker.tsx'
 import { FinishGame } from './FinishGame.tsx'
-import { lawName, objectiveName } from './historyText.ts'
+import { lawName, objectiveName, resolvedNow } from './historyText.ts'
 import type { Open } from './open.ts'
 import { PlayerPicker } from './PlayerPicker.tsx'
 import type { Recorder } from './useRecord.ts'
@@ -47,6 +49,8 @@ function impossible(game: Game, open: Open): string | null {
     if (!canChoose(game, open.chooser)) return p.closed.chooserChanged
     return null
   }
+  if (open.kind === 'censure' && !open.extra && open.replaces === undefined && play.phase !== 'benediction') return p.closed.benedictionEnded
+  if (open.kind === 'censure' && open.replaces !== undefined && resolvedNow(game)?.position !== open.replaces) return p.closed.edictGone
   if (open.kind === 'moveLaw' && !play.laws.some((l) => l.id === open.law)) return p.closed.lawGone
   if (open.kind === 'movePoint' && !play.points.some((point) => point.position === open.position && point.playerId === open.from)) return p.closed.pointGone
   if ((open.kind === 'objective' || open.kind === 'change') && !play.objectives.some((o) => o.id === open.id)) return p.closed.objectiveGone
@@ -106,6 +110,14 @@ export function PlayDialog({ game, recorder, open, onOpen, onClose, onImpossible
       return <PlayerPicker game={game} title={p.strategy.received} onPick={(receiver) => sendAndClose({ kind: 'choose', card: open.card, chooser: open.chooser, receiver })} onClose={onClose} />
     case 'speaker':
       return <PlayerPicker game={game} title={p.speaker} exclude={[game.play!.speaker]} onPick={(playerId) => sendAndClose({ kind: 'speaker', playerId })} onClose={onClose} />
+    case 'tyrant':
+      return <PlayerPicker game={game} title={p.tyrantTitle} exclude={[game.play!.tyrant]} onPick={(playerId) => sendAndClose({ kind: 'tyrant', playerId })} onClose={onClose} />
+    case 'edict':
+      return <EdictPicker onClose={onClose} onPick={(edict) => (edict === 'censure' ? onOpen({ kind: 'censure', extra: true }) : sendAndClose({ kind: 'edict', edict, extra: true }))} />
+    case 'censure':
+      return <PlayerPicker game={game} title={p.benediction.censureTitle} onPick={(playerId) => sendAndClose({ kind: 'edict', edict: 'censure', playerId, ...(open.replaces === undefined ? {} : { replaces: open.replaces }), ...(open.extra ? { extra: true } : {}) })} onClose={onClose} />
+    case 'addCard':
+      return <AddCard game={game} recorder={recorder} playerId={open.playerId} onClose={onClose} />
     case 'finish':
       return <FinishGame game={game} recorder={recorder} onClose={onClose} />
     case 'moveLaw':

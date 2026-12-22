@@ -10,7 +10,7 @@ import { as, catalogue, failure, newGame, organiser, seeded } from './support.ts
 
 const ready = (count: number, changes: Partial<Settings> = {}): Game => {
   const game = newGame(count, { systemMode: 'players', speakerMode: 'organiser', expansionIds: ['pok', 'te'], method: 'assigned', ...changes })
-  const result = { colourId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true }
+  const result = { colourId: null, kingId: null, homeId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true }
   return {
     ...game,
     stage: 'ready',
@@ -134,6 +134,13 @@ describe('taking back', () => {
   it('keeps the placed systems once the game is in play', () => {
     const playing = startPlay(placeOne(building(6)), organiser, { speakerPlayerId: null, victoryPoints: 10 }, { requestId: 'start', at: '2027-01-16T12:00:00.000Z' })
     expect(failure(() => restartBuild(playing)).code).toBe('conflict')
+  })
+
+  it('refuses to take a placement back once the game is in play', () => {
+    const playing = startPlay(finished(building(6)), organiser, { speakerPlayerId: null, victoryPoints: 10 }, { requestId: 'start', at: '2027-01-16T12:00:00.000Z' })
+    expect(viewGame(playing, organiser, catalogue).build!.canUndo).toBe(false)
+    expect(failure(() => undo(playing, organiser)).code).toBe('conflict')
+    expect(failure(() => undo(playing, as(playing.build!.placements.findLast((p) => !p.automatic)!.playerId))).code).toBe('conflict')
   })
 
   it('lets the organiser edit a map that was closed before every system was placed', () => {

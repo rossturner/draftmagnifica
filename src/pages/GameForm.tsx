@@ -16,7 +16,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { Navigate, Link as RouterLink, useNavigate, useParams } from 'react-router'
 import { MAX_PLAYERS, maxPlayers } from '../../worker/draft/limits.ts'
 import { expansionsIn } from '../../worker/draft/map.ts'
-import type { ColourMode, OrderMode, Setup, SpeakerMode } from '../../worker/draft/model.ts'
+import type { ColourMode, Dealing, OrderMode, SpeakerMode } from '../../worker/draft/model.ts'
 import type { GameView } from '../../worker/draft/view.ts'
 import { type Style, styleFits, usualRulesFor } from '../../worker/milty/styles.ts'
 import { ApiError, answer, api } from '../api.ts'
@@ -27,10 +27,10 @@ import { Failed, LoadingCards } from '../components/Loading.tsx'
 import { SmallChoice } from '../components/SmallChoice.tsx'
 import { copy } from '../copy.ts'
 import { useChange } from '../game/useChange.ts'
-import { MiltyFactions, MiltySlices } from '../milty/MiltySettings.tsx'
+import { CountField, MiltyFactions, MiltySlices } from '../milty/MiltySettings.tsx'
 import { keys, useCatalogue, useGame, useMe } from '../queries.ts'
 import { LayoutSection } from './LayoutSection.tsx'
-import { blank, check, type FormErrors, type FormValues, type SettledLayout, fromGame, layoutError, maxDealt, miltyFits, movedLayout, styleNeed, newRow, playerName, setSizeFor, settleExpansions, speakerFor, colourFor, toBody, withPlayers } from './gameForm.ts'
+import { blank, check, type FormErrors, type FormValues, type SetupCard, type SettledLayout, fromGame, layoutError, maxDealt, maxPacksFor, miltyFits, movedLayout, styleNeed, newRow, playerName, setSizeFor, settleExpansions, setupCard, speakerFor, colourFor, toBody, twilightNeed, withPlayers } from './gameForm.ts'
 
 const f = copy.form
 const c = f.cards
@@ -97,11 +97,40 @@ function Form({
     setErrors((now) => ({ ...now, players: undefined }))
   }
   const milty = values.setup === 'milty'
+  const twilight = values.mode === 'twilight'
   const miltyNeed = miltyFits(values)
+  const twilightNeeds = (setup: 'standard' | 'milty') => {
+    const need = twilightNeed(values, setup)
+    if (need === null) return null
+    if (need === 'te') return setup === 'milty' && !values.expansionIds.includes('pok') ? f.twilightNeeds.both : f.twilightNeeds.te
+    if (need === 'pok') return f.twilightNeeds.pok
+    return setup === 'milty' ? f.twilightNeeds.miltyPlayers : f.twilightNeeds.players
+  }
+  const chooseSetup = (card: SetupCard) => set({ mode: card === 'twilight' || card === 'twilightMilty' ? 'twilight' : 'standard', setup: card === 'milty' || card === 'twilightMilty' ? 'milty' : 'standard' })
+  const placed = twilight ? c.map.players.twilightText : c.map.players.text
+  const visible = twilight ? f.visibility.twilight : f.visibility
   const nucleusFits = styleFits('nucleus', values.players.length)
   const full = !milty && values.systemMode === 'organiser'
   const { expansionIds } = values
   const expansions = useMemo(() => expansionsIn({ expansionIds }), [expansionIds])
+  const referenceSection = (
+    <Section title={f.referenceCards} help={milty ? f.referenceHelpMilty : f.referenceHelp}>
+      <ChoiceCards
+        label={f.referenceCards}
+        value={values.dealing}
+        onChange={(dealing: Dealing) => set({ dealing })}
+        choices={[
+          { value: 'even', title: f.referenceCardCards.even.title, text: f.referenceCardCards.even.text(milty), art: 'refBalanced' },
+          { value: 'random', title: f.referenceCardCards.random.title, text: f.referenceCardCards.random.text(milty), art: 'refRandom' },
+        ]}
+      />
+      {milty && (
+        <Box sx={{ mt: 1.5 }}>
+          <CountField label={f.packs} value={values.packCount} fallback={values.players.length} error={errors.packCount} help={f.packsHelp(maxPacksFor(values))} onChange={(packCount) => set({ packCount })} />
+        </Box>
+      )}
+    </Section>
+  )
   const submit = useMutation({
     mutationFn: (then: Destination) => save(values, then),
     onSuccess: (path) => navigate(path),
@@ -111,7 +140,7 @@ function Form({
       const shown = field === 'plannedDate' ? values.dateKind !== 'none' : field === 'title' || field === 'note'
       if (field === 'setSize' && values.setup !== 'milty' && values.method === 'dealt_sets') setErrors({ setSize: error.message })
       else if (shown) setErrors({ [field as 'title']: error.message })
-      else if (field === 'pasted' || field === 'count' || field === 'sliceCount' || field === 'poolSize' || field === 'rules') setErrors({ [field]: error.message })
+      else if (field === 'pasted' || field === 'count' || field === 'sliceCount' || field === 'poolSize' || field === 'rules' || field === 'packCount') setErrors({ [field]: error.message })
       else if (field === 'players' || field === 'playerNames') setErrors({ players: error.message })
       else setRefused(error.message)
     },
@@ -233,8 +262,9 @@ function Form({
       <Section title={f.setup} cards>
         <ChoiceCards
           label={f.setup}
-          value={values.setup}
-          onChange={(setup) => set({ setup: setup as Setup })}
+          fourAcross
+          value={setupCard(values)}
+          onChange={chooseSetup}
           choices={[
             { value: 'standard', ...c.setup.steps, art: 'steps' },
             {
@@ -245,10 +275,12 @@ function Form({
               labels: c.setup.miltyLabels,
               disabled: miltyNeed !== null,
             },
-            { value: 'twilightsFall', ...c.setup.twilightsFall, art: 'twilightsFall', labels: c.setup.twilightsFallLabels, comingLater: true },
+            { value: 'twilight', ...c.setup.twilightsFall, text: twilightNeeds('standard') ?? c.setup.twilightsFall.text, art: 'twilightsFall', labels: c.setup.twilightsFallLabels, disabled: twilightNeeds('standard') !== null },
+            { value: 'twilightMilty', ...c.setup.twilightsFallMilty, text: twilightNeeds('milty') ?? c.setup.twilightsFallMilty.text, art: 'twilightsFallMilty', labels: c.setup.twilightsFallMiltyLabels, disabled: twilightNeeds('milty') !== null },
           ]}
         />
-        {milty && miltyNeed !== null && <FormHelperText error>{f.miltyGone}</FormHelperText>}
+        {!twilight && milty && miltyNeed !== null && <FormHelperText error>{f.miltyGone}</FormHelperText>}
+        {twilight && twilightNeeds(values.setup) !== null && <FormHelperText error>{f.twilightGone(milty)}</FormHelperText>}
       </Section>
       {milty && (
         <>
@@ -268,20 +300,23 @@ function Form({
               <MiltySlices values={values} errors={errors} set={set} />
             </Box>
           </Section>
-          <Section title={f.factions} cards>
-            <ChoiceCards
-              label={f.factions}
-              value={values.miltyBans ? 'bans' : 'pool'}
-              onChange={(choice) => set({ miltyBans: choice === 'bans' })}
-              choices={[
-                { value: 'pool', ...f.miltyFactionCards.pool, art: 'miltyPool' },
-                { value: 'bans', ...f.miltyFactionCards.bans, art: 'miltyBans' },
-              ]}
-            />
-            <Box sx={{ mt: 1.5 }}>
-              <MiltyFactions values={values} errors={errors} set={set} />
-            </Box>
-          </Section>
+          {twilight && referenceSection}
+          {!twilight && (
+            <Section title={f.factions} cards>
+              <ChoiceCards
+                label={f.factions}
+                value={values.miltyBans ? 'bans' : 'pool'}
+                onChange={(choice) => set({ miltyBans: choice === 'bans' })}
+                choices={[
+                  { value: 'pool', ...f.miltyFactionCards.pool, art: 'miltyPool' },
+                  { value: 'bans', ...f.miltyFactionCards.bans, art: 'miltyBans' },
+                ]}
+              />
+              <Box sx={{ mt: 1.5 }}>
+                <MiltyFactions values={values} errors={errors} set={set} />
+              </Box>
+            </Section>
+          )}
           <Section title={f.pickOrder} cards>
             <ChoiceCards
               label={f.pickOrder}
@@ -320,6 +355,7 @@ function Form({
                 {
                   value: 'players',
                   ...c.map.players,
+                  text: placed,
                   art: 'mapPlayers',
                   settings: <SmallChoice label={f.hands.label} value={values.handMode} onChange={(handMode) => set({ handMode })} choices={[{ value: 'kept', ...f.hands.kept }, { value: 'passed', ...f.hands.passed }]} />,
                 },
@@ -328,84 +364,91 @@ function Form({
                   value: 'organiser',
                   ...c.map.organiser,
                   art: 'mapOrganiser',
-                  settings: <SmallChoice label={f.visibility.label} value={values.mapVisibility} onChange={(mapVisibility) => set({ mapVisibility })} choices={[{ value: 'start', ...f.visibility.start }, { value: 'factions', ...f.visibility.factions }]} />,
+                  settings: <SmallChoice label={f.visibility.label} value={values.mapVisibility} onChange={(mapVisibility) => set({ mapVisibility })} choices={[{ value: 'start', ...visible.start }, { value: 'factions', ...visible.factions }]} />,
                 },
               ]}
             />
           </Section>
-          <Section title={f.factions} cards>
-            <ChoiceCards
-              label={f.factions}
-              value={values.method}
-              onChange={(method) => set({ method })}
-              choices={[
-                {
-                  value: 'dealt_sets',
-                  ...c.factions.dealt_sets,
-                  art: 'selection',
-                  settings: (
-                    <>
-                      <TextField
-                        size="small"
-                        type="number"
-                        fullWidth
-                        label={f.perPlayer}
-                        value={setSizeFor(values, catalogue)}
-                        onChange={(event) => set({ setSize: Number(event.target.value) })}
-                        error={!!errors.setSize}
-                        helperText={errors.setSize ?? (max >= 2 ? f.errors.perPlayer(max) : undefined)}
-                        sx={{ mb: 1 }}
-                      />
-                      <FormControlLabel
-                        control={<Checkbox size="small" checked={values.setsVisible} onChange={(event) => set({ setsVisible: event.target.checked })} />}
-                        label={<Typography variant="body2">{f.othersVisible}</Typography>}
-                      />
-                    </>
-                  ),
-                },
-                { value: 'ban_rank', ...c.factions.ban_rank, art: 'banRank' },
-                { value: 'assigned', ...c.factions.assigned, art: 'assigned' },
-              ]}
-            />
-          </Section>
-          <Section title={f.seats} help={f.seatsHelp}>
-            <ChoiceCards
-              label={f.seats}
-              value={values.seatMode}
-              onChange={(seatMode) => set({ seatMode })}
-              choices={[
-                { value: 'random', ...c.seats.random, art: 'seatsRandom' },
-                { value: 'manual', ...c.seats.manual, art: 'seatsManual' },
-              ]}
-            />
-          </Section>
-          <Section title={f.speaker} cards>
-            <ChoiceCards
-              label={f.speaker}
-              value={speakerFor(values)}
-              onChange={(speakerMode) => set({ speakerMode })}
-              choices={[
-                ...(values.method === 'ban_rank' ? [{ value: 'draft', ...c.speaker.draft, art: 'speakerDraft' } satisfies Choice<SpeakerMode>] : []),
-                { value: 'random', ...c.speaker.random, art: 'speakerRandom' },
-                { value: 'organiser', ...c.speaker.organiser, art: 'speakerOrganiser' },
-                ...(values.systemMode === 'players' ? [] : [{ value: 'table', ...c.speaker.table, art: 'speakerTable' } satisfies Choice<SpeakerMode>]),
-              ]}
-            />
-          </Section>
+          {twilight && referenceSection}
+          {!twilight && (
+            <>
+              <Section title={f.factions} cards>
+                <ChoiceCards
+                  label={f.factions}
+                  value={values.method}
+                  onChange={(method) => set({ method })}
+                  choices={[
+                    {
+                      value: 'dealt_sets',
+                      ...c.factions.dealt_sets,
+                      art: 'selection',
+                      settings: (
+                        <>
+                          <TextField
+                            size="small"
+                            type="number"
+                            fullWidth
+                            label={f.perPlayer}
+                            value={setSizeFor(values, catalogue)}
+                            onChange={(event) => set({ setSize: Number(event.target.value) })}
+                            error={!!errors.setSize}
+                            helperText={errors.setSize ?? (max >= 2 ? f.errors.perPlayer(max) : undefined)}
+                            sx={{ mb: 1 }}
+                          />
+                          <FormControlLabel
+                            control={<Checkbox size="small" checked={values.setsVisible} onChange={(event) => set({ setsVisible: event.target.checked })} />}
+                            label={<Typography variant="body2">{f.othersVisible}</Typography>}
+                          />
+                        </>
+                      ),
+                    },
+                    { value: 'ban_rank', ...c.factions.ban_rank, art: 'banRank' },
+                    { value: 'assigned', ...c.factions.assigned, art: 'assigned' },
+                  ]}
+                />
+              </Section>
+              <Section title={f.seats} help={f.seatsHelp}>
+                <ChoiceCards
+                  label={f.seats}
+                  value={values.seatMode}
+                  onChange={(seatMode) => set({ seatMode })}
+                  choices={[
+                    { value: 'random', ...c.seats.random, art: 'seatsRandom' },
+                    { value: 'manual', ...c.seats.manual, art: 'seatsManual' },
+                  ]}
+                />
+              </Section>
+              <Section title={f.speaker} cards>
+                <ChoiceCards
+                  label={f.speaker}
+                  value={speakerFor(values)}
+                  onChange={(speakerMode) => set({ speakerMode })}
+                  choices={[
+                    ...(values.method === 'ban_rank' ? [{ value: 'draft', ...c.speaker.draft, art: 'speakerDraft' } satisfies Choice<SpeakerMode>] : []),
+                    { value: 'random', ...c.speaker.random, art: 'speakerRandom' },
+                    { value: 'organiser', ...c.speaker.organiser, art: 'speakerOrganiser' },
+                    ...(values.systemMode === 'players' ? [] : [{ value: 'table', ...c.speaker.table, art: 'speakerTable' } satisfies Choice<SpeakerMode>]),
+                  ]}
+                />
+              </Section>
+            </>
+          )}
         </>
       )}
-      <Section title={f.colours} cards>
-        <ChoiceCards
-          label={f.colours}
-          value={milty && values.colourMode === 'players' ? 'faction' : colourFor(values)}
-          onChange={(colourMode) => set({ colourMode })}
-          choices={[
-            { value: 'faction', ...c.colours.faction, art: 'coloursFaction' },
-            ...(milty ? [{ value: 'players', ...c.colours.players, art: 'coloursPlayers', comingLater: true } satisfies Choice<ColourMode>] : values.method === 'assigned' ? [] : [{ value: 'players', ...c.colours.players, art: 'coloursPlayers' } satisfies Choice<ColourMode>]),
-            { value: 'random', ...c.colours.random, art: 'coloursRandom' },
-          ]}
-        />
-      </Section>
+      {!twilight && (
+        <Section title={f.colours} cards>
+          <ChoiceCards
+            label={f.colours}
+            value={milty && values.colourMode === 'players' ? 'faction' : colourFor(values)}
+            onChange={(colourMode) => set({ colourMode })}
+            choices={[
+              { value: 'faction', ...c.colours.faction, art: 'coloursFaction' },
+              ...(milty ? [{ value: 'players', ...c.colours.players, art: 'coloursPlayers', comingLater: true } satisfies Choice<ColourMode>] : values.method === 'assigned' ? [] : [{ value: 'players', ...c.colours.players, art: 'coloursPlayers' } satisfies Choice<ColourMode>]),
+              { value: 'random', ...c.colours.random, art: 'coloursRandom' },
+            ]}
+          />
+        </Section>
+      )}
       {refused && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {refused}
@@ -500,7 +543,7 @@ export function EditGame() {
       ) : !data.isOrganiser ? (
         closed(f.onlyOrganiser)
       ) : data.stage !== 'setting_up' ? (
-        closed(f.closed)
+        closed(data.setup === 'milty' ? f.closed.milty : data.mode === 'twilight' ? f.closed.twilight : f.closed.standard)
       ) : (
         <Form
           key={conflict?.count ?? 0}

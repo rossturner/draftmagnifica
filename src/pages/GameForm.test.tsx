@@ -37,8 +37,20 @@ describe('creating a game', () => {
       handMode: 'kept',
       setup: 'standard',
       milty: null,
+      mode: 'standard',
+      twilight: null,
       playerNames: ['Rachel', 'Hannah', 'Player 3'],
     })
+  })
+
+  it('creates a Twilight’s Fall Milty game', async () => {
+    const { user, calls } = renderAt('/games/new', { ...organiser, 'POST /api/games': { id: 'new-id' } })
+    await enter(user, await screen.findByLabelText('Title'), 'The Fall')
+    await user.click(screen.getByRole('button', { name: 'Add a player' }))
+    await user.click(card('Setup', 'Twilight’s Fall Milty'))
+    await user.click(screen.getByRole('button', { name: 'Create game' }))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/game/new-id'))
+    expect(sent(calls, 'POST', '/api/games')).toMatchObject({ mode: 'twilight', setup: 'milty' })
   })
 
   it('keeps a speaker or colours choice when the organiser looks at another faction method and comes back', async () => {
@@ -128,6 +140,8 @@ describe('changing a game before the draft starts', () => {
       handMode: 'kept',
       setup: 'standard',
       milty: null,
+      mode: 'standard',
+      twilight: null,
       players: [
         { id: 'p1', name: 'Hannah' },
         { id: 'p2', name: 'Marc' },

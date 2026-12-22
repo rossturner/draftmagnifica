@@ -1,13 +1,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { iconCorrections, iconSources, type IconCorrection } from './faction-icon-sources.ts'
+import { iconCorrections, iconSources, kingIconSources, referenceIconSources, type IconCorrection } from './faction-icon-sources.ts'
 
 const source = 'https://raw.githubusercontent.com/AsyncTI4/TI4_map_generator_bot/HEAD/src/main/resources/emojis/factions'
 const size = 128
-const out = join('public', 'factions')
 const transparent = { r: 0, g: 0, b: 0, alpha: 0 }
-mkdirSync(out, { recursive: true })
 
 function contain(image: Buffer, side: number) {
   return sharp(image).resize(side, side, { fit: 'contain', background: transparent })
@@ -44,14 +42,23 @@ async function correct(image: Buffer, { dx = 0, dy = 0, scale = 1 }: IconCorrect
     .composite([{ input: await contain(image, side).png().toBuffer(), left: offset + dx, top: offset + dy }])
 }
 
-for (const [factionId, file] of Object.entries(iconSources)) {
-  const response = await fetch(`${source}/${file}`)
-  if (!response.ok) throw new Error(`${file}: ${response.status}`)
-  const image = Buffer.from(await response.arrayBuffer())
-  const correction = iconCorrections[factionId]
-  const icon = await (correction ? await correct(image, correction) : contain(image, size))
-    .png({ compressionLevel: 9 })
-    .toBuffer()
-  writeFileSync(join(out, `${factionId}.png`), icon)
-  console.log(`${factionId}.png ${icon.length} bytes`)
+const sets = [
+  { folder: 'factions', sources: { ...iconSources, ...referenceIconSources } },
+  { folder: 'kings', sources: kingIconSources },
+]
+
+for (const { folder, sources } of sets) {
+  const out = join('public', folder)
+  mkdirSync(out, { recursive: true })
+  for (const [id, file] of Object.entries(sources)) {
+    const response = await fetch(`${source}/${file}`)
+    if (!response.ok) throw new Error(`${file}: ${response.status}`)
+    const image = Buffer.from(await response.arrayBuffer())
+    const correction = iconCorrections[id]
+    const icon = await (correction ? await correct(image, correction) : contain(image, size))
+      .png({ compressionLevel: 9 })
+      .toBuffer()
+    writeFileSync(join(out, `${id}.png`), icon)
+    console.log(`${folder}/${id}.png ${icon.length} bytes`)
+  }
 }

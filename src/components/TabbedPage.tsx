@@ -31,7 +31,7 @@ export function TabbedPage<T extends string>({ title, label, tabs, labels, icons
       {children}
       <Paper component="nav" aria-label={label} elevation={3} sx={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: (theme) => theme.zIndex.appBar, borderTop: 1, borderColor: 'divider', pb: 'env(safe-area-inset-bottom)' }}>
         <BottomNavigation showLabels value={tab} onChange={(_, value: T) => onTab(value)} sx={{ maxWidth: 720, mx: 'auto', bgcolor: 'transparent' }}>
-          {tabs.map((key) => <BottomNavigationAction key={key} value={key} label={labels[key]} icon={<TabIcon path={icons[key]} />} />)}
+          {tabs.map((key) => <BottomNavigationAction key={key} value={key} label={labels[key]} icon={<TabIcon path={icons[key]} />} sx={{ minWidth: 0, px: 0.5 }} />)}
         </BottomNavigation>
       </Paper>
       {open && details(() => setOpen(false))}

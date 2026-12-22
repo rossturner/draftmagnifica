@@ -2,19 +2,21 @@ import { Accordion, AccordionDetails, AccordionSummary, Avatar, Box, Typography 
 import type { ReactNode } from 'react'
 import { copy } from '../copy.ts'
 import { gold, navy, outline } from '../theme.ts'
+import { useCardName } from '../twilight/useCardName.ts'
 import { type Game, type StepKey, stepsOf } from './model.ts'
 
 export function Steps({ game, render }: { game: Game; render: (key: StepKey, state: 'now' | 'done') => ReactNode }) {
-  const { steps, at } = stepsOf(game)
+  const cardName = useCardName()
+  const { steps, at, also } = stepsOf(game, cardName)
   return (
     <Box>
       {steps.map((step, index) => {
-        const state = index < at ? 'done' : index === at ? 'now' : 'later'
+        const state = index === also ? 'now' : index < at ? 'done' : index === at ? 'now' : 'later'
         const content = state === 'later' ? null : render(step.key, state)
         const later = state === 'later'
         return (
           <Accordion
-            key={`${game.stage}-${at}-${step.key}`}
+            key={`${game.stage}-${at}-${step.key}-${state}`}
             variant="outlined"
             disableGutters
             defaultExpanded={state === 'now'}
@@ -42,7 +44,7 @@ export function Steps({ game, render }: { game: Game; render: (key: StepKey, sta
                   {step.title}
                 </Typography>
                 <Typography variant="body2" color="textSecondary">
-                  {state === 'done' ? step.summary : later ? copy.game.notStarted : ''}
+                  {state === 'done' ? step.summary : later ? copy.game.notStarted : (step.now ?? '')}
                 </Typography>
               </Box>
             </AccordionSummary>

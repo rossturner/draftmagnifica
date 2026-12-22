@@ -4,15 +4,15 @@ import { Layout } from '../components/Layout.tsx'
 import { Failed, LoadingCards } from '../components/Loading.tsx'
 import { copy } from '../copy.ts'
 import { formatDate } from '../dates.ts'
-import { assigning } from '../game/model.ts'
+import { assigning, listedInStep, listedSettingUp, listedStep } from '../game/model.ts'
 import { type ListedGame, useGames, useMe } from '../queries.ts'
 
 const waitingStages: ListedGame['stage'][] = ['banning', 'ranking', 'leftover', 'picking']
 
-const isWaiting = (game: ListedGame) => !game.playRound && (game.building || waitingStages.includes(game.stage))
+const isWaiting = (game: ListedGame) => !game.playRound && (game.building || waitingStages.includes(game.stage) || listedSettingUp(game))
 
 function GameCard({ game, waiting }: { game: ListedGame; waiting: boolean }) {
-  const inStep = waitingStages.includes(game.stage)
+  const inStep = !game.building && listedInStep(game, waitingStages)
   const assigned = assigning(game)
   return (
     <Card sx={{ borderColor: waiting ? 'primary.main' : 'divider' }}>
@@ -29,7 +29,7 @@ function GameCard({ game, waiting }: { game: ListedGame; waiting: boolean }) {
           <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
             <Chip
               size="small"
-              label={game.winnerName ? copy.games.won(game.winnerName) : game.playRound ? copy.games.inPlay(game.playRound) : game.building ? copy.games.building : assigned ? copy.games.assigning : (game.setup === 'milty' ? copy.games.miltyStep : copy.games.step)[game.stage]}
+              label={game.winnerName ? copy.games.won(game.winnerName) : game.playRound ? copy.games.inPlay(game.playRound) : game.building ? copy.games.building : assigned ? copy.games.assigning : listedStep(game)}
               color={waiting ? 'primary' : 'default'}
               variant={waiting ? 'filled' : 'outlined'}
             />

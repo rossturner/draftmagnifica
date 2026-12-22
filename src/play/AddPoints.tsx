@@ -21,7 +21,7 @@ export function AddPoints({ game, recorder, onClose }: { game: Game; recorder: R
   const [amount, setAmount] = useState('1')
   const [description, setDescription] = useState('')
   const seated = bySeat(game.players)
-  const sources = sourcesFor(game.expansionIds).filter((s) => !(s.once === 'game' && play.custodiansTaken))
+  const sources = sourcesFor(game.expansionIds, game.mode).filter((s) => !(s.once === 'game' && play.custodiansTaken))
   const done = (action: Parameters<Recorder['send']>[0]) => {
     recorder.send(action)
     onClose()

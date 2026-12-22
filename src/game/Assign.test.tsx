@@ -12,7 +12,7 @@ function Assigning() {
   return data ? <Assign game={data} change={change} /> : null
 }
 
-const held = (factionId: string, colourId: string | null = null) => ({ factionId, colourId, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true })
+const held = (factionId: string, colourId: string | null = null) => ({ factionId, colourId, kingId: null, homeId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true })
 const assigning = (results: (ReturnType<typeof held> | null)[] = [null, held('nekro-virus'), null], changes = {}) =>
   view({
     method: 'assigned',

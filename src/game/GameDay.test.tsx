@@ -31,7 +31,7 @@ const ready = (changes: Partial<View> = {}) =>
         seat: i + 1,
         ban: { factionId: i === 1 ? 'barony-of-letnev' : null, byOrganiser: false },
         ranking: { factionIds: lists[i]!, byOrganiser: false },
-        result: { factionId, colourId, rankReceived, drawPosition, priorityPosition, byOrganiser: false },
+        result: { factionId, colourId, kingId: null, homeId: null, rankReceived, drawPosition, priorityPosition, byOrganiser: false },
       })
     }),
     ...changes,

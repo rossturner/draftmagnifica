@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { GameError } from '../draft/model.ts'
+import { MAX_PACKS } from '../twilight/cards.ts'
 
 const id = z.string().min(1).max(64)
 const ids = z.array(id).max(100)
@@ -35,6 +36,8 @@ const settings = {
   mapVisibility: z.enum(['start', 'factions']).default('start'),
   handMode: z.enum(['kept', 'passed']).default('kept'),
   setup: z.enum(['standard', 'milty']).default('standard'),
+  mode: z.enum(['standard', 'twilight']).default('standard'),
+  twilight: z.object({ dealing: z.enum(['even', 'random']), packCount: z.number().int().min(1).max(MAX_PACKS).nullable() }).nullable().default(null),
   milty: z.object({
     style: z.enum(['milty', 'eq', 'nucleus']).default('milty'),
     sliceCount: z.number().int(), poolSize: z.number().int(), bans: z.boolean(),
@@ -65,6 +68,10 @@ const action = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('points'), source: id, players: z.array(z.object({ playerId: id, points: z.number().int() })).min(1).max(9), from: id.optional(), description: z.string().max(100).optional(), again: z.boolean().optional() }),
   z.object({ kind: z.literal('move'), position: counter, from: id, playerId: id }),
   z.object({ kind: z.literal('remove'), position: counter, playerId: id }),
+  z.object({ kind: z.literal('tyrant'), playerId: id }),
+  z.object({ kind: z.literal('edict'), edict: id, playerId: id.optional(), replaces: counter.optional(), extra: z.boolean().optional(), again: z.boolean().optional() }),
+  z.object({ kind: z.literal('removeEdict'), position: counter }),
+  z.object({ kind: z.enum(['gainCard', 'loseCard']), card: id, playerId: id }),
   z.object({ kind: z.literal('finish'), winner: id, counter }),
 ])
 
@@ -74,12 +81,17 @@ export const schemas = {
   playUndo: z.object({ counter }),
   placement: z.object({ position, tile: id, key: z.string().regex(/^-?\d{1,2},-?\d{1,2}$/) }),
   undo: z.object({ position }),
+  twilightKeep: z.object({ card: id, held: z.number().int().min(0).max(7) }),
+  twilightStarting: z.object({ cards: ids }),
+  twilightAssignment: z.object({ priority: id, home: id, units: id, kingIds: ids }),
   miltyPick: z.object({
     position,
     pick: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('faction'), factionId: id }),
       z.object({ kind: z.literal('slice'), slice: z.number().int().min(0).max(40) }),
       z.object({ kind: z.literal('seat'), seat: z.number().int().min(0).max(8) }),
+      z.object({ kind: z.literal('pack'), pack: z.number().int().min(0).max(MAX_PACKS - 1) }),
+      z.object({ kind: z.literal('king'), kingId: id }),
     ]),
   }),
   miltyReroll: z.object({ slice: z.number().int().min(0).max(40).nullable() }),

@@ -11,7 +11,7 @@ const m = copy.milty
 
 type Props = { values: FormValues; errors: FormErrors; set: (changes: Partial<FormValues>) => void }
 
-function CountField({ label, value, fallback, error, onChange }: { label: string; value: number | null; fallback: number; error?: string; onChange: (value: number | null) => void }) {
+export function CountField({ label, value, fallback, error, help, onChange }: { label: string; value: number | null; fallback: number; error?: string; help?: string; onChange: (value: number | null) => void }) {
   const [text, setText] = useState<string | null>(null)
   return (
     <TextField
@@ -26,7 +26,7 @@ function CountField({ label, value, fallback, error, onChange }: { label: string
       }}
       onBlur={() => setText(null)}
       error={!!error}
-      helperText={error}
+      helperText={error ?? help}
     />
   )
 }

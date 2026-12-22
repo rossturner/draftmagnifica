@@ -47,6 +47,9 @@ const play: NonNullable<GameView['play']> = {
   objectives,
   secrets,
   laws: [{ id: 'fleet-regulations', holder: null, position: 24 }, { id: 'minister-of-commerce', holder: 'thomas', position: 25 }],
+  tyrant: null,
+  edicts: [],
+  held: {},
   points,
   totals: Object.fromEntries(ids.map((id) => [id, sum(objectives.filter((o) => o.scoredBy.includes(id)).map((o) => o.worth)) + (secrets[id] ?? 0) + points.filter((p) => p.playerId === id).length])),
   custodiansTaken: true,
@@ -73,6 +76,8 @@ const withMap = (spaces: string): Game => ({
   mapVisibility: 'start',
   handMode: 'kept',
   setup: 'standard',
+  mode: 'standard',
+  twilight: null,
   milty: null,
   victoryPoints: 10,
   map: { link: `?spaces=${spaces}&sets=pok`, layoutSlug: null, own: false, hidden: false, fits: true },
@@ -98,7 +103,7 @@ const withMap = (spaces: string): Game => ({
     ranking: null,
     set: null,
     colourRanking: null,
-    result: { factionId, colourId, rankReceived: 1, drawPosition: i + 1, priorityPosition: i + 1, byOrganiser: false },
+    result: { factionId, colourId, kingId: null, homeId: null, rankReceived: 1, drawPosition: i + 1, priorityPosition: i + 1, byOrganiser: false },
   })),
 })
 
@@ -109,7 +114,7 @@ export const open = ['1,1', '-1,2']
 export const hand = ['23', '44', '77']
 
 const { history: _, ...shown } = play
-export const screen: Screen = { version: 0, started: true, players: seated.map(([name, factionId, colourId], i) => ({ id: ids[i]!, name, seat: i + 1, factionId, colourId })), play: shown }
+export const screen: Screen = { version: 0, mode: 'standard', started: true, players: seated.map(([name, factionId, colourId], i) => ({ id: ids[i]!, name, seat: i + 1, factionId, kingId: null, colourId })), play: shown }
 
 export const ranked = ['emirates-of-hacan', 'federation-of-sol', 'naalu-collective', 'winnu']
 export const assigned = 'federation-of-sol'

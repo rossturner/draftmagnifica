@@ -17,6 +17,7 @@ export const catalogue: Catalogue = {
   factions: [
     faction('arborec', 'The Arborec', 'base', ['green']),
     faction('barony-of-letnev', 'The Barony of Letnev', 'base', ['red', 'black']),
+    faction('embers-of-muaat', 'The Embers of Muaat', 'base', ['red']),
     faction('emirates-of-hacan', 'The Emirates of Hacan', 'base', ['yellow', 'orange']),
     faction('federation-of-sol', 'The Federation of Sol', 'base', ['blue', 'yellow']),
     faction('naalu-collective', 'The Naalu Collective', 'base', ['green', 'yellow']),
@@ -77,6 +78,8 @@ export const view = (changes: Partial<View> = {}): View => ({
   handMode: 'kept',
   setup: 'standard',
   milty: null,
+  mode: 'standard',
+  twilight: null,
   victoryPoints: 10,
   map: { link: startingLink(boardBySlug.get('6-standard')!), layoutSlug: null, own: false, hidden: false, fits: true },
   build: null,
@@ -106,7 +109,7 @@ export const playView = (changes: Partial<Play> = {}, game: Partial<View> = {}):
     version: 7,
     speakerPlayerId: 'p3',
     me: { playerId: 'p1', ban: { factionId: null }, ranking: null, colourRanking: [], set: [], pick: null },
-    players: names.map((name, i) => player(`p${i + 1}`, name, { seat: i + 1, result: { factionId: playFactions[i]![0], colourId: playFactions[i]![1], rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false } })),
+    players: names.map((name, i) => player(`p${i + 1}`, name, { seat: i + 1, result: { factionId: playFactions[i]![0], colourId: playFactions[i]![1], kingId: null, homeId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false } })),
     play: {
       counter: 12,
       round: 3,
@@ -125,6 +128,9 @@ export const playView = (changes: Partial<Play> = {}, game: Partial<View> = {}):
       objectives: [],
       secrets: {},
       laws: [],
+      tyrant: null,
+      edicts: [],
+      held: {},
       points: [],
       totals: Object.fromEntries(names.map((_, i) => [`p${i + 1}`, 0])),
       custodiansTaken: false,
@@ -142,7 +148,8 @@ export const screenView = (changes: Partial<Omit<Play, 'history'>> = {}): Screen
   return {
     started: true,
     version: game.version,
-    players: game.players.map((p) => ({ id: p.id, name: p.name, seat: p.seat!, factionId: p.result!.factionId, colourId: p.result!.colourId })),
+    mode: game.mode,
+    players: game.players.map((p) => ({ id: p.id, name: p.name, seat: p.seat!, factionId: p.result!.factionId, kingId: p.result!.kingId, colourId: p.result!.colourId })),
     play,
   }
 }

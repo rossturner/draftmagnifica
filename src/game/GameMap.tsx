@@ -6,7 +6,7 @@ import { spaceKey } from '../../worker/map/spaces.ts'
 import { gapOf, seatReports } from '../../worker/map/value.ts'
 import { copy } from '../copy.ts'
 import { useBusy } from '../live/busy.ts'
-import { shortName, useFactionName } from '../factions/names.ts'
+import { shortName } from '../factions/names.ts'
 import { BoardView, type BoardViewProps } from '../map/BoardView.tsx'
 import { ColouringSelect } from '../map/ColouringSelect.tsx'
 import { type Colouring, colourOf, countOutside, systemsOn } from '../map/scene.ts'
@@ -14,11 +14,12 @@ import { SeatsTable } from '../map/SeatsTable.tsx'
 import { SystemInfo } from '../map/SystemInfo.tsx'
 import { ChooseLayout } from './ChooseLayout.tsx'
 import { type DrawnMap, gameMap, mapEditing, recordOf, withFixed } from './gameMap.ts'
-import { assigning, buildingMap, drafting, type Game, type GamePlayer, playerIn, systemModeOf } from './model.ts'
+import { assigning, buildingMap, drafting, type Game, type GamePlayer, emblemOf, inTwilight, playerIn, systemModeOf } from './model.ts'
 import { PlacedBy } from './PlacedBy.tsx'
 import { PlayerIcon, PlayerName } from './PlayerName.tsx'
 import { SeatingRing, SeatMark } from './SeatingRing.tsx'
 import { TileList } from './TileList.tsx'
+import { useResultName } from './useResultName.ts'
 import { useSeatLabel } from './useSeatLabel.ts'
 
 const t = copy.game.table
@@ -29,15 +30,15 @@ export function GameMapView({ drawn, colouring, selected, onSelect, height, outl
 }
 
 function SeatRow({ game, player }: { game: Game; player: GamePlayer }) {
-  const factionName = useFactionName()
+  const resultName = useResultName()
   const label = useSeatLabel(game, player)
-  const factionId = player.result?.factionId
+  const shown = resultName(player.result)
   return (
     <Box component="li" aria-label={label} sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-      {(factionId || drafting(game)) && <SeatMark game={game} player={player} size={32} />}
+      {(shown || drafting(game)) && <SeatMark game={game} player={player} size={32} />}
       <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
         <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>{player.name}{player.id === game.me?.playerId ? t.you : ''}</Typography>
-        {factionId && <Typography variant="caption" sx={{ display: 'block', lineHeight: 1.2 }}>{shortName(factionName(factionId))}</Typography>}
+        {shown && <Typography variant="caption" sx={{ display: 'block', lineHeight: 1.2 }}>{shortName(shown)}</Typography>}
         {game.speakerPlayerId === player.id && <Typography variant="caption" color="primary" sx={{ display: 'block', fontWeight: 700, lineHeight: 1.2 }}>{t.speakerLabel}</Typography>}
       </Box>
     </Box>
@@ -91,7 +92,7 @@ export function LargeMap({ game, drawn, onClose }: { game: Game; drawn: DrawnMap
   const record = selected ? recordOf(game, selected, tile?.id) : undefined
   const iconOf = (at: number) => {
     const player = playerIn(game, at)
-    return player?.result?.factionId && player.result.colourId ? <PlayerIcon player={player} /> : null
+    return player && emblemOf(player) && player.result?.colourId ? <PlayerIcon player={player} /> : null
   }
   const select = (key: string | null) => {
     setPicked(key)
@@ -166,7 +167,7 @@ export function MapCard({ game, height = 340 }: { game: Game; height?: number })
           {game.isOrganiser && warningsFor(game, drawn).map((text) => <Alert key={text} severity="warning">{text}</Alert>)}
           {usable && !drawnInStep && (
             <>
-              {game.map.hidden && <Typography color="textSecondary">{words.hidden}</Typography>}
+              {game.map.hidden && <Typography color="textSecondary">{inTwilight(game) ? words.hiddenTwilight : words.hidden}</Typography>}
               <GameMapView drawn={usable} height={height} controls="none" />
             </>
           )}
@@ -176,7 +177,7 @@ export function MapCard({ game, height = 340 }: { game: Game; height?: number })
               {drawn && <MapActions game={game} drawn={drawn} onEnlarge={() => setEnlarged(true)} />}
             </Stack>
           )}
-          {!(seated && usable) && (seated || game.setup !== 'milty') && <Typography color="textSecondary">{seated ? t.clockwise : t.randomLater}</Typography>}
+          {!(seated && usable) && (seated || game.setup !== 'milty' || inTwilight(game)) && <Typography color="textSecondary">{seated ? t.clockwise : inTwilight(game) ? t.fromCards : t.randomLater}</Typography>}
           {seated && (usable ? <SeatList game={game} /> : <SeatingRing game={game} />)}
           {seated && drafting(game) && game.setup !== 'milty' && (
             <Typography variant="body2" color="textSecondary">

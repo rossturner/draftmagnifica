@@ -51,4 +51,6 @@ export const settings: Settings = {
   handMode: 'kept',
   setup: 'standard',
   milty: null,
+  mode: 'standard',
+  twilight: null,
 }

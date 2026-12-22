@@ -6,6 +6,8 @@ import { fits, heldBy, lastChoice, savedOf, turnIn, turnOf, waitingFor, withoutB
 import { type Catalogue, type Game, GameError, type Player } from './model.ts'
 import { canTakeBack, miltySeat, pickTurn } from '../milty/draft.ts'
 import { viewPlay } from '../play/view.ts'
+import { inPlay } from '../play/locked.ts'
+import { viewTwilight } from '../twilight/view.ts'
 
 export function handForTurn(game: Game) {
   const turn = turnOf(game)
@@ -36,7 +38,7 @@ function viewBuild(game: Game, actor: Actor) {
     })),
     hand: mine ? turn!.held : me ? heldBy(game, me) : null,
     passing: turn && !turn.extra && game.handMode === 'passed' && turn.held.length > 1 ? { toPlayerId: idAt(turn.player.seat % count) } : null,
-    canUndo: last >= 0 && (actor.organiser || build.placements[last]!.playerId === actor.playerId),
+    canUndo: !inPlay(game) && last >= 0 && (actor.organiser || build.placements[last]!.playerId === actor.playerId),
   }
 }
 
@@ -58,19 +60,21 @@ function viewMilty(game: Game, actor: Actor) {
 export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
   const { stage } = game
   const milty = game.setup === 'milty'
-  const method = milty ? null : game.method
+  const twilight = game.mode === 'twilight'
+  const method = milty || twilight ? null : game.method
   const assigned = method === 'assigned'
   const started = stage !== 'setting_up'
   const ready = stage === 'ready'
   const bansPublic = (method === 'ban_rank' && started && stage !== 'banning') || (milty && started)
   const rankingsPublic = method === 'ban_rank' && ready
-  const resultsPublic = (method === 'ban_rank' && (stage === 'leftover' || ready)) || (milty && ready)
+  const resultsPublic = (method === 'ban_rank' && (stage === 'leftover' || ready)) || (milty && ready) || (twilight && ready)
   const me = game.players.find((p) => p.id === actor.playerId) ?? null
   const seated = started || (!milty && game.seatMode === 'manual')
   const order = game.draftState?.order ?? []
   const picking = milty && started && !ready
   const bySeat = picking ? [...game.players].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) : seated || milty ? [...game.players].sort((a, b) => a.seat - b.seat) : game.players
   const seatOf = (p: Player) => {
+    if (twilight && !ready) return null
     if (!picking) return seated ? p.seat : null
     const seat = miltySeat(game, p.id)
     return seat === null ? null : seat + 1
@@ -99,6 +103,8 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
     mapVisibility: game.mapVisibility,
     handMode: game.handMode,
     setup: game.setup,
+    mode: game.mode,
+    twilight: viewTwilight(game, actor),
     milty: game.setup === 'milty' && game.milty && game.draftState ? viewMilty(game, actor) : null,
     victoryPoints: game.victoryPoints,
     map: { link: writeSaved(sent), layoutSlug: game.layoutSlug, own: !milty && withoutBuild(game).map !== null, hidden, fits: fits(game) },
@@ -142,6 +148,7 @@ export function viewGame(game: Game, actor: Actor, catalogue: Catalogue) {
 }
 
 function listedFactions(game: Game, catalogue: Catalogue): string[] {
+  if (game.mode === 'twilight') return []
   if (game.setup === 'milty') return game.stage === 'banning' ? factionPool(game.expansionIds, catalogue) : (game.draftState?.pool ?? [])
   if (game.method === 'ban_rank') return rankableForStage(game, catalogue)
   if (game.method === 'assigned') return factionPool(game.expansionIds, catalogue)

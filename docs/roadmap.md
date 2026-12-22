@@ -151,17 +151,17 @@ System tiles:
   - [ ] Texas style.
   - [ ] Milty EQ on the large board for 7 players.
 - There is no separate speaker draft, because the speaker order follows the seating: the player in seat 1 is the speaker.
-- [ ] **Twilight's Fall**: the Thunder's Edge game mode, in which each player is a Mahact King. It needs Thunder's Edge and is for 3 to 8 players. The site runs all of its setup before game day, so that at the table players only take out the cards it names. The rules are in `docs/twilight-imperium.md`, section 7.
-  - [ ] Two versions, chosen as the Setup card:
+- [x] **Twilight's Fall**: the Thunder's Edge game mode, in which each player is a Mahact King. It needs Thunder's Edge and is for 3 to 8 players. The site runs all of its setup before game day, so that at the table players only take out the cards it names. The rules are in `docs/twilight-imperium.md`, section 7.
+  - [x] Two versions, chosen as the Setup card:
     - **Twilight's Fall**, close to the rulebook. Players draft faction reference cards, keeping one and passing the rest left until each holds three. Then, in one secret step, each player uses one card for its priority number, one for its home system and one for its starting units, and ranks the Kings. Everything is revealed together once every player has finished. Priority numbers set the seats and the speaker. Kings are given out in the rulebook's order, beginning with the player to the speaker's right and going counter-clockwise, so the speaker is last: each player gets the highest King on their ranking that is still free. The rulebook instead has players choose homes and Kings one at a time after the board is made. Doing it in one step means everyone waits once. The board is then made in any of the game's usual ways.
     - **Twilight's Fall Milty**: a Milty draft whose snake picks are a slice, a pack of three faction reference cards and a King, as AsyncTI4 and TI4 Lab do it. Each player then assigns their three cards, in secret, to the priority number, the home system and the starting units, and the cards are revealed together. Priority order sets the seats and the speaker.
-  - [ ] The organiser chooses how the faction reference cards are dealt: "At random", or "Spread evenly", with each hand or pack holding one card from the lowest third of priority numbers, one from the middle third and one from the highest third. This gives everyone a low number to use for the speaker. It does not even out home systems or starting units.
-  - [ ] A player who takes the Council Keleres home system draws a random unused faction's home instead.
-  - [ ] The site draws the two stage I public objectives that start face up, and the game day tracker starts with them revealed. Secret objectives are dealt at the table on game day, after the splice: players would otherwise have to find their own in the deck, and could pick a better one unseen.
-  - [ ] The inaugural splice: each player is dealt 3 abilities, 2 unit upgrades and 2 genomes, keeps one and passes the rest right, never keeping more than 3, 2 and 2 of each type. Each then keeps 2 abilities, 1 unit upgrade and 1 genome, any of which may be one of their King's two faction technologies instead, and all kept cards are revealed together. Hands and kept cards are hidden from other players until the reveal.
+  - [x] The organiser chooses how the faction reference cards are dealt: "At random", or "Spread evenly", with each hand or pack holding one card from the lowest third of priority numbers, one from the middle third and one from the highest third. This gives everyone a low number to use for the speaker. It does not even out home systems or starting units.
+  - [x] A player who takes the Council Keleres home system draws a random unused faction's home instead.
+  - [x] The site draws the two stage I public objectives that start face up, and the game day tracker starts with them revealed. Secret objectives are dealt at the table on game day, after the splice: players would otherwise have to find their own in the deck, and could pick a better one unseen.
+  - [x] The inaugural splice: each player is dealt 3 abilities, 2 unit upgrades and 2 genomes, keeps one and passes the rest right, never keeping more than 3, 2 and 2 of each type. Each then keeps 2 abilities, 1 unit upgrade and 1 genome, any of which may be one of their King's two faction technologies instead, and all kept cards are revealed together. Hands and kept cards are hidden from other players until the reveal.
   - [ ] *Proposed:* Veiled Heart, the rulebook's option to keep spliced cards face down. Left out of the first version, because keeping cards secret during play needs its own rules.
-  - [ ] Game day: the benediction phase in place of the agenda phase, run by the tyrant and skipped when there is no tyrant; the eight Twilight's Fall strategy cards; edicts; Aeterna's victory point for Mecatol Rex; Unravel's victory point; and no Betray a Friend, Dictate Policy, Drive the Debate or Strengthen Bonds. A Cards tab holds the cards each player has, beginning with their starting cards. Anyone can add or remove a card, so that everyone can read another King's cards. Splices themselves are drawn from the physical decks at the table.
-  - [ ] The Game day step lists every component to take out of the box, for each player and for the table, with the faction symbol printed on each card.
+  - [x] Game day: the benediction phase in place of the agenda phase, run by the tyrant and skipped when there is no tyrant; the eight Twilight's Fall strategy cards; edicts; Aeterna's victory point for Mecatol Rex; Unravel's victory point; and no Betray a Friend, Dictate Policy, Drive the Debate or Strengthen Bonds. A Cards tab holds the cards each player has, beginning with their starting cards. Anyone can add or remove a card, so that everyone can read another King's cards. Splices themselves are drawn from the physical decks at the table.
+  - [x] The Game day step lists every component to take out of the box, for each player and for the table, with the faction symbol printed on each card.
 - There is no separate SCPT option, because it is Milty with custom slices.
 
 ## The game page
@@ -175,7 +175,7 @@ One page per game. What it shows depends on how far the game has got and on who 
 - [x] Players can see which players have finished a step and which have not.
 - [x] The page says who you are viewing it as.
 - [x] **Live updates:** the page is told of changes over a live connection, and fetches when it opens, when you return to it, when the connection reopens and after you submit. It does not poll and has no refresh button.
-- [x] **In play:** once the game starts, the page has four tabs (Round, Points, Map and History), with the game's settings and players behind a Game details button. My games shows "In play, round N", or the winner once the game is finished.
+- [x] **In play:** once the game starts, the page has four tabs (Round, Points, Map and History), or five in Twilight's Fall, which adds Cards between Points and Map, with the game's settings and players behind a Game details button. My games shows "In play, round N", or the winner once the game is finished.
 
 **Faction information.**
 - [x] Selecting a faction's icon anywhere on the site opens a panel with the faction's name and expansion, and links to its reference pages.
@@ -185,7 +185,7 @@ One page per game. What it shows depends on how far the game has got and on who 
 
 These rules are agreed. A box is ticked when the site does it.
 
-Any player starts the game with Start game on the Game day step, choosing the victory points needed to win: 10, 12 or 14, with 10 chosen at first. While systems are still being placed, only the organiser can. Once the game starts, the game page changes from the steps to the game in play.
+Any player starts the game with Start game on the Game day step, choosing the victory points needed to win: 10, 12 or 14, with 10 chosen at first. While systems are still being placed, only the organiser can, and in Twilight's Fall the same holds until every player has chosen their starting cards. Once the game starts, the game page changes from the steps to the game in play.
 
 ### Who can change what
 

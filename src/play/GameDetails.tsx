@@ -5,7 +5,7 @@ import { About } from '../game/About.tsx'
 import { BansList } from '../game/BanRank.tsx'
 import { EditDetails } from '../game/Header.tsx'
 import { Manage } from '../game/Manage.tsx'
-import { type Game, miltyOf } from '../game/model.ts'
+import { bansShown, type Game, inTwilight } from '../game/model.ts'
 import { PlayersCard } from '../game/PlayersCard.tsx'
 import { AssignedList } from '../game/Results.tsx'
 import { useChange } from '../game/useChange.ts'
@@ -71,11 +71,11 @@ export function GameDetails({ game, intro, onClose }: { game: Game; intro?: stri
           {game.isOrganiser && <PlayersCard game={game} change={playersChange} />}
           {game.play && (
             <Box>
-              <Typography variant="h6" component="h3" gutterBottom>{p.assigned}</Typography>
+              <Typography variant="h6" component="h3" gutterBottom>{inTwilight(game) ? p.kings : p.assigned}</Typography>
               <AssignedList game={game} />
             </Box>
           )}
-          {(miltyOf(game)?.bans ?? game.method === 'ban_rank') && (
+          {bansShown(game) && (
             <Box>
               <Typography variant="h6" component="h3" gutterBottom>{p.bans}</Typography>
               <BansList game={game} />

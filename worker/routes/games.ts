@@ -29,6 +29,8 @@ import { placeSystem, restartBuild, setMap, undoPlacement } from '../draft/map.t
 import { pickMilty, rerollSharedSystems, rerollSlices, setSliceRules, takeBackPick } from '../milty/draft.ts'
 import { type Catalogue, type Game, GameError } from '../draft/model.ts'
 import { handForTurn, viewGame } from '../draft/view.ts'
+import { assignCards, keepReference } from '../twilight/draft.ts'
+import { chooseStarting, keepSplice, restartSplice, startSplice } from '../twilight/splice.ts'
 import { recordAction, startPlay, undoRecord } from '../play/actions.ts'
 import { viewScreen } from '../play/view.ts'
 import { room, tellDeleted } from '../live/tell.ts'
@@ -131,6 +133,24 @@ export const gameRoutes = new Hono<AppEnv>()
   .delete('/games/:gameId/map/placements/last', anyone, body(schemas.undo), (c) => {
     const { position } = c.req.valid('json')
     return change(c, (game, _catalogue, actor) => undoPlacement(game, actor, position))
+  })
+  .post('/games/:gameId/twilight/keeps', anyone, body(schemas.twilightKeep), (c) => {
+    const choice = c.req.valid('json')
+    return change(c, (game, _catalogue, actor) => keepReference(game, actor, choice))
+  })
+  .post('/games/:gameId/twilight/splice/keeps', anyone, body(schemas.twilightKeep), (c) => {
+    const choice = c.req.valid('json')
+    return change(c, (game, _catalogue, actor) => keepSplice(game, actor, choice))
+  })
+  .put('/games/:gameId/twilight/starting', anyone, body(schemas.twilightStarting), (c) => {
+    const { cards } = c.req.valid('json')
+    return change(c, (game, _catalogue, actor) => chooseStarting(game, actor, cards))
+  })
+  .post('/games/:gameId/twilight/splice', manager, (c) => manage(c, (game) => startSplice(game, chance)))
+  .post('/games/:gameId/twilight/splice/restart', manager, (c) => manage(c, (game) => restartSplice(game, chance)))
+  .put('/games/:gameId/twilight/assignment', anyone, body(schemas.twilightAssignment), (c) => {
+    const { kingIds, ...cards } = c.req.valid('json')
+    return change(c, (game, _catalogue, actor) => assignCards(game, actor, cards, kingIds, chance))
   })
   .post('/games/:gameId/milty/picks', anyone, body(schemas.miltyPick), (c) => {
     const { position, pick } = c.req.valid('json')

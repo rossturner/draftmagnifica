@@ -7,7 +7,7 @@ import { address, button, more, place } from '../test/map.ts'
 import { enter, refuse, renderAt, type Served } from '../test/render.tsx'
 
 const factions = ['arborec', 'winnu', 'nomad', 'empyrean', 'nekro-virus', 'argent-flight']
-const seated = names.map((name, i) => player(`p${i + 1}`, name, { seat: i + 1, result: { factionId: factions[i]!, colourId: catalogue.colours[i]!.id, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false } }))
+const seated = names.map((name, i) => player(`p${i + 1}`, name, { seat: i + 1, result: { factionId: factions[i]!, colourId: catalogue.colours[i]!.id, kingId: null, homeId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false } }))
 const finished = () => view({ isOrganiser: true, stage: 'ready', systemMode: 'players', players: seated, build: { position: 30, total: 30, turn: null, next: [], placements: [], hand: null, passing: null, canUndo: false } })
 const openAt = (game: ReturnType<typeof view>, served: Served = {}) =>
   renderAt('/game/g1/map', { ...organiser, 'GET /api/games/g1': game, 'GET /api/maps': { maps: [] }, 'PUT /api/games/g1/map': game, ...served })

@@ -64,6 +64,21 @@ export const iconSources: Record<string, string> = {
   'nokar-sellships': 'ds/nokar.png',
 }
 
+export const referenceIconSources: Record<string, string> = {
+  'council-keleres': 'pok/Keleres.png',
+}
+
+export const kingIconSources: Record<string, string> = {
+  'ruby-monarch': 'twilights_fall/redtf.png',
+  'radiant-aur': 'twilights_fall/orangetf.png',
+  'avarice-rex': 'twilights_fall/yellowtf.png',
+  'il-sai-lakoe': 'twilights_fall/greentf.png',
+  'saint-of-swords': 'twilights_fall/bluetf.png',
+  'il-na-viroset': 'twilights_fall/purpletf.png',
+  'el-nen-janovet': 'twilights_fall/pinktf.png',
+  'sickening-lurch': 'twilights_fall/blacktf.png',
+}
+
 export type IconCorrection = { dx?: number; dy?: number; scale?: number }
 
 export const iconCorrections: Record<string, IconCorrection> = {

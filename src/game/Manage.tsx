@@ -7,7 +7,7 @@ import { copy } from '../copy.ts'
 import { useBusy } from '../live/busy.ts'
 import { keys } from '../queries.ts'
 import { Confirm } from './dialogs.tsx'
-import type { Game } from './model.ts'
+import { type Game, inTwilight, spliceBegun } from './model.ts'
 import type { Change } from './useChange.ts'
 
 const s = copy.game.setup
@@ -23,7 +23,7 @@ export function StartDraft({ game, change }: { game: Game; change: Change }) {
       {asking && (
         <Confirm
           title={s.startTitle}
-          body={game.setup === 'milty' ? [s.startMilty] : [...(game.seatMode === 'random' ? [s.startSeats] : []), s.startBody]}
+          body={game.setup === 'milty' ? [s.startMilty] : inTwilight(game) ? [s.startTwilight] : [...(game.seatMode === 'random' ? [s.startSeats] : []), s.startBody]}
           confirm={s.start}
           onClose={() => setAsking(false)}
           onConfirm={() => change.mutate(() => answer(api.games[':gameId'].start.$post({ param: { gameId: game.id } })))}
@@ -34,7 +34,7 @@ export function StartDraft({ game, change }: { game: Game; change: Change }) {
 }
 
 export function Manage({ game, change }: { game: Game; change: Change }) {
-  const [asking, setAsking] = useState<'restart' | 'delete' | null>(null)
+  const [asking, setAsking] = useState<'restart' | 'restartSplice' | 'delete' | null>(null)
   useBusy(asking !== null)
   const client = useQueryClient()
   const navigate = useNavigate()
@@ -74,6 +74,11 @@ export function Manage({ game, change }: { game: Game; change: Change }) {
               {s.restart}
             </Button>
           )}
+          {spliceBegun(game) && !game.play && (
+            <Button variant="outlined" onClick={() => setAsking('restartSplice')} disabled={change.isPending}>
+              {s.restartSplice}
+            </Button>
+          )}
           <Button color="error" onClick={() => setAsking('delete')}>
             {s.delete}
           </Button>
@@ -82,12 +87,21 @@ export function Manage({ game, change }: { game: Game; change: Change }) {
       {asking === 'restart' && (
         <Confirm
           title={s.restartTitle}
-          body={[game.setup === 'milty' ? s.restartMilty : s.restartBody, ...(game.build ? [s.restartMap] : []), ...(game.play ? [s.restartPlay] : [])]}
+          body={[game.setup === 'milty' ? (inTwilight(game) ? s.restartTwilightMilty : s.restartMilty) : inTwilight(game) ? s.restartTwilight : s.restartBody, ...(game.build ? [s.restartMap] : []), ...(game.play ? [s.restartPlay] : [])]}
           confirm={s.restart}
           phrase={s.restartPhrase}
           danger
           onClose={() => setAsking(null)}
           onConfirm={() => change.mutate(() => answer(api.games[':gameId'].restart.$post({ param })))}
+        />
+      )}
+      {asking === 'restartSplice' && (
+        <Confirm
+          title={s.restartSpliceTitle}
+          body={[s.restartSpliceBody]}
+          confirm={s.restartSplice}
+          onClose={() => setAsking(null)}
+          onConfirm={() => change.mutate(() => answer(api.games[':gameId'].twilight.splice.restart.$post({ param })))}
         />
       )}
       {asking === 'delete' && (

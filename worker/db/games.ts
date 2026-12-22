@@ -1,10 +1,12 @@
 import { type Compilable, type InferResult, type Insertable, sql } from 'kysely'
-import { type Game, GameError, type Player } from '../draft/model.ts'
+import { type Game, GameError, type Player, type Twilight } from '../draft/model.ts'
 import { ruleNames } from '../milty/rules.ts'
 import { styleSlots, usualRulesFor } from '../milty/styles.ts'
 import { chosenExpansions } from '../map/link.ts'
 import type { PlayRecord } from '../play/model.ts'
 import { playState } from '../play/state.ts'
+import type { Keep } from '../twilight/passing.ts'
+import { SPLICE_CARDS } from '../twilight/cards.ts'
 import type { Expansion } from '../map/tiles.ts'
 import { chunked, type Db, runBatch } from './client.ts'
 import { lockedFrom, mapFrom, optionRow, optionsFrom, spaceRows, weightRows, weightsFrom } from './map-rows.ts'
@@ -50,11 +52,18 @@ export async function loadGame(db: Db, d1: D1Database, id: string): Promise<Game
     picks: db.selectFrom('milty_pick').selectAll().where('game_id', '=', id).orderBy('position'),
     rules: db.selectFrom('milty_rule').selectAll().where('game_id', '=', id),
     fixed: db.selectFrom('milty_fixed_system').selectAll().where('game_id', '=', id),
+    twilightDealt: db.selectFrom('twilight_dealt').selectAll().where('game_id', '=', id).orderBy('hand').orderBy('position'),
+    twilightKeeps: db.selectFrom('twilight_keep').selectAll().where('game_id', '=', id).orderBy('position'),
+    twilightAssignments: db.selectFrom('twilight_assignment').selectAll().where('game_id', '=', id),
+    twilightRanks: db.selectFrom('twilight_king_rank').selectAll().where('game_id', '=', id).orderBy('rank'),
+    twilightObjectives: db.selectFrom('twilight_objective').selectAll().where('game_id', '=', id).orderBy('position'),
+    twilightStarting: db.selectFrom('twilight_starting').selectAll().where('game_id', '=', id).orderBy('position'),
   }
   const results = await runBatch(d1, Object.values(queries))
   const rows = Object.fromEntries(Object.keys(queries).map((key, i) => [key, results[i]!.results])) as { [K in keyof typeof queries]: InferResult<(typeof queries)[K]> }
   const { game: [game], draft: [draft], ownMap: [ownMap], expansions, players: playerRows, bans, rankings, preferences, colours, dealt, assignments, spaces, weights } = rows
   const { hands: handRows, placements: placementRows, records: recordRows, recordPlayers: recordPlayerRows, sliceSystems: sliceRows, pool: poolRows, picks: pickRows, rules: ruleRows, fixed: fixedRows } = rows
+  const { twilightDealt, twilightKeeps, twilightAssignments, twilightRanks, twilightObjectives, twilightStarting } = rows
   if (!game || !draft) return null
   const style = game.milty_style ?? 'milty'
   const recordPlayers = new Map<number, PlayRecord['players']>()
@@ -96,14 +105,17 @@ export async function loadGame(db: Db, d1: D1Database, id: string): Promise<Game
           slices: groupSlices(sliceRows),
           fixed: Object.fromEntries(fixedRows.map((r) => [`${r.q},${r.r}`, r.tile])),
           pool: poolRows.map((r) => r.faction_id),
-          order: playerRows.filter((p) => p.pick_position !== null).sort((a, b) => a.pick_position! - b.pick_position!).map((p) => p.id),
+          order: pickOrderFrom(playerRows),
           picks: pickRows.map((r) => ({
             playerId: r.player_id,
             madeBy: r.made_by,
-            ...(r.kind === 'faction' ? { kind: 'faction' as const, factionId: r.faction_id! } : r.kind === 'slice' ? { kind: 'slice' as const, slice: r.slice! } : { kind: 'seat' as const, seat: r.seat! }),
+            ...(r.kind === 'faction' ? { kind: 'faction' as const, factionId: r.faction_id! } : r.kind === 'slice' ? { kind: 'slice' as const, slice: r.slice! } : r.kind === 'pack' ? { kind: 'pack' as const, pack: r.pack! } : r.kind === 'king' ? { kind: 'king' as const, kingId: r.king_id! } : { kind: 'seat' as const, seat: r.seat! }),
           })),
         }
       : null,
+    mode: game.mode,
+    twilight: game.mode === 'twilight' ? { dealing: game.twilight_dealing!, packCount: game.twilight_packs } : null,
+    twilightState: twilightFrom(game.setup, pickOrderFrom(playerRows), { twilightDealt, twilightKeeps, twilightAssignments, twilightRanks, twilightObjectives, twilightStarting }),
     victoryPoints: game.victory_points,
     records: recordRows.map((r): PlayRecord => ({
       position: r.position,
@@ -165,6 +177,8 @@ export async function loadGame(db: Db, d1: D1Database, id: string): Promise<Game
           ? {
               factionId: result.faction_id,
               colourId: result.colour_id,
+              kingId: result.king_id,
+              homeId: result.home_id,
               rankReceived: result.rank_received,
               drawPosition: result.draw_position,
               priorityPosition: result.priority_position,
@@ -176,11 +190,52 @@ export async function loadGame(db: Db, d1: D1Database, id: string): Promise<Game
   }
 }
 
+const pickOrderFrom = (rows: { id: string; pick_position: number | null }[]) => rows.filter((p) => p.pick_position !== null).sort((a, b) => a.pick_position! - b.pick_position!).map((p) => p.id)
+
+function grouped(pairs: [string, string][]): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  for (const [playerId, value] of pairs) (out[playerId] ??= []).push(value)
+  return out
+}
+
+function handsFrom(rows: { hand: number; position: number; card: string }[]): string[][] {
+  const hands: string[][] = []
+  for (const r of rows) (hands[r.hand] ??= []).push(r.card)
+  return hands
+}
+
+function twilightFrom(
+  setup: Game['setup'],
+  order: string[],
+  rows: {
+    twilightDealt: { draft: 'reference' | 'splice'; hand: number; position: number; card: string }[]
+    twilightKeeps: { draft: 'reference' | 'splice'; player_id: string; card: string; made_by: 'player' | 'site' }[]
+    twilightAssignments: { player_id: string; priority_card: string; home_card: string; units_card: string }[]
+    twilightRanks: { player_id: string; king_id: string }[]
+    twilightObjectives: { objective: string }[]
+    twilightStarting: { player_id: string; card: string }[]
+  },
+): Twilight | null {
+  const dealt = (draft: 'reference' | 'splice') => rows.twilightDealt.filter((r) => r.draft === draft)
+  const keeps = (draft: 'reference' | 'splice'): Keep[] => rows.twilightKeeps.filter((r) => r.draft === draft).map((r) => ({ playerId: r.player_id, card: r.card, madeBy: r.made_by }))
+  if (dealt('reference').length === 0) return null
+  return {
+    order: setup === 'milty' ? [] : order,
+    hands: handsFrom(dealt('reference')),
+    keeps: keeps('reference'),
+    assignments: Object.fromEntries(rows.twilightAssignments.map((r) => [r.player_id, { priority: r.priority_card, home: r.home_card, units: r.units_card }])),
+    rankings: grouped(rows.twilightRanks.map((r) => [r.player_id, r.king_id])),
+    objectives: rows.twilightObjectives.map((r) => r.objective),
+    splice: dealt('splice').length > 0 ? { hands: handsFrom(dealt('splice')), keeps: keeps('splice') } : null,
+    starting: grouped(rows.twilightStarting.map((r) => [r.player_id, r.card])),
+  }
+}
+
 export async function listGames(db: Db, organiserId: string) {
   const rows = await db
     .selectFrom('game')
     .innerJoin('draft', 'draft.game_id', 'game.id')
-    .select(['game.id', 'draft.method', 'game.title', 'game.planned_date as plannedDate', 'game.stage', 'game.created_at as createdAt', 'game.system_mode as systemMode', 'game.setup', 'game.play_round as playRound'])
+    .select(['game.id', 'draft.method', 'game.title', 'game.planned_date as plannedDate', 'game.stage', 'game.created_at as createdAt', 'game.system_mode as systemMode', 'game.setup', 'game.mode', 'game.play_round as playRound'])
     .select((eb) => [
       eb.fn
         .coalesce(
@@ -252,18 +307,28 @@ export async function listGames(db: Db, organiserId: string) {
         )
         .as('dealt'),
       eb.fn.coalesce(sql<number>`(SELECT count(*) FROM (SELECT player_id FROM milty_pick WHERE milty_pick.game_id = game.id GROUP BY player_id HAVING count(*) = 3))`, sql.lit(0)).as('miltyDone'),
+      eb.fn.coalesce(eb.selectFrom('twilight_keep').select(eb.fn.countAll<number>().as('n')).whereRef('twilight_keep.game_id', '=', 'game.id').where('twilight_keep.draft', '=', 'reference'), sql.lit(0)).as('twilightKept'),
+      eb.fn.coalesce(eb.selectFrom('twilight_assignment').select(eb.fn.countAll<number>().as('n')).whereRef('twilight_assignment.game_id', '=', 'game.id'), sql.lit(0)).as('twilightDone'),
+      eb.fn.coalesce(eb.selectFrom('twilight_dealt').select(eb.fn.countAll<number>().as('n')).whereRef('twilight_dealt.game_id', '=', 'game.id').where('twilight_dealt.draft', '=', 'splice'), sql.lit(0)).as('spliceDealt'),
+      eb.fn.coalesce(sql<number>`(SELECT count(*) FROM (SELECT player_id FROM twilight_keep WHERE twilight_keep.game_id = game.id AND twilight_keep.draft = 'splice' GROUP BY player_id HAVING count(*) = ${SPLICE_CARDS}))`, sql.lit(0)).as('spliceKept'),
+      eb.fn.coalesce(sql<number>`(SELECT count(DISTINCT player_id) FROM twilight_starting WHERE twilight_starting.game_id = game.id)`, sql.lit(0)).as('startingChosen'),
       eb.selectFrom('player').select('player.name').whereRef('player.id', '=', 'game.play_winner_id').as('winnerName'),
     ])
     .where('game.organiser_id', '=', organiserId)
     .orderBy('game.created_at', 'desc')
     .execute()
-  return rows.map(({ banned, ranked, picked, holding, systemMode, placed, dealt, miltyDone, method, ...game }) => {
+  return rows.map(({ banned, ranked, picked, holding, systemMode, placed, dealt, miltyDone, twilightDone, twilightKept, spliceDealt, spliceKept, startingChosen, mode, method, ...game }) => {
     const { playerCount, setup } = game
     const milty = setup === 'milty'
     const picking = milty ? miltyDone : method === 'assigned' ? holding : picked
     const done = { setting_up: playerCount, banning: banned, ranking: ranked, picking, leftover: holding, ready: playerCount }
     const building = !milty && systemMode === 'players' && game.stage === 'ready' && (dealt === 0 || placed < dealt)
-    return { ...game, method: milty ? null : method, playerCount, doneCount: done[game.stage], building }
+    const choosing = mode === 'twilight' && game.stage === 'picking' ? (milty ? (miltyDone >= playerCount ? ('assign' as const) : ('picks' as const)) : twilightKept >= 3 * playerCount ? ('assign' as const) : ('cards' as const)) : null
+    const afterwards = mode === 'twilight' && game.stage === 'ready' ? (spliceDealt === 0 ? ('map' as const) : spliceKept < playerCount ? ('splice' as const) : startingChosen < playerCount ? ('starting' as const) : null) : null
+    const twilightPhase = choosing ?? afterwards
+    const countsByPhase = { picks: miltyDone, cards: twilightDone, assign: twilightDone, map: playerCount, splice: spliceKept, starting: startingChosen }
+    const doneCount = twilightPhase ? countsByPhase[twilightPhase] : done[game.stage]
+    return { ...game, mode, twilightPhase, method: milty || mode === 'twilight' ? null : method, playerCount, doneCount, building }
   })
 }
 
@@ -275,6 +340,7 @@ export async function insertGame(db: Db, d1: D1Database, game: Game): Promise<vo
       ...settingsRows(db, game),
       db.insertInto('player').values(game.players.map((p) => playerRow(game, p))),
       ...miltyQueries(db, null, game),
+      ...twilightQueries(db, null, game),
       ...mapRows(db, game),
     ])
   } catch (error) {
@@ -308,7 +374,7 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
   if (removed.length > 0) {
     queries.push(db.deleteFrom('player').where('id', 'in', removed.map((p) => p.id)))
   }
-  const reordered = (before.draftState?.order ?? []).join() !== (after.draftState?.order ?? []).join()
+  const reordered = pickOrder(before).join() !== pickOrder(after).join()
   const changed = after.players.filter((p) => reordered || !before.players.includes(p))
   const basics = changed.map((p) => playerRow(after, p))
   if (basics.length > 0) {
@@ -343,6 +409,7 @@ export async function saveGame(db: Db, d1: D1Database, before: Game, after: Game
     queries.push(...mapRows(db, after))
   }
   queries.push(...miltyQueries(db, before, after))
+  queries.push(...twilightQueries(db, before, after))
   queries.push(...buildQueries(db, before, after))
   queries.push(...recordQueries(db, before, after))
 
@@ -408,7 +475,7 @@ function miltyQueries(db: Db, before: Game | null, after: Game): Compilable[] {
     const differs = has.findIndex((p, i) => p !== had[i])
     const kept = differs < 0 ? has.length : differs
     if (had.length > kept) queries.push(db.deleteFrom('milty_pick').where('game_id', '=', id).where('position', '>=', kept))
-    const rows = has.slice(kept).map((p, i) => ({ game_id: id, position: kept + i, player_id: p.playerId, kind: p.kind, faction_id: p.kind === 'faction' ? p.factionId : null, slice: p.kind === 'slice' ? p.slice : null, seat: p.kind === 'seat' ? p.seat : null, made_by: p.madeBy }))
+    const rows = has.slice(kept).map((p, i) => ({ game_id: id, position: kept + i, player_id: p.playerId, kind: p.kind, faction_id: p.kind === 'faction' ? p.factionId : null, slice: p.kind === 'slice' ? p.slice : null, seat: p.kind === 'seat' ? p.seat : null, pack: p.kind === 'pack' ? p.pack : null, king_id: p.kind === 'king' ? p.kingId : null, made_by: p.madeBy }))
     queries.push(...chunked(rows).map((chunk) => db.insertInto('milty_pick').values(chunk)))
   }
   const rules = (game: Game | null) => (game?.milty ? ruleNames.filter((name) => game.milty!.rules[name] !== usualRulesFor[game.milty!.style][name]).map((name) => ({ game_id: id, rule: name, value: game.milty!.rules[name] })) : [])
@@ -416,6 +483,53 @@ function miltyQueries(db: Db, before: Game | null, after: Game): Compilable[] {
   if (JSON.stringify(oldRules) !== JSON.stringify(newRules)) {
     if (oldRules.length) queries.push(db.deleteFrom('milty_rule').where('game_id', '=', id))
     queries.push(...chunked(newRules).map((chunk) => db.insertInto('milty_rule').values(chunk)))
+  }
+  return queries
+}
+
+function twilightQueries(db: Db, before: Game | null, after: Game): Compilable[] {
+  const [old, next] = [before?.twilightState ?? null, after.twilightState]
+  if (old === next) return []
+  const queries: Compilable[] = []
+  const id = after.id
+  const drafts = (state: Twilight | null) => [
+    { draft: 'reference' as const, hands: state?.hands, keeps: state?.keeps ?? [] },
+    { draft: 'splice' as const, hands: state?.splice?.hands, keeps: state?.splice?.keeps ?? [] },
+  ]
+  const [was, is] = [drafts(old), drafts(next)]
+  is.forEach(({ draft, hands, keeps }, i) => {
+    const before = was[i]!
+    if (before.hands !== hands) {
+      if (before.hands) queries.push(db.deleteFrom('twilight_dealt').where('game_id', '=', id).where('draft', '=', draft))
+      const rows = (hands ?? []).flatMap((hand, h) => hand.map((card, position) => ({ game_id: id, draft, hand: h, position, card })))
+      queries.push(...chunked(rows).map((chunk) => db.insertInto('twilight_dealt').values(chunk)))
+    }
+    if (before.keeps !== keeps) {
+      const differs = keeps.findIndex((k, p) => k !== before.keeps[p])
+      const kept = differs < 0 ? keeps.length : differs
+      if (before.keeps.length > kept) queries.push(db.deleteFrom('twilight_keep').where('game_id', '=', id).where('draft', '=', draft).where('position', '>=', kept))
+      const rows = keeps.slice(kept).map((k, p) => ({ game_id: id, draft, position: kept + p, player_id: k.playerId, card: k.card, made_by: k.madeBy }))
+      queries.push(...chunked(rows).map((chunk) => db.insertInto('twilight_keep').values(chunk)))
+    }
+  })
+  if (old?.assignments !== next?.assignments) {
+    if (old) queries.push(db.deleteFrom('twilight_assignment').where('game_id', '=', id))
+    const rows = Object.entries(next?.assignments ?? {}).map(([player_id, a]) => ({ game_id: id, player_id, priority_card: a.priority, home_card: a.home, units_card: a.units }))
+    queries.push(...chunked(rows).map((chunk) => db.insertInto('twilight_assignment').values(chunk)))
+  }
+  if (old?.rankings !== next?.rankings) {
+    if (old) queries.push(db.deleteFrom('twilight_king_rank').where('game_id', '=', id))
+    const rows = Object.entries(next?.rankings ?? {}).flatMap(([player_id, kings]) => kings.map((king_id, i) => ({ game_id: id, player_id, rank: i + 1, king_id })))
+    queries.push(...chunked(rows).map((chunk) => db.insertInto('twilight_king_rank').values(chunk)))
+  }
+  if (old?.starting !== next?.starting) {
+    if (old) queries.push(db.deleteFrom('twilight_starting').where('game_id', '=', id))
+    const rows = Object.entries(next?.starting ?? {}).flatMap(([player_id, cards]) => cards.map((card, position) => ({ game_id: id, player_id, position, card })))
+    queries.push(...chunked(rows).map((chunk) => db.insertInto('twilight_starting').values(chunk)))
+  }
+  if (old?.objectives !== next?.objectives) {
+    if (old) queries.push(db.deleteFrom('twilight_objective').where('game_id', '=', id))
+    queries.push(...chunked((next?.objectives ?? []).map((objective, position) => ({ game_id: id, position, objective }))).map((chunk) => db.insertInto('twilight_objective').values(chunk)))
   }
   return queries
 }
@@ -495,6 +609,9 @@ function gameColumns(game: Game) {
     milty_source: game.milty?.source ?? null,
     milty_order: game.milty?.orderMode ?? null,
     milty_style: game.milty?.style ?? null,
+    mode: game.mode,
+    twilight_dealing: game.twilight?.dealing ?? null,
+    twilight_packs: game.twilight?.packCount ?? null,
   }
 }
 
@@ -525,8 +642,10 @@ function settingsRows(db: Db, game: Game): Compilable[] {
   return rows
 }
 
+const pickOrder = (game: Game | null) => game?.draftState?.order ?? game?.twilightState?.order ?? []
+
 function playerRow(game: Game, p: Player) {
-  const index = game.draftState?.order.indexOf(p.id) ?? -1
+  const index = pickOrder(game).indexOf(p.id)
   const pickPosition = index >= 0 ? index : null
   return {
     id: p.id,
@@ -577,6 +696,8 @@ function playerRows(game: Game, players: Player[]): PlayerRows {
             game_id: game.id,
             faction_id: p.result.factionId,
             colour_id: p.result.colourId,
+            king_id: p.result.kingId,
+            home_id: p.result.homeId,
             rank_received: p.result.rankReceived,
             draw_position: p.result.drawPosition,
             priority_position: p.result.priorityPosition,

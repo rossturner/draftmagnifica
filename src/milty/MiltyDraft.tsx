@@ -1,4 +1,5 @@
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
+import { kindsOf } from '../../worker/milty/draft.ts'
 import { type ReactNode, useId, useState } from 'react'
 import { answer, api } from '../api.ts'
 import { TabbedPage } from '../components/TabbedPage.tsx'
@@ -13,6 +14,8 @@ import { SystemDialog } from '../game/SystemDialog.tsx'
 import { useChange } from '../game/useChange.ts'
 import { useBusy } from '../live/busy.ts'
 import { GameDetails } from '../play/GameDetails.tsx'
+import { Kings } from '../twilight/Kings.tsx'
+import { Packs } from '../twilight/Packs.tsx'
 import { acting, type Pick, sliceLetter, snake, takenBy, usePickLabel } from './miltyModel.ts'
 import { MiltyPlayers } from './MiltyPlayers.tsx'
 import { MiltySeats, useSeatsMap } from './MiltySeats.tsx'
@@ -22,7 +25,11 @@ import { SliceCard } from './SliceCard.tsx'
 
 const words = copy.milty
 const tabKeys = ['slices', 'seats', 'factions', 'players'] as const
+const cardTabKeys = ['slices', 'packs', 'kings', 'map', 'players'] as const
 const icons = {
+  packs: 'M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4',
+  kings: 'M4 18h16M5 18L3 7l5 4 4-7 4 7 5-4-2 11',
+  map: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z',
   slices: 'M12 12V3a9 9 0 0 1 7.8 13.5zM19.8 16.5A9 9 0 1 1 12 3',
   seats: 'M7 3v10h10V3M5 13h14M7 13v8M17 13v8',
   factions: 'M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z',
@@ -129,7 +136,8 @@ export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
   const change = useChange(game.id)
   const [pick, setPick] = useState<{ pick: Pick; position: number; playerId: string } | null>(null)
   const [system, setSystem] = useState<{ key: string } | { tile: string } | null>(null)
-  const [tab, setTab] = useTab(tabKeys)
+  const cards = kindsOf(game).includes('pack')
+  const [tab, setTab] = useTab(cards ? cardTabKeys : tabKeys)
   useBusy(pick !== null)
   const milty = game.milty!
   const drawn = useSeatsMap(game)
@@ -157,6 +165,14 @@ export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
   const showTile = (tile: string) => setSystem({ tile })
   const seats = drawn && <MiltySeats game={game} drawn={drawn} height={wide ? 360 : 300} busy={busy} onPick={ask} onSystem={(key) => setSystem({ key })} />
   const players = <MiltyPlayers game={game} wide={wide} />
+  const packs = <Packs game={game} busy={busy} onPick={(pack) => ask({ kind: 'pack', pack })} />
+  const kings = <Kings game={game} busy={busy} onPick={(kingId) => ask({ kind: 'king', kingId })} />
+  const chooseFrom = cards ? (
+    <>
+      <Titled title={words.packsTitle}>{packs}</Titled>
+      <Titled title={words.kingsTitle}>{kings}</Titled>
+    </>
+  ) : <Factions game={game} busy={busy} onPick={ask} />
   if (!turn) {
     return (
       <Stack spacing={3}>
@@ -174,7 +190,7 @@ export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
             {top}
             <PickOrder game={game} />
             <Slices game={game} columns="repeat(auto-fill, minmax(300px, 1fr))" busy={busy} onPick={ask} onSystem={showTile} />
-            <Factions game={game} busy={busy} onPick={ask} />
+            {chooseFrom}
           </Stack>
           <Stack spacing={3} sx={{ minWidth: 0 }}>
             {seats}
@@ -183,13 +199,16 @@ export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
           </Stack>
         </Box>
       ) : (
-        <TabbedPage title={game.title} label={words.tabsLabel} tabs={tabKeys} labels={words.tabs} icons={icons} tab={tab} onTab={setTab} details={(close) => <GameDetails game={game} intro={intro} onClose={close} />}>
+        <TabbedPage title={game.title} label={words.tabsLabel} tabs={cards ? cardTabKeys : tabKeys} labels={words.tabs} icons={icons} tab={tab} onTab={setTab} details={(close) => <GameDetails game={game} intro={intro} onClose={close} />}>
           <Stack spacing={2}>
             {top}
             <NextPickers game={game} />
             {{
               slices: <Slices game={game} columns="minmax(0, 1fr)" busy={busy} onPick={ask} onSystem={showTile} />,
               seats,
+              map: seats,
+              packs,
+              kings,
               factions: <Stack spacing={2}><Factions game={game} busy={busy} onPick={ask} /><Bans game={game} /></Stack>,
               players: <Stack spacing={2}><PickOrder game={game} />{players}</Stack>,
             }[tab]}

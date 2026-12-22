@@ -1,5 +1,6 @@
 import { Box, Link, Popover, Stack, Typography } from '@mui/material'
 import { type ReactNode, useCallback, useState } from 'react'
+import { infoPopover } from '../components/infoPopover.ts'
 import { copy } from '../copy.ts'
 import { useCatalogue } from '../queries.ts'
 import { FactionInfoContext } from './context.ts'
@@ -24,9 +25,7 @@ export function FactionInfo({ children }: { children: ReactNode }) {
         open={!!shown && !!faction}
         anchorEl={shown?.anchor}
         onClose={() => setShown(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'center' }}
-        slotProps={{ paper: { role: 'dialog', 'aria-label': faction?.name, sx: { p: 2, maxWidth: 320, border: 1, borderColor: 'divider' } } }}
+        {...infoPopover(faction?.name, 320)}
       >
         {faction && (
           <Stack spacing={1.5}>

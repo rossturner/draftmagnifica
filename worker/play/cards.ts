@@ -1,15 +1,20 @@
+import type { Mode } from '../draft/model.ts'
+import { edicts, strategyCards } from '../twilight/cards-data.ts'
 import { lawTexts, publicObjectives, secretObjectiveList } from './cards-data.ts'
+import type { Phase } from './model.ts'
 
 export type Expansion = 'base' | 'pok' | 'te'
 export interface Objective { id: string; name: string; condition: string; expansion: Expansion; stage: 1 | 2 }
 export interface Law { id: string; name: string; deck: 'always' | 'withoutPok' | 'pok'; elects: boolean; point: boolean; lostOnDiscard: boolean; text: string }
-export interface Source { id: string; name: string; expansion: Expansion; once?: 'game' | 'round'; moves?: boolean; many?: boolean; lose?: boolean; anyAmount?: boolean; from?: boolean; described?: boolean }
+export interface Source { id: string; name: string; expansion: Expansion; only?: Mode; once?: 'game' | 'round'; moves?: boolean; many?: boolean; lose?: boolean; anyAmount?: boolean; from?: boolean; described?: boolean }
 
 const has = (expansionIds: readonly string[], expansion: Expansion) => expansion === 'base' || expansionIds.includes(expansion)
 
 const standard = ['leadership', 'diplomacy', 'politics', 'construction', 'trade', 'warfare', 'technology', 'imperial']
-export const strategyCardsFor = (players: number) => (players === 9 ? [...standard.slice(0, 7), 'bureaucracy', 'imperial'] : standard)
-export const strategyCardName: Record<string, string> = { leadership: 'Leadership', diplomacy: 'Diplomacy', politics: 'Politics', construction: 'Construction', trade: 'Trade', warfare: 'Warfare', technology: 'Technology', bureaucracy: 'Bureaucracy', imperial: 'Imperial' }
+export const strategyCardsFor = (players: number, mode: Mode = 'standard') => (mode === 'twilight' ? strategyCards.map((c) => c.id) : players === 9 ? [...standard.slice(0, 7), 'bureaucracy', 'imperial'] : standard)
+export const afterStatus = (mode: Mode, play: { tyrant: string | null; custodiansTaken: boolean }): 'benediction' | 'agenda' | 'round' => (mode === 'twilight' ? (play.tyrant ? 'benediction' : 'round') : play.custodiansTaken ? 'agenda' : 'round')
+export const phasesFor = (mode: Mode): readonly Phase[] => (mode === 'twilight' ? ['strategy', 'action', 'status', 'benediction'] : ['strategy', 'action', 'status', 'agenda'])
+export const strategyCardName: Record<string, string> = { ...Object.fromEntries(strategyCards.map((c) => [c.id, c.name])), leadership: 'Leadership', diplomacy: 'Diplomacy', politics: 'Politics', construction: 'Construction', trade: 'Trade', warfare: 'Warfare', technology: 'Technology', bureaucracy: 'Bureaucracy', imperial: 'Imperial' }
 
 export const objectives: readonly Objective[] = publicObjectives
 export const secretObjectives: readonly Omit<Objective, 'stage'>[] = secretObjectiveList
@@ -63,6 +68,8 @@ export const lawsFor = (expansionIds: readonly string[]) => laws.filter((l) => l
 
 export const sources: readonly Source[] = [
   { id: 'custodians', name: 'Custodians token', expansion: 'base', once: 'game' },
+  { id: 'aeterna', name: 'Aeterna', expansion: 'base', only: 'twilight' },
+  { id: 'unravel', name: 'Unravel', expansion: 'base', only: 'twilight' },
   { id: 'imperial', name: 'Imperial', expansion: 'base', once: 'round' },
   { id: 'support', name: 'Support for the Throne', expansion: 'base', moves: true, from: true },
   { id: 'mutiny', name: 'Mutiny', expansion: 'base', many: true, lose: true },
@@ -78,9 +85,11 @@ export const sources: readonly Source[] = [
   { id: 'zealous-orthodoxy', name: 'Zealous Orthodoxy', expansion: 'te', many: true },
   { id: 'other', name: 'Other', expansion: 'base', many: true, lose: true, anyAmount: true, described: true },
 ]
-export const sourcesFor = (expansionIds: readonly string[]) => sources.filter((s) => has(expansionIds, s.expansion))
+const twilightSources = new Set(['custodians', 'aeterna', 'unravel', 'shard-of-the-throne', 'the-crown-of-emphidia', 'book-of-latvinia', 'the-silver-flame', 'styx', 'other'])
+export const sourcesFor = (expansionIds: readonly string[], mode: Mode = 'standard') => sources.filter((s) => has(expansionIds, s.expansion) && (mode === 'twilight' ? twilightSources.has(s.id) : !s.only))
 
 export const objectiveById = new Map(objectives.map((o) => [o.id, o]))
 export const secretById = new Map(secretObjectives.map((o) => [o.id, o]))
 export const lawById = new Map(laws.map((l) => [l.id, l]))
 export const sourceById = new Map(sources.map((s) => [s.id, s]))
+export const edictById = new Map<string, { id: string; name: string; text: string }>(edicts.map((e) => [e.id, e]))

@@ -2,7 +2,7 @@ import { Box, Button, Chip, List, ListItemButton, Stack, Typography } from '@mui
 import { strategyCardName } from '../../worker/play/cards.ts'
 import { everyonePassed } from '../../worker/play/view.ts'
 import { copy } from '../copy.ts'
-import type { Game } from '../game/model.ts'
+import { type Game, tokensOf } from '../game/model.ts'
 import { PlayerIcon } from '../game/PlayerName.tsx'
 import { cinzel, gold } from '../theme.ts'
 import { Panel } from './Panel.tsx'
@@ -47,7 +47,7 @@ export function ActionPanel({ game, recorder }: { game: Game; recorder: Recorder
               <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                 <Typography component="span" sx={{ fontWeight: 600 }}>{player.name}</Typography>{' '}
                 <Typography component="span" variant="body2" color="textSecondary">{turn.cards.map((c) => strategyCardName[c]).join(copy.symbols.separator)}</Typography>
-                {play.speaker === turn.playerId && <Typography variant="body2" sx={{ color: gold }}>{copy.play.speaker}</Typography>}
+                {tokensOf(play, turn.playerId) && <Typography variant="body2" sx={{ color: gold }}>{tokensOf(play, turn.playerId)}</Typography>}
               </Box>
               {passed ? <Chip size="small" variant="outlined" label={a.passed} /> : now ? <Chip size="small" variant="outlined" color="primary" label={a.acting} /> : null}
             </ListItemButton>

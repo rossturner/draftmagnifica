@@ -15,7 +15,7 @@ import { chosenTile, paper } from '../theme.ts'
 import { Confirm } from './dialogs.tsx'
 import { LargeMap } from './GameMap.tsx'
 import { type DrawnMap, gameMap } from './gameMap.ts'
-import { type Game, mapFinished, playerName } from './model.ts'
+import { type Game, mapFinished, playerName, spliceBegun } from './model.ts'
 import { PlayerName, PlayerSentence } from './PlayerName.tsx'
 import { clearOfSticky, handOfSize, placeBar } from './stepLayout.ts'
 import { StepMap, WaitingMap } from './StepMap.tsx'
@@ -220,7 +220,7 @@ export function PlaceSystems({ game, placing: { change, refusal } }: { game: Gam
           {isOrganiser && <Button variant="outlined" disabled={change.isPending} onClick={() => setRestarting(true)}>{words.restart}</Button>}
         </Stack>
       )}
-      {restarting && <Confirm title={words.restartTitle} body={[words.restartBody]} confirm={words.restart} phrase={words.restartPhrase} danger onClose={() => setRestarting(false)} onConfirm={restart} />}
+      {restarting && <Confirm title={words.restartTitle} body={[words.restartBody, ...(spliceBegun(game) ? [words.restartKeepsSplice] : [])]} confirm={words.restart} phrase={words.restartPhrase} danger onClose={() => setRestarting(false)} onConfirm={restart} />}
     </Stack>
   )
 }

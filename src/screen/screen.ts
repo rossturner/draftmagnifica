@@ -24,6 +24,7 @@ export function line(screen: Screen): string {
     if (play.acting) return s.acting(name(play.acting))
     return everyonePassed(play) ? s.allPassed : ''
   }
+  if (play.phase === 'benediction') return s.blessing
   return play.phase === 'status' ? s.scoring : s.voting
 }
 
@@ -31,5 +32,6 @@ export function phaseTitle(screen: Screen): string {
   const play = screen.play
   if (play.winner) return s.winner
   if (play.phase === 'strategy') return s.strategyCards
+  if (play.phase === 'benediction') return s.benediction
   return play.phase === 'agenda' ? s.votingOrder : s.turnOrder
 }

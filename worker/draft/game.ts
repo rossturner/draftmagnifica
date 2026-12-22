@@ -1,5 +1,6 @@
 import { checkMilty, checkMiltyCount, drawPool, resizedFor, raisedFor, reslice, startMilty } from '../milty/draft.ts'
-import { inPlay, playLocked } from '../play/state.ts'
+import { inPlay, playLocked } from '../play/locked.ts'
+import { checkTwilight, raisedPacks, startTwilight } from '../twilight/draft.ts'
 import { assignColours, assignFactions } from './assign.ts'
 import {
   availableColours,
@@ -55,7 +56,8 @@ const noDraft = {
   result: null,
 } satisfies Partial<Player>
 
-const miltyStarted = () => new GameError('conflict', 'The draft has started. Restart it to change the players.')
+const modeDecides = () => new GameError('conflict', 'Twilight’s Fall decides this itself.')
+const playersFixed = () => new GameError('conflict', 'The draft has started. Restart it to change the players.')
 
 const hasDraftData = (p: Player) =>
   p.joinedAfterBans || p.ban || p.ranking || p.colourIds.length > 0 || p.dealt.length > 0 || p.pick || p.result
@@ -67,6 +69,8 @@ function newPlayer(chance: Chance, name: string, seat: number): Player {
 const noResult: Result = {
   factionId: null,
   colourId: null,
+  kingId: null,
+  homeId: null,
   rankReceived: null,
   drawPosition: null,
   priorityPosition: null,
@@ -84,6 +88,7 @@ export function createGame(
 ): Game {
   const { playerNames, layout, pasted, ...rest } = input
   checkSettings(rest, playerNames.length, catalogue)
+  checkTwilight(rest, playerNames.length)
   if (rest.setup === 'milty') checkMilty(rest, playerNames.length, catalogue)
   const made: Game = {
     ...rest,
@@ -103,6 +108,7 @@ export function createGame(
     records: [],
     playCounter: 0,
     draftState: null,
+    twilightState: null,
   }
   if (made.setup === 'milty') return reslice(null, made, pasted, chance)
   return layout ? setMap(made, layout) : checkSystems(made)
@@ -124,6 +130,7 @@ export function updateGame(game: Game, form: GameForm, catalogue: Catalogue, cha
     throw new GameError('conflict', 'The players have changed.')
   }
   checkSettings(settings, entries.length, catalogue)
+  checkTwilight(settings, entries.length)
   if (settings.setup === 'milty') checkMilty(settings, entries.length, catalogue)
   const players = entries.map((entry, i) => {
     const seat = i + 1
@@ -150,17 +157,19 @@ export function updateGame(game: Game, form: GameForm, catalogue: Catalogue, cha
 export function updateSettings(game: Game, settings: Settings, catalogue: Catalogue, chance: Chance): Game {
   if (game.stage !== 'setting_up') throw new GameError('conflict', 'The draft has already started.')
   checkSettings(settings, game.players.length, catalogue)
+  checkTwilight(settings, game.players.length)
   if (settings.setup === 'milty') checkMilty(settings, game.players.length, catalogue)
   const made = reslice(game, { ...game, ...settings, speakerPlayerId: keptSpeaker(game, settings, game.players) }, null, chance)
   return made.setup === 'milty' ? made : checkSystems(made)
 }
 
-function keptSpeaker(game: Game, { setup, speakerMode }: Settings, players: readonly Player[]): string | null {
-  return setup !== 'milty' && speakerMode === 'organiser' && players.some((p) => p.id === game.speakerPlayerId) ? game.speakerPlayerId : null
+function keptSpeaker(game: Game, { setup, mode, speakerMode }: Settings, players: readonly Player[]): string | null {
+  return setup !== 'milty' && mode !== 'twilight' && speakerMode === 'organiser' && players.some((p) => p.id === game.speakerPlayerId) ? game.speakerPlayerId : null
 }
 
 export function setSeats(game: Game, playerIds: readonly string[]): Game {
   if (inPlay(game)) throw playLocked()
+  if (game.mode === 'twilight' && game.setup !== 'milty') throw modeDecides()
   if (game.setup === 'milty' && game.stage !== 'setting_up') throw new GameError('conflict', 'The pick order is fixed once the draft starts.')
   if (hasChoice(game)) throw buildLocked()
   const same = playerIds.length === game.players.length && new Set(playerIds).size === playerIds.length
@@ -178,6 +187,7 @@ export function setSeats(game: Game, playerIds: readonly string[]): Game {
 
 export function setSpeaker(game: Game, playerId: string): Game {
   if (inPlay(game)) throw playLocked()
+  if (game.mode === 'twilight') throw modeDecides()
   if (game.setup === 'milty') throw new GameError('conflict', 'In a Milty draft the player in seat 1 starts as speaker.')
   if (game.speakerMode !== 'organiser') throw new GameError('conflict', 'The organiser does not choose the speaker in this game.')
   if (hasChoice(game)) throw buildLocked()
@@ -189,6 +199,7 @@ export function startDraft(game: Game, catalogue: Catalogue, chance: Chance): Ga
   if (game.stage !== 'setting_up') throw new GameError('conflict', 'The draft has already started.')
   checkSettings(game, game.players.length, catalogue)
   if (game.setup === 'milty') return startMilty(game, catalogue, chance)
+  if (game.mode === 'twilight') return startTwilight(game, chance)
   let players = game.players
   if (game.seatMode === 'random') {
     const order = shuffle(players, chance)
@@ -219,8 +230,9 @@ export function restartDraft(game: Game): Game {
   return {
     ...withoutBuild(game),
     stage: 'setting_up',
-    speakerPlayerId: game.setup !== 'milty' && game.speakerMode === 'organiser' ? game.speakerPlayerId : null,
+    speakerPlayerId: game.setup !== 'milty' && game.mode !== 'twilight' && game.speakerMode === 'organiser' ? game.speakerPlayerId : null,
     removedPlayersBans: [],
+    twilightState: null,
     draftState: game.draftState && (game.draftState.picks.length || game.draftState.order.length || game.draftState.pool.length) ? { ...game.draftState, pool: [], order: [], picks: [] } : game.draftState,
     records: [],
     playCounter: game.playCounter + (game.records.length > 0 ? 1 : 0),
@@ -320,6 +332,7 @@ export function submitPick(
 }
 
 function checkAssigning(game: Game): void {
+  if (game.mode === 'twilight') throw modeDecides()
   if (game.setup === 'milty') throw new GameError('conflict', 'The organiser does not assign factions in this game.')
   if (game.method !== 'assigned') throw new GameError('conflict', 'The organiser does not assign factions in this game.')
   if (game.stage === 'setting_up') throw new GameError('conflict', 'Start the draft before assigning factions.')
@@ -371,7 +384,7 @@ export function replacePlayer(game: Game, playerId: string, name: string): Game 
 
 export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance: Chance): Game {
   if (inPlay(game)) throw playLocked()
-  if (game.setup === 'milty' && game.stage !== 'setting_up') throw miltyStarted()
+  if ((game.setup === 'milty' || game.mode === 'twilight') && game.stage !== 'setting_up') throw playersFixed()
   const count = game.players.length + 1
   if (game.setup === 'milty') checkMiltyCount(count)
   checkPlayerCount(game.expansionIds, count)
@@ -379,14 +392,15 @@ export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance
   let stage = game.stage
   if (game.stage === 'setting_up') {
     const max = maxSetSize(game.expansionIds, count, catalogue)
-    if (game.setup !== 'milty' && game.method === 'dealt_sets' && game.setSize! > max) {
+    if (game.setup !== 'milty' && game.mode !== 'twilight' && game.method === 'dealt_sets' && game.setSize! > max) {
       throw new GameError(
         'invalid',
         `With one more player, each player can be offered at most ${max} factions. Offer fewer factions first.`,
       )
     }
-    const added = { ...withoutBuild(game), players: [...game.players, player] }
+    const added = { ...withoutBuild(game), twilight: raisedPacks(game, count), players: [...game.players, player] }
     checkSettings(added, added.players.length, catalogue)
+    checkTwilight(added, added.players.length)
     return resizedFor({ ...added, layoutSlug: null }, catalogue, chance)
   }
   if (game.method === 'assigned') {
@@ -411,7 +425,7 @@ export function addPlayer(game: Game, name: string, catalogue: Catalogue, chance
 
 export function removePlayer(game: Game, playerId: string, catalogue: Catalogue, chance: Chance): Game {
   if (inPlay(game)) throw playLocked()
-  if (game.setup === 'milty' && game.stage !== 'setting_up') throw miltyStarted()
+  if ((game.setup === 'milty' || game.mode === 'twilight') && game.stage !== 'setting_up') throw playersFixed()
   const gone = findPlayer(game, playerId)
   checkPlayerCount(game.expansionIds, game.players.length - 1)
   if (game.setup === 'milty') checkMiltyCount(game.players.length - 1)
@@ -462,7 +476,7 @@ function closeRanking(game: Game, catalogue: Catalogue, chance: Chance): Game {
   )
   const players = game.players.map((p) => {
     const { id: _, ...placement } = placements.find((r) => r.id === p.id)!
-    return { ...p, result: { ...placement, colourId: null, byOrganiser: false } }
+    return { ...p, result: { ...placement, colourId: null, kingId: null, homeId: null, byOrganiser: false } }
   })
   const speakerPlayerId = game.speakerMode === 'draft' ? lowestChoice(players) : game.speakerPlayerId
   return advance({ ...game, players, speakerPlayerId, stage: 'leftover' }, catalogue, chance)
@@ -527,6 +541,7 @@ function submitter(
   stage: Game['stage'],
   existing: (player: Player) => unknown,
 ): Player {
+  if (game.mode === 'twilight') throw modeDecides()
   if (actor.playerId !== playerId && !actor.organiser) {
     throw new GameError('forbidden', 'You can only submit your own choices.')
   }

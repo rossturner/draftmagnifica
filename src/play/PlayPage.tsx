@@ -5,6 +5,7 @@ import { useTab } from '../components/useTab.ts'
 import { copy } from '../copy.ts'
 import type { Game } from '../game/model.ts'
 import { useBusy } from '../live/busy.ts'
+import { CardsTab } from './CardsTab.tsx'
 import { GameDetails } from './GameDetails.tsx'
 import { HistoryTab } from './HistoryTab.tsx'
 import { MapTab } from './MapTab.tsx'
@@ -12,7 +13,7 @@ import { type Open, OpenProvider } from './open.ts'
 import { PlayDialog } from './PlayDialogs.tsx'
 import { PointsTab } from './PointsTab.tsx'
 import { RoundTab } from './RoundTab.tsx'
-import { icons, tabs } from './tabs.ts'
+import { icons, tabsFor } from './tabs.ts'
 import { type Recorder, useRecord } from './useRecord.ts'
 
 const p = copy.play
@@ -24,13 +25,14 @@ function Repeat({ asking }: { asking: NonNullable<Recorder['asking']> }) {
       <DialogTitle id="repeat-title">{asking.message}</DialogTitle>
       <DialogActions>
         <Button onClick={asking.cancel}>{copy.game.cancel}</Button>
-        <Button variant="contained" onClick={asking.again}>{p.points.again}</Button>
+        <Button variant="contained" onClick={asking.again}>{asking.kind === 'edict' ? p.edicts.again : p.points.again}</Button>
       </DialogActions>
     </Dialog>
   )
 }
 
 export function PlayPage({ game }: { game: Game }) {
+  const tabs = tabsFor(game.mode)
   const [tab, setTab] = useTab(tabs)
   const recorder = useRecord(game)
   const [open, setOpen] = useState<Open | null>(null)
@@ -47,6 +49,7 @@ export function PlayPage({ game }: { game: Game }) {
   const body = {
     round: <RoundTab game={game} recorder={recorder} />,
     points: <PointsTab game={game} recorder={recorder} />,
+    cards: <CardsTab game={game} recorder={recorder} />,
     map: <MapTab game={game} />,
     history: <HistoryTab game={game} recorder={recorder} />,
   }[tab]

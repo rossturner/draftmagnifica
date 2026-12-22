@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { act } from 'react'
 import { expect, it } from 'vitest'
 import { playView } from '../test/fixtures.ts'
-import { refuse, renderAt } from '../test/render.tsx'
+import { enter, refuse, renderAt } from '../test/render.tsx'
 import { latestSocket } from '../test/socket.ts'
 
 const posted = (calls: { method: string; path: string; body: unknown }[]) => calls.filter((c) => c.method === 'POST' && c.path.endsWith('/play/records')).map((c) => c.body as { requestId: string; action: object })
@@ -65,4 +65,53 @@ it('keeps Add points open when someone else moves the game to the next round', a
   act(() => latestSocket().receive({ build: 'test', version: 8, kind: 'play', play: playView({ round: 4, phase: 'strategy', chooser: 'p3', acting: null, counter: 13 }).play }))
   await screen.findByRole('button', { name: 'Start the action phase', hidden: true })
   expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Imperial Rider' })).toBeTruthy()
+})
+
+const benediction = () => playView({ phase: 'benediction', acting: null, tyrant: 'p5', turnOrder: [], passed: [] }, { mode: 'twilight' })
+
+it('records the edict the tyrant resolved, and asks who is censured', async () => {
+  const { user, calls } = renderAt('/game/g1', { 'GET /api/games/g1': benediction(), 'POST /api/games/g1/play/records': benediction() })
+  await user.click(await screen.findByRole('radio', { name: /Censure/ }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Priya/ }))
+  await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ action: { kind: 'edict', edict: 'censure', playerId: 'p3' } }))
+})
+
+it('replaces the tyrant’s edict, not an extra one, when another is selected', async () => {
+  const resolved = playView({ phase: 'benediction', acting: null, tyrant: 'p5', turnOrder: [], passed: [], edicts: [{ id: 'bless', round: 3, position: 12, playerId: null, at: 3, active: false, extra: false }, { id: 'foretell', round: 3, position: 13, playerId: null, at: 3, active: false, extra: true }], history: [{ position: 12, round: 3, phase: 'benediction', holder: null, kind: 'edict', card: 'bless', fromCard: null, description: null, refersTo: null, players: [], recordedByName: null, byOrganiser: true, recordedAt: '2027-01-16T12:00:00.000Z' }, { position: 13, round: 3, phase: 'benediction', holder: null, kind: 'extraEdict', card: 'foretell', fromCard: null, description: null, refersTo: null, players: [], recordedByName: null, byOrganiser: true, recordedAt: '2027-01-16T12:00:00.000Z' }] }, { mode: 'twilight' })
+  const { user, calls } = renderAt('/game/g1', { 'GET /api/games/g1': resolved, 'POST /api/games/g1/play/records': resolved })
+  await user.click(await screen.findByRole('radio', { name: /Arise/ }))
+  await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ action: { kind: 'edict', edict: 'arise', replaces: 12 } }))
+})
+
+const withCards = (held: Record<string, string[]> = { p1: ['mitosis'], p2: ['pillage'] }) => playView({ held }, { mode: 'twilight', expansionIds: ['pok', 'te'] })
+
+it('warns before adding a card that another player holds, then records it', async () => {
+  const { user, calls } = renderAt('/game/g1?tab=cards', { 'GET /api/games/g1': withCards(), 'POST /api/games/g1/play/records': withCards() })
+  await user.click(await screen.findByRole('button', { name: 'Add card for Hannah' }))
+  await enter(user, screen.getByRole('searchbox'), 'pillage')
+  await user.click(screen.getByRole('button', { name: /^Pillage/ }))
+  expect(calls.some((c) => c.method === 'POST')).toBe(false)
+  await user.click(within(await screen.findByRole('dialog', { name: /Pillage/ })).getByRole('button', { name: 'Add card' }))
+  await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ action: { kind: 'gainCard', card: 'pillage', playerId: 'p1' } }))
+})
+
+it('adds an ordinary card at once, and removes a card from one player', async () => {
+  const { user, calls } = renderAt('/game/g1?tab=cards', { 'GET /api/games/g1': withCards(), 'POST /api/games/g1/play/records': withCards() })
+  await user.click(await screen.findByRole('button', { name: 'Add card for Hannah' }))
+  await enter(user, screen.getByRole('searchbox'), 'fabrication')
+  await user.click(screen.getByRole('button', { name: /^Fabrication/ }))
+  await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ action: { kind: 'gainCard', card: 'fabrication', playerId: 'p1' } }))
+  await user.click(screen.getByRole('button', { name: 'Hannah' }))
+  await user.click(await screen.findByRole('button', { name: 'Remove Mitosis' }))
+  await waitFor(() => expect(calls.filter((c) => c.method === 'POST')[1]?.body).toMatchObject({ action: { kind: 'loseCard', card: 'mitosis', playerId: 'p1' } }))
+})
+
+it('keeps the search when the warning about a moving card is cancelled', async () => {
+  const { user, calls } = renderAt('/game/g1?tab=cards', { 'GET /api/games/g1': withCards() })
+  await user.click(await screen.findByRole('button', { name: 'Add card for Hannah' }))
+  await enter(user, screen.getByRole('searchbox'), 'pillage')
+  await user.click(screen.getByRole('button', { name: /^Pillage/ }))
+  await user.click(within(await screen.findByRole('dialog', { name: /Pillage/ })).getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('pillage'))
+  expect(calls.some((c) => c.method === 'POST')).toBe(false)
 })

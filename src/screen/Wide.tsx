@@ -1,7 +1,8 @@
 import { Box } from '@mui/material'
 import { copy } from '../copy.ts'
-import { lawName, sourceName } from '../play/historyText.ts'
+import { edictName, lawName, sourceName } from '../play/historyText.ts'
 import { cinzel, navy } from '../theme.ts'
+import { hasEdicts } from '../game/model.ts'
 import { Header, Icon, None, Objectives, Panel, PhasePanel, Track } from './parts.tsx'
 import { grey, phaseTitle, playerOf, type Screen } from './screen.ts'
 
@@ -32,13 +33,14 @@ function Footer({ screen }: { screen: Screen }) {
   for (const point of points.filter((p) => p.source === 'imperial')) imperial[point.playerId] = (imperial[point.playerId] ?? 0) + point.points
   const custodians = playerOf(screen, points.find((p) => p.source === 'custodians')?.playerId ?? null)
   const support = points.filter((p) => p.source === 'support')
+  const twilight = hasEdicts(screen)
   const other = points.filter((p) => !shown.has(p.source))
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: '1.3fr .85fr 1fr 2fr 1.25fr', gap: '10px', flex: 'none' }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: twilight ? '1.3fr .85fr 3fr' : '1.3fr .85fr 1fr 2fr 1.25fr', gap: '10px', flex: 'none' }}>
       <Panel title={s.secret} wide><Counts screen={screen} counts={secrets} /></Panel>
       <Panel title={s.custodians} wide>{custodians ? <Box><Icon player={custodians} size={26} /></Box> : <None />}</Panel>
-      <Panel title={s.imperial} wide><Counts screen={screen} counts={imperial} /></Panel>
-      <Panel title={s.support} wide>
+      {!twilight && <Panel title={s.imperial} wide><Counts screen={screen} counts={imperial} /></Panel>}
+      {!twilight && <Panel title={s.support} wide>
         {support.length === 0 ? <None /> : (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
             {support.map((point) => {
@@ -54,7 +56,7 @@ function Footer({ screen }: { screen: Screen }) {
             })}
           </Box>
         )}
-      </Panel>
+      </Panel>}
       <Panel title={s.other} wide>
         {other.length === 0 ? <None /> : (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
@@ -92,6 +94,23 @@ function Laws({ screen }: { screen: Screen }) {
   )
 }
 
+function Edicts({ screen }: { screen: Screen }) {
+  const edicts = [...screen.play.edicts].reverse()
+  return (
+    <Panel title={s.edicts} wide grow>
+      {edicts.length === 0 ? <None /> : edicts.map((edict) => {
+        const censured = edict.active ? playerOf(screen, edict.playerId) : undefined
+        return (
+          <Box key={edict.position} sx={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 18, fontWeight: 600, minHeight: 30 }}>
+            {edictName(edict.id)}
+            {censured && <Box component="span" sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: '6px', fontSize: 15, color: grey, fontWeight: 400 }}>{s.censured}<Icon player={censured} size={22} /></Box>}
+          </Box>
+        )
+      })}
+    </Panel>
+  )
+}
+
 export function Wide({ screen, width, height }: { screen: Screen; width: number; height: number }) {
   const scale = Math.min(width / WIDTH, height / HEIGHT)
   return (
@@ -101,7 +120,7 @@ export function Wide({ screen, width, height }: { screen: Screen; width: number;
         <Box sx={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '370px minmax(0, 1fr)', gap: '14px' }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: '14px', minHeight: 0 }}>
             <Panel title={phaseTitle(screen)} wide><PhasePanel screen={screen} wide /></Panel>
-            <Laws screen={screen} />
+            {hasEdicts(screen) ? <Edicts screen={screen} /> : <Laws screen={screen} />}
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: '14px', minHeight: 0 }}>
             <Track screen={screen} wide />

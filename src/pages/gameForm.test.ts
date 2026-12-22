@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { startingLink } from '../../worker/map/link.ts'
 import { copy } from '../copy.ts'
 import { catalogue } from '../test/fixtures.ts'
-import { blank, layoutError, movedLayout, newRow, playerName, settleExpansions, toBody, withPlayers } from './gameForm.ts'
+import { blank, check, layoutError, movedLayout, newRow, playerName, settleExpansions, toBody, twilightNeed, withPlayers } from './gameForm.ts'
 
 const site = (slug: string | null) => ({ slug, link: null })
 const linkTo = (spaces: string) => {
@@ -51,4 +51,38 @@ it('starts with fewer factions per player when 3 would be too many', () => {
 it('goes back to the default layout when the number of players changes', () => {
   const five = { ...blank, players: Array.from({ length: 5 }, () => newRow()), layout: site('5-hyperlanes'), layoutChanged: true }
   expect(toBody(withPlayers(five, [...five.players, newRow()]), catalogue)).toMatchObject({ layout: { slug: null, link: null } })
+})
+
+it('sends a Twilight’s Fall game with its own settings and nothing it decides for itself', () => {
+  const values = { ...blank, title: 'Fall', mode: 'twilight' as const, dealing: 'random' as const }
+  expect(toBody(values, catalogue)).toMatchObject({ mode: 'twilight', setup: 'standard', twilight: { dealing: 'random', packCount: null }, colourMode: 'faction', milty: null })
+  expect(toBody({ ...values, setup: 'milty', packCount: 8 }, catalogue)).toMatchObject({ mode: 'twilight', setup: 'milty', twilight: { packCount: 8 }, milty: { bans: false } })
+  expect(toBody(blank, catalogue)).toMatchObject({ mode: 'standard', twilight: null })
+})
+
+it('refuses Twilight’s Fall when the expansions or players no longer fit it', () => {
+  const values = { ...blank, title: 'Fall', mode: 'twilight' as const }
+  expect(check(values, catalogue).setup).toBeUndefined()
+  expect(check({ ...values, expansionIds: ['pok'] }, catalogue).setup).toBeDefined()
+  expect(check({ ...values, setup: 'milty', expansionIds: ['te'] }, catalogue).setup).toBeDefined()
+})
+
+it('sends none of the standard settings that a Twilight’s Fall game ignores', () => {
+  const four = Array.from({ length: 4 }, () => newRow())
+  const stale = { ...blank, mode: 'twilight' as const, setup: 'milty' as const, players: four, method: 'assigned' as const, setSize: 3, setsVisible: true, poolSize: 99 }
+  expect(toBody(stale, catalogue)).toMatchObject({ method: 'ban_rank', setSize: null, setsVisible: null, milty: { poolSize: 7 } })
+})
+
+it('refuses a slice style that no longer fits a Twilight’s Fall Milty game', () => {
+  const five = Array.from({ length: 5 }, () => newRow())
+  const values = { ...blank, title: 'Fall', mode: 'twilight' as const, setup: 'milty' as const, players: five, style: 'nucleus' as const }
+  expect(check(values, catalogue).setup).toBeDefined()
+  expect(check({ ...values, style: 'milty' }, catalogue).setup).toBeUndefined()
+})
+
+it('needs 3 to 8 players for Twilight’s Fall', () => {
+  const some = (count: number) => ({ ...blank, players: Array.from({ length: count }, () => newRow()) })
+  expect(twilightNeed(some(2), 'standard')).toBe('players')
+  expect(twilightNeed(some(3), 'standard')).toBeNull()
+  expect(twilightNeed(some(9), 'standard')).toBe('players')
 })

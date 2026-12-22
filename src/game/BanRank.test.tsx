@@ -133,6 +133,8 @@ describe('choosing from what is left', () => {
   const result = (factionId: string | null, rankReceived: number | null, priorityPosition: number) => ({
     factionId,
     colourId: null,
+    kingId: null,
+    homeId: null,
     rankReceived,
     drawPosition: priorityPosition,
     priorityPosition,
@@ -163,7 +165,7 @@ describe('choosing from what is left', () => {
 
 describe('the organiser while one player chooses from what is left', () => {
   it('can choose for the player whose turn it is', async () => {
-    const result = (factionId: string | null, place: number) => ({ factionId, colourId: null, rankReceived: factionId ? place : null, drawPosition: place, priorityPosition: place, byOrganiser: false })
+    const result = (factionId: string | null, place: number) => ({ factionId, colourId: null, kingId: null, homeId: null, rankReceived: factionId ? place : null, drawPosition: place, priorityPosition: place, byOrganiser: false })
     const game = view({
       isOrganiser: true,
       stage: 'leftover',

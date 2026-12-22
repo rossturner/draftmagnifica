@@ -2,6 +2,7 @@ import type { Saved } from '../map/link.ts'
 import type { SliceRules } from '../milty/rules.ts'
 import type { Style } from '../milty/styles.ts'
 import type { PlayRecord } from '../play/model.ts'
+import type { Keep } from '../twilight/passing.ts'
 
 export type Stage = 'setting_up' | 'banning' | 'ranking' | 'leftover' | 'picking' | 'ready'
 export type Method = 'ban_rank' | 'dealt_sets' | 'assigned'
@@ -14,6 +15,30 @@ export type HandMode = 'kept' | 'passed'
 export type Setup = 'standard' | 'milty'
 export type SliceSource = 'random' | 'pasted'
 export type OrderMode = 'random' | 'manual'
+export type Mode = 'standard' | 'twilight'
+export type Dealing = 'even' | 'random'
+
+export interface TwilightSettings {
+  dealing: Dealing
+  packCount: number | null
+}
+
+export interface Assigned {
+  priority: string
+  home: string
+  units: string
+}
+
+export interface Twilight {
+  order: string[]
+  hands: string[][]
+  keeps: Keep[]
+  assignments: Record<string, Assigned>
+  rankings: Record<string, string[]>
+  objectives: string[]
+  splice: { hands: string[][]; keeps: Keep[] } | null
+  starting: Record<string, string[]>
+}
 
 export interface MiltySettings {
   style: Style
@@ -25,7 +50,7 @@ export interface MiltySettings {
   rules: SliceRules
 }
 
-export type MiltyPickInput = { kind: 'faction'; factionId: string } | { kind: 'slice'; slice: number } | { kind: 'seat'; seat: number }
+export type MiltyPickInput = { kind: 'faction'; factionId: string } | { kind: 'slice'; slice: number } | { kind: 'seat'; seat: number } | { kind: 'pack'; pack: number } | { kind: 'king'; kingId: string }
 export type MiltyPick = MiltyPickInput & { playerId: string; madeBy: 'player' | 'organiser' | 'site' }
 
 export interface Milty {
@@ -55,6 +80,8 @@ export interface Pick {
 export interface Result {
   factionId: string | null
   colourId: string | null
+  kingId: string | null
+  homeId: string | null
   rankReceived: number | null
   drawPosition: number | null
   priorityPosition: number | null
@@ -110,6 +137,8 @@ export interface Settings {
   handMode: HandMode
   setup: Setup
   milty: MiltySettings | null
+  mode: Mode
+  twilight: TwilightSettings | null
 }
 
 export interface Game extends Settings {
@@ -132,6 +161,7 @@ export interface Game extends Settings {
   records: PlayRecord[]
   playCounter: number
   draftState: Milty | null
+  twilightState: Twilight | null
 }
 
 export interface Catalogue {

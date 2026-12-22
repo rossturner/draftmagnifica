@@ -15,6 +15,8 @@ export interface Assignment {
   draw_position: number | null;
   faction_id: string | null;
   game_id: string;
+  home_id: string | null;
+  king_id: string | null;
   player_id: string;
   priority_position: number | null;
   rank_received: number | null;
@@ -88,6 +90,7 @@ export interface Game {
   milty_slice_count: number | null;
   milty_source: 'random' | 'pasted' | null;
   milty_style: 'milty' | 'eq' | 'nucleus' | null;
+  mode: Generated<'standard' | 'twilight'>;
   note: Generated<string>;
   organiser_id: string;
   planned_date: string | null;
@@ -101,6 +104,8 @@ export interface Game {
   stage: 'setting_up' | 'banning' | 'ranking' | 'leftover' | 'picking' | 'ready';
   system_mode: Generated<'table' | 'organiser' | 'players'>;
   title: string;
+  twilight_dealing: 'even' | 'random' | null;
+  twilight_packs: number | null;
   version: number;
   victory_points: Generated<number>;
 }
@@ -155,8 +160,10 @@ export interface MiltyFixedSystem {
 export interface MiltyPick {
   faction_id: string | null;
   game_id: string;
-  kind: 'faction' | 'slice' | 'seat';
+  kind: 'faction' | 'slice' | 'seat' | 'pack' | 'king';
+  king_id: string | null;
   made_by: 'player' | 'organiser' | 'site';
+  pack: number | null;
   player_id: string;
   position: number;
   seat: number | null;
@@ -292,6 +299,51 @@ export interface SavedMapWeight {
   weight: string;
 }
 
+export interface TwilightAssignment {
+  game_id: string;
+  home_card: string;
+  player_id: string;
+  priority_card: string;
+  units_card: string;
+}
+
+export interface TwilightDealt {
+  card: string;
+  draft: 'reference' | 'splice';
+  game_id: string;
+  hand: number;
+  position: number;
+}
+
+export interface TwilightKeep {
+  card: string;
+  draft: 'reference' | 'splice';
+  game_id: string;
+  made_by: 'player' | 'site';
+  player_id: string;
+  position: number;
+}
+
+export interface TwilightKingRank {
+  game_id: string;
+  king_id: string;
+  player_id: string;
+  rank: number;
+}
+
+export interface TwilightObjective {
+  game_id: string;
+  objective: string;
+  position: number;
+}
+
+export interface TwilightStarting {
+  card: string;
+  game_id: string;
+  player_id: string;
+  position: number;
+}
+
 export interface DB {
   assignment: Assignment;
   ban: Ban;
@@ -326,4 +378,10 @@ export interface DB {
   saved_map_expansion: SavedMapExpansion;
   saved_map_space: SavedMapSpace;
   saved_map_weight: SavedMapWeight;
+  twilight_assignment: TwilightAssignment;
+  twilight_dealt: TwilightDealt;
+  twilight_keep: TwilightKeep;
+  twilight_king_rank: TwilightKingRank;
+  twilight_objective: TwilightObjective;
+  twilight_starting: TwilightStarting;
 }

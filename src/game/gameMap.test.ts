@@ -38,7 +38,7 @@ it('gives a seat its player’s colour, and every other seat a colour nobody has
   const game = view({
     players: names.map((name, i) => player(`p${i + 1}`, name, {
       seat: i + 1,
-      result: chosen[i] ? { factionId: null, colourId: chosen[i], rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false } : null,
+      result: chosen[i] ? { factionId: null, colourId: chosen[i], kingId: null, homeId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false } : null,
     })),
   })
   expect(gameMap(game)!.seats.map((seat) => seat.colour)).toEqual(['blue', 'purple', 'yellow', 'red', 'green', 'black'].map((id) => playerColours[id]))
@@ -49,7 +49,7 @@ it('gives a home added to the map its player’s home system, and moves the othe
   const game = view({
     players: [...names, 'Daniel'].map((name, i) => player(`p${i + 1}`, name, {
       seat: i + 1,
-      result: { factionId: factions[i]!, colourId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false },
+      result: { factionId: factions[i]!, colourId: null, kingId: null, homeId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false },
     })),
   })
   const tileIn = (seat: number) => homeTileOf(factions[seat]!)

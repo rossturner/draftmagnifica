@@ -1,6 +1,6 @@
 import { MAX_PLAYERS, MIN_PLAYERS, maxPlayers, maxSetSize } from '../../worker/draft/limits.ts'
 import { defaultLayout, expansionsIn } from '../../worker/draft/map.ts'
-import type { Catalogue, ColourMode, HandMode, LayoutChoice, MapVisibility, Method, OrderMode, SeatMode, Setup, SliceSource, SpeakerMode, SystemMode } from '../../worker/draft/model.ts'
+import type { Catalogue, ColourMode, Dealing, HandMode, LayoutChoice, MapVisibility, Method, Mode, OrderMode, SeatMode, Setup, SliceSource, SpeakerMode, SystemMode } from '../../worker/draft/model.ts'
 import type { GameView } from '../../worker/draft/view.ts'
 import { boards } from '../../worker/map/boards.ts'
 import { enoughTiles } from '../../worker/map/build.ts'
@@ -10,6 +10,7 @@ import { miltyPlayers } from '../../worker/milty/slots.ts'
 import type { SliceRules } from '../../worker/milty/rules.ts'
 import { type Style, styleFits, usualRulesFor } from '../../worker/milty/styles.ts'
 import { writeSlices } from '../../worker/milty/paste.ts'
+import { maxPacks } from '../../worker/twilight/draft.ts'
 import { copy } from '../copy.ts'
 
 export interface FormValues {
@@ -40,9 +41,12 @@ export interface FormValues {
   pasted: string
   orderMode: OrderMode
   rules: SliceRules
+  mode: Mode
+  dealing: Dealing
+  packCount: number | null
 }
 
-export type FormErrors = Partial<Record<'title' | 'plannedDate' | 'note' | 'players' | 'setSize' | 'layout' | 'pasted' | 'count' | 'sliceCount' | 'poolSize' | 'rules' | 'setup', string>> & {
+export type FormErrors = Partial<Record<'title' | 'plannedDate' | 'note' | 'players' | 'setSize' | 'layout' | 'pasted' | 'count' | 'packCount' | 'sliceCount' | 'poolSize' | 'rules' | 'setup', string>> & {
   names?: Record<string, string>
 }
 
@@ -77,6 +81,9 @@ export const blank: FormValues = {
   pasted: '',
   orderMode: 'random',
   rules: usualRulesFor.milty,
+  mode: 'standard',
+  dealing: 'even',
+  packCount: null,
 }
 
 export function fromGame(game: GameView): FormValues {
@@ -109,6 +116,9 @@ export function fromGame(game: GameView): FormValues {
     pasted: game.milty?.source === 'pasted' ? writeSlices(game.milty.slices) : '',
     orderMode: game.milty?.orderMode ?? 'random',
     rules: game.milty?.rules ?? usualRulesFor[game.milty?.style ?? 'milty'],
+    mode: game.mode,
+    dealing: game.twilight?.dealing ?? 'even',
+    packCount: game.twilight?.packCount ?? null,
   }
 }
 
@@ -120,6 +130,15 @@ export const colourFor = (values: FormValues): ColourMode =>
 
 export const miltyFits = (values: FormValues): 'pok' | 'players' | 'te' | null =>
   !values.expansionIds.includes('pok') ? 'pok' : !miltyPlayers(values.players.length) ? 'players' : values.players.length === 4 && !values.expansionIds.includes('te') ? 'te' : null
+
+export type SetupCard = 'standard' | 'milty' | 'twilight' | 'twilightMilty'
+
+export const setupCard = (values: FormValues): SetupCard => (values.mode === 'twilight' ? (values.setup === 'milty' ? 'twilightMilty' : 'twilight') : values.setup)
+
+export const twilightNeed = (values: FormValues, setup: Setup): 'te' | 'pok' | 'players' | null =>
+  !values.expansionIds.includes('te') ? 'te' : setup === 'milty' ? miltyFits(values) : values.players.length < 3 || values.players.length > 8 ? 'players' : null
+
+export const maxPacksFor = (values: FormValues) => maxPacks(values.expansionIds)
 
 export const styleNeed = (values: FormValues): 'players' | null =>
   values.style === 'nucleus' && !styleFits('nucleus', values.players.length) ? 'players' : null
@@ -185,13 +204,18 @@ export function check(values: FormValues, catalogue: Catalogue | undefined): For
   if (count < MIN_PLAYERS) errors.players = e.tooFew
   else if (count > MAX_PLAYERS) errors.players = e.tooMany
   else if (count > maxPlayers(values.expansionIds)) errors.players = count === 9 ? e.needsTe : e.needsPok
-  if (values.setup !== 'milty' && values.method === 'dealt_sets' && catalogue) {
+  if (values.mode === 'standard' && values.setup !== 'milty' && values.method === 'dealt_sets' && catalogue) {
     const max = maxDealt(values, catalogue)
     const size = setSizeFor(values, catalogue)
     if (max >= 2 && (!Number.isInteger(size) || size < 2 || size > max)) errors.setSize = e.perPlayer(max)
   }
-  if (values.setup === 'milty' && miltyFits(values) !== null) errors.setup = copy.form.miltyGone
-  else if (values.setup === 'milty' && styleNeed(values) !== null) errors.setup = copy.form.styleGone
+  if (values.mode === 'twilight') {
+    if (twilightNeed(values, values.setup) !== null) errors.setup = copy.form.twilightGone(values.setup === 'milty')
+    const most = maxPacksFor(values)
+    const packs = values.packCount ?? count
+    if (values.setup === 'milty' && (!Number.isInteger(packs) || packs < count || packs > most)) errors.packCount = copy.form.packsWrong(count, most)
+  } else if (values.setup === 'milty' && miltyFits(values) !== null) errors.setup = copy.form.miltyGone
+  if (!errors.setup && values.setup === 'milty' && styleNeed(values) !== null) errors.setup = copy.form.styleGone
   const layout = values.setup === 'milty' ? undefined : layoutError(values)
   if (layout) errors.layout = layout
   return errors
@@ -206,27 +230,30 @@ export const detailsBody = (values: FormValues) => ({
 })
 
 export function toBody(values: FormValues, catalogue: Catalogue | undefined) {
-  const selection = values.method === 'dealt_sets'
+  const twilight = values.mode === 'twilight'
+  const selection = !twilight && values.method === 'dealt_sets'
   return {
     ...detailsBody(values),
     expansionIds: values.expansionIds,
-    method: values.method,
+    method: twilight ? ('ban_rank' as const) : values.method,
     setSize: selection ? setSizeFor(values, catalogue) : null,
     setsVisible: selection ? values.setsVisible : null,
-    seatMode: values.seatMode,
-    colourMode: values.setup === 'milty' && values.colourMode === 'players' ? ('faction' as const) : colourFor(values),
-    speakerMode: speakerFor(values),
+    seatMode: values.mode === 'twilight' ? ('random' as const) : values.seatMode,
+    colourMode: values.mode === 'twilight' || (values.setup === 'milty' && values.colourMode === 'players') ? ('faction' as const) : colourFor(values),
+    speakerMode: values.mode === 'twilight' ? ('random' as const) : speakerFor(values),
     systemMode: values.systemMode,
     mapVisibility: values.mapVisibility,
     handMode: values.handMode,
     setup: values.setup,
+    mode: values.mode,
+    twilight: values.mode === 'twilight' ? { dealing: values.dealing, packCount: values.setup === 'milty' ? values.packCount : null } : null,
     milty:
       values.setup === 'milty'
         ? {
             style: values.style,
             sliceCount: values.sliceCount ?? values.players.length + 1,
-            poolSize: values.poolSize ?? values.players.length + 3,
-            bans: values.miltyBans,
+            poolSize: (twilight ? null : values.poolSize) ?? values.players.length + 3,
+            bans: values.mode === 'twilight' ? false : values.miltyBans,
             source: values.source,
             orderMode: values.orderMode,
             rules: values.rules,

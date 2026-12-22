@@ -7,11 +7,16 @@ import { drawableFrom } from '../map/tiles.ts'
 import { keepPassing, resized } from './make.ts'
 import { readSlices } from './paste.ts'
 import { checkRules, legendary, ruleNames, rulesForSlices, type SliceRules } from './rules.ts'
-import { inPlay, playLocked } from '../play/state.ts'
+import { inPlay, playLocked } from '../play/locked.ts'
 import { type Board, makeBoard, rerollShared, rerollSliceOn, sharedFails } from './shared.ts'
+import { everyPickMade, pickOf } from './picks.ts'
 import { miltyPlayers } from './slots.ts'
 import { NUCLEUS_MOST_LEGENDARY, sliceKeys, sliceSize, styleFits, styleRules } from './styles.ts'
 import { maxSlices } from './tiers.ts'
+import { kingById, kings } from '../twilight/cards.ts'
+import { isTwilight, packState, raisedPacks } from '../twilight/draft.ts'
+
+export const kindsOf = (game: Pick<Settings, 'mode'>): readonly MiltyPick['kind'][] => (isTwilight(game) ? ['slice', 'pack', 'king'] : ['faction', 'slice', 'seat'])
 
 const emptyState = (slices: string[][], fixed: Record<string, string>): Milty => ({ slices, fixed, pool: [], order: [], picks: [] })
 const sameRules = (a: SliceRules, b: SliceRules) => ruleNames.every((name) => a[name] === b[name])
@@ -26,7 +31,7 @@ export function checkMilty(settings: Settings, playerCount: number, catalogue: C
   if (!styleFits(m.style, playerCount)) throw new GameError('invalid', 'A Nucleus draft is for 6 or 8 players.', 'players')
   if (playerCount === 4 && !settings.expansionIds.includes('te')) throw new GameError('invalid', 'A Milty draft for 4 players needs Thunder’s Edge.')
   const most = factionPool(settings.expansionIds, catalogue).length
-  if (!Number.isInteger(m.poolSize) || m.poolSize < playerCount || m.poolSize > most) throw new GameError('invalid', `The faction pool can hold ${playerCount} to ${most} factions.`, 'poolSize')
+  if (!isTwilight(settings) && (!Number.isInteger(m.poolSize) || m.poolSize < playerCount || m.poolSize > most)) throw new GameError('invalid', `The faction pool can hold ${playerCount} to ${most} factions.`, 'poolSize')
   const slices = maxSlices(expansionsIn(settings), m.style, playerCount)
   if (m.source === 'random' && (!Number.isInteger(m.sliceCount) || m.sliceCount < playerCount || m.sliceCount > slices)) {
     throw new GameError('invalid', `These expansions allow ${playerCount} to ${slices} slices.`, 'sliceCount')
@@ -107,8 +112,10 @@ export function reslice(before: Game | null, given: Game, pasted: string | null 
 
 export function raisedFor<T extends Settings>(settings: T, count: number): T {
   const m = settings.milty
-  if (settings.setup !== 'milty' || !m || (m.sliceCount >= count && m.poolSize >= count)) return settings
-  return { ...settings, milty: { ...m, sliceCount: Math.max(m.sliceCount, count), poolSize: Math.max(m.poolSize, count) } }
+  if (settings.setup !== 'milty' || !m) return settings
+  const twilight = raisedPacks(settings, count)
+  if (m.sliceCount >= count && m.poolSize >= count && twilight === settings.twilight) return settings
+  return { ...settings, twilight, milty: { ...m, sliceCount: Math.max(m.sliceCount, count), poolSize: Math.max(m.poolSize, count) } }
 }
 
 export function checkMiltyCount(count: number): void {
@@ -119,13 +126,14 @@ export function resizedFor(game: Game, catalogue: Catalogue, chance: Chance): Ga
   if (game.setup !== 'milty') return game
   const count = game.players.length
   const m = game.milty!
-  const milty: MiltySettings = raisedFor(game, count).milty!
+  const raised = raisedFor(game, count)
+  const milty: MiltySettings = raised.milty!
   checkMilty({ ...game, milty }, count, catalogue)
   const state = game.draftState!
   if (m.source === 'pasted') enoughPasted(game, state.slices)
   const sized = m.source === 'random' && milty.sliceCount !== m.sliceCount
   const slices = sized ? resized(state.slices, milty.sliceCount, expansionsIn(game), rulesForSlices(m.style, m.rules), chance, m.style, new Set(Object.values(state.fixed))) : state.slices
-  const grown = { ...game, milty }
+  const grown = { ...game, milty, twilight: raised.twilight }
   return { ...grown, draftState: settled(grown, state, slices, true, chance) }
 }
 
@@ -170,9 +178,8 @@ export function pickTurn(game: Game): { playerId: string; position: number } | n
   return { playerId: state.order[round % 2 === 0 ? i : count - 1 - i]!, position }
 }
 
-const pickOf = (game: Game, playerId: string, kind: MiltyPick['kind']) => game.draftState?.picks.find((p) => p.playerId === playerId && p.kind === kind)
-
 export function miltySeat(game: Game, playerId: string): number | null {
+  if (isTwilight(game)) return game.stage === 'ready' ? game.players.find((p) => p.id === playerId)!.seat - 1 : null
   const pick = pickOf(game, playerId, 'seat')
   return pick?.kind === 'seat' ? pick.seat : null
 }
@@ -184,10 +191,10 @@ export function joinedTiles(game: Game): Record<string, string> {
   const style = game.milty?.style ?? 'milty'
   const tiles: Record<string, string> = game.stage === 'setting_up' ? {} : { ...state.fixed }
   for (const player of game.players) {
-    const seat = pickOf(game, player.id, 'seat')
+    const seat = miltySeat(game, player.id)
     const slice = pickOf(game, player.id, 'slice')
-    if (seat?.kind !== 'seat' || slice?.kind !== 'slice') continue
-    sliceKeys(style, players, seat.seat).forEach((key, i) => { tiles[key] = state.slices[slice.slice]![i]! })
+    if (seat === null || slice?.kind !== 'slice') continue
+    sliceKeys(style, players, seat).forEach((key, i) => { tiles[key] = state.slices[slice.slice]![i]! })
   }
   return tiles
 }
@@ -203,6 +210,7 @@ export function startMilty(game: Game, catalogue: Catalogue, chance: Chance): Ga
   const bySeat = [...game.players].sort((a, b) => a.seat - b.seat)
   const order = (game.milty!.orderMode === 'manual' ? bySeat : shuffle(game.players, chance)).map((p) => p.id)
   const begun: Game = { ...game, speakerPlayerId: null, draftState: { ...game.draftState!, order, pool: [], picks: [] } }
+  if (isTwilight(game)) return settle({ ...begun, stage: 'picking', twilightState: packState(game.expansionIds, game.twilight!.packCount ?? game.players.length, game.twilight!.dealing, chance) }, catalogue, chance)
   return game.milty!.bans ? { ...begun, stage: 'banning' } : drawPool(begun, catalogue, chance)
 }
 
@@ -211,14 +219,17 @@ function available(game: Game, pick: MiltyPickInput): boolean {
   const taken = (test: (p: MiltyPick) => boolean) => state.picks.some(test)
   if (pick.kind === 'faction') return state.pool.includes(pick.factionId) && !taken((p) => p.kind === 'faction' && p.factionId === pick.factionId)
   if (pick.kind === 'slice') return Number.isInteger(pick.slice) && pick.slice >= 0 && pick.slice < state.slices.length && !taken((p) => p.kind === 'slice' && p.slice === pick.slice)
+  if (pick.kind === 'pack') return Number.isInteger(pick.pack) && pick.pack >= 0 && pick.pack < game.twilightState!.hands.length && !taken((p) => p.kind === 'pack' && p.pack === pick.pack)
+  if (pick.kind === 'king') return kingById.has(pick.kingId) && !taken((p) => p.kind === 'king' && p.kingId === pick.kingId)
   return Number.isInteger(pick.seat) && pick.seat >= 0 && pick.seat < game.players.length && !taken((p) => p.kind === 'seat' && p.seat === pick.seat)
 }
 
-const kinds: Record<MiltyPick['kind'], string> = { faction: 'a faction', slice: 'a slice', seat: 'a seat' }
+const kinds: Record<MiltyPick['kind'], string> = { faction: 'a faction', slice: 'a slice', seat: 'a seat', pack: 'a pack', king: 'a King' }
 
 export function pickMilty(game: Game, actor: Actor, position: number, pick: MiltyPickInput, catalogue: Catalogue, chance: Chance): Game {
   const turn = pickTurn(game)
   if (!turn) throw new GameError('conflict', 'Players are not picking at the moment.')
+  if (!kindsOf(game).includes(pick.kind)) throw new GameError('conflict', 'That cannot be picked in this game.')
   if (position !== turn.position) throw new GameError('conflict', 'Another pick has been made since you opened this page. Check the draft and choose again.')
   if (!actor.organiser && actor.playerId !== turn.playerId) throw new GameError('conflict', 'It is not your turn to pick.')
   if (pickOf(game, turn.playerId, pick.kind)) throw new GameError('conflict', `This player already has ${kinds[pick.kind]}.`)
@@ -232,15 +243,20 @@ function optionsFor(game: Game, playerId: string): MiltyPickInput[] {
   const state = game.draftState!
   const had = new Set(state.picks.filter((p) => p.playerId === playerId).map((p) => p.kind))
   const out: MiltyPickInput[] = []
-  if (!had.has('faction')) out.push(...state.pool.map((factionId) => ({ kind: 'faction' as const, factionId })).filter((p) => available(game, p)))
-  if (!had.has('slice')) out.push(...state.slices.map((_, slice) => ({ kind: 'slice' as const, slice })).filter((p) => available(game, p)))
-  if (!had.has('seat')) out.push(...game.players.map((_, seat) => ({ kind: 'seat' as const, seat })).filter((p) => available(game, p)))
+  const all: Record<MiltyPick['kind'], () => MiltyPickInput[]> = {
+    faction: () => state.pool.map((factionId) => ({ kind: 'faction' as const, factionId })),
+    slice: () => state.slices.map((_, slice) => ({ kind: 'slice' as const, slice })),
+    seat: () => game.players.map((_, seat) => ({ kind: 'seat' as const, seat })),
+    pack: () => game.twilightState!.hands.map((_, pack) => ({ kind: 'pack' as const, pack })),
+    king: () => kings.map((k) => ({ kind: 'king' as const, kingId: k.id })),
+  }
+  for (const kind of kindsOf(game)) if (!had.has(kind)) out.push(...all[kind]().filter((p) => available(game, p)))
   return out
 }
 
 function settle(game: Game, catalogue: Catalogue, chance: Chance): Game {
   for (;;) {
-    if (game.draftState!.picks.length === game.players.length * 3) return finishMilty(game, catalogue, chance)
+    if (everyPickMade(game)) return isTwilight(game) ? game : finishMilty(game, catalogue, chance)
     const turn = pickTurn(game)
     if (!turn) return game
     const options = optionsFor(game, turn.playerId)
@@ -253,7 +269,7 @@ function finishMilty(game: Game, catalogue: Catalogue, chance: Chance): Game {
   const seated = game.players.map((p) => {
     const faction = pickOf(game, p.id, 'faction')
     const factionId = faction?.kind === 'faction' ? faction.factionId : null
-    const result: Result = { factionId, colourId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: faction?.madeBy === 'organiser' }
+    const result: Result = { factionId, colourId: null, kingId: null, homeId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: faction?.madeBy === 'organiser' }
     return { ...p, seat: miltySeat(game, p.id)! + 1, result }
   })
   const colours = assignColours(
@@ -271,6 +287,7 @@ function takeBackRefusal(game: Game, actor: Actor): GameError | null {
   const last = game.draftState?.picks.findLast((p) => p.madeBy !== 'site')
   if (game.setup !== 'milty' || !last || (game.stage !== 'picking' && game.stage !== 'ready')) return new GameError('conflict', 'There is no pick to take back.')
   if (inPlay(game)) return playLocked()
+  if (isTwilight(game) && (game.stage === 'ready' || Object.keys(game.twilightState!.assignments).length > 0)) return new GameError('conflict', 'Cards have been assigned, so picks cannot be taken back. Restart the draft to pick again.')
   if (!actor.organiser && last.playerId !== actor.playerId) return new GameError('conflict', 'Another player has picked since then.')
   return null
 }

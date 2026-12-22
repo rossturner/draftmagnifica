@@ -4,7 +4,8 @@ import { SLICE_AT } from '../milty/miltyModel.ts'
 import { gold, paper } from '../theme.ts'
 
 export type ArtName =
-  | 'steps' | 'twilightsFall' | 'milty'
+  | 'steps' | 'twilightsFall' | 'twilightsFallMilty' | 'milty'
+  | 'refBalanced' | 'refRandom'
   | 'styleMilty' | 'styleEq' | 'styleNucleus'
   | 'miltyPool' | 'miltyBans'
   | 'selection' | 'banRank' | 'assigned'
@@ -110,6 +111,31 @@ const art: Record<ArtName, () => ReactNode> = {
       <path d="M44 44 a16 16 0 0 1 32 0" fill={TINT} />
       <path d="M28 44 H92 M44 50 H76 M52 56 H68" />
       <path d="M60 23 V17 M74.8 29.2 L79.1 24.9 M45.2 29.2 L40.9 24.9 M80.3 38.6 L86.1 37 M39.7 38.6 L33.9 37" />
+    </g>
+  ),
+  twilightsFallMilty: () => (
+    <g>
+      <path d="M16 40 a14 14 0 0 1 28 0" fill={TINT} />
+      <path d="M12 40 H48 M20 46 H40" />
+      <path d="M30 18 V12 M40.5 22.5 L44.7 18.3 M19.5 22.5 L15.3 18.3" />
+      <g transform="translate(40 4) scale(0.8)">
+        <SliceShape style="milty" />
+      </g>
+    </g>
+  ),
+  refBalanced: () => (
+    <g>
+      {[14, 22, 30].map((height, i) => (
+        <rect key={height} x={28 + i * 24} y={52 - height} width="16" height={height} rx="2" fill={i === 2 ? gold : PAPER} />
+      ))}
+    </g>
+  ),
+  refRandom: () => (
+    <g>
+      {[16, 36, 56].map((x, i) => (
+        <rect key={x} x={x} y="19" width="16" height="26" rx="2" fill={i === 1 ? gold : PAPER} />
+      ))}
+      <Die x={82} y={24} />
     </g>
   ),
   milty: () => (

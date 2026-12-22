@@ -1,19 +1,20 @@
 import { Box } from '@mui/material'
 import type { ReactNode } from 'react'
-import { objectiveById, secretById, strategyCardName } from '../../worker/play/cards.ts'
-import type { Phase, RevealedObjective } from '../../worker/play/view.ts'
+import { objectiveById, phasesFor, secretById, strategyCardName } from '../../worker/play/cards.ts'
+import type { RevealedObjective } from '../../worker/play/view.ts'
 import { copy } from '../copy.ts'
-import { factionIcon } from '../factions/links.ts'
+import { emblemFor, hasEdicts, tokensOf } from '../game/model.ts'
+import { edictName } from '../play/historyText.ts'
 import { cinzel, gold, navy, outline, paper, ringed } from '../theme.ts'
 import { grey, line, playerOf, type Screen, type ScreenPlayer, shownName, totalOf } from './screen.ts'
 
 const s = copy.screen
-const phases: Phase[] = ['strategy', 'action', 'status', 'agenda']
 
 export function Icon({ player, size, ring = 3 }: { player: ScreenPlayer; size: number; ring?: number }) {
+  const src = emblemFor(player)
   return (
     <Box component="span" sx={{ ...ringed(player.colourId, ring), flex: 'none', p: ring > 2 ? '2px' : '1px' }}>
-      {player.factionId ? <Box component="img" src={factionIcon(player.factionId)} alt={player.name} sx={{ width: size, height: size, display: 'block', objectFit: 'contain' }} /> : <Box sx={{ width: size, height: size }} />}
+      {src ? <Box component="img" src={src} alt={player.name} sx={{ width: size, height: size, display: 'block', objectFit: 'contain' }} /> : <Box sx={{ width: size, height: size }} />}
     </Box>
   )
 }
@@ -31,11 +32,12 @@ export const None = () => <Box component="span" sx={{ color: grey }}>{s.none}</B
 
 export function Header({ screen, wide }: { screen: Screen; wide: boolean }) {
   const play = screen.play
+  const tyrant = play.phase === 'strategy' && !play.winner ? playerOf(screen, play.tyrant) : undefined
   return (
     <Box sx={{ display: 'flex', flexWrap: wide ? 'nowrap' : 'wrap', alignItems: 'center', gap: wide ? '12px' : '6px 10px', flex: 'none' }}>
       <Box sx={{ fontFamily: cinzel, fontWeight: 600, letterSpacing: '.03em', fontSize: wide ? 34 : 19, color: gold, mr: wide ? '16px' : 0, whiteSpace: 'nowrap' }}>{copy.play.round(play.round)}</Box>
       <Box sx={{ display: 'flex', gap: wide ? '10px' : '5px' }}>
-        {phases.map((phase) => {
+        {phasesFor(screen.mode).map((phase) => {
           const on = !play.winner && play.phase === phase
           return (
             <Box key={phase} aria-current={on ? 'step' : undefined} sx={{ px: wide ? '20px' : '11px', py: wide ? '6px' : '2px', borderRadius: '99px', fontSize: wide ? 20 : 13, fontWeight: 600, border: `1px solid ${on ? gold : 'rgba(255,255,255,.25)'}`, bgcolor: on ? gold : 'transparent', color: on ? navy : grey, whiteSpace: 'nowrap' }}>
@@ -44,14 +46,17 @@ export function Header({ screen, wide }: { screen: Screen; wide: boolean }) {
           )
         })}
       </Box>
-      <Box sx={{ ml: 'auto', fontSize: wide ? 24 : 14, fontWeight: 600, textAlign: 'right', minWidth: 0 }}>{line(screen)}</Box>
+      <Box sx={{ ml: 'auto', fontSize: wide ? 24 : 14, fontWeight: 600, textAlign: 'right', minWidth: 0 }}>
+        {line(screen)}
+        {tyrant && <Box sx={{ fontSize: wide ? 17 : 12.5, color: grey, fontWeight: 500 }}>{copy.play.tyrantIs(shownName(screen, tyrant, wide))}</Box>}
+      </Box>
     </Box>
   )
 }
 
-function Row({ number, now, off, wide, tight, right, children }: { number?: number; now?: boolean; off?: boolean; wide: boolean; tight?: boolean; right?: ReactNode; children: ReactNode }) {
+function Row({ number, now, off, wide, tight, roomy, right, children }: { number?: number; now?: boolean; off?: boolean; wide: boolean; tight?: boolean; roomy?: boolean; right?: ReactNode; children: ReactNode }) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: wide ? '10px' : '6px', fontSize: wide ? 20 : 15, px: wide ? '8px' : '5px', py: wide ? (tight ? '3px' : '7px') : 0, minHeight: wide ? (tight ? 44 : 52) : 0, flex: wide ? 'none' : 1, borderRadius: wide ? '7px' : '5px', whiteSpace: 'nowrap', outline: now ? `2px solid ${gold}` : 'none', outlineOffset: '-2px', bgcolor: now ? 'rgba(226,180,90,.12)' : 'transparent', opacity: off ? 0.45 : 1, minWidth: 0 }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: wide ? '10px' : '6px', fontSize: wide ? 20 : 15, px: wide ? '8px' : '5px', py: wide ? (tight ? '3px' : '7px') : roomy ? '5px' : 0, minHeight: wide ? (tight ? 44 : 52) : roomy ? 38 : 0, flex: wide ? 'none' : 1, borderRadius: wide ? '7px' : '5px', whiteSpace: 'nowrap', outline: now ? `2px solid ${gold}` : 'none', outlineOffset: '-2px', bgcolor: now ? 'rgba(226,180,90,.12)' : 'transparent', opacity: off ? 0.45 : 1, minWidth: 0 }}>
       {number !== undefined && <Box component="span" sx={{ fontFamily: cinzel, fontWeight: 700, fontSize: wide ? 21 : 15, color: gold, width: wide ? 22 : 14, textAlign: 'center', flex: 'none' }}>{number}</Box>}
       {children}
       {right !== undefined && <Box component="span" sx={{ ml: 'auto', pl: '6px', fontSize: wide ? 17 : 12.5, color: grey, display: 'flex', alignItems: 'center', gap: '6px', flex: '0 3 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{typeof right === 'string' ? <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{right}</Box> : right}</Box>}
@@ -59,11 +64,24 @@ function Row({ number, now, off, wide, tight, right, children }: { number?: numb
   )
 }
 
-function Name({ screen, player, speaker, wide }: { screen: Screen; player: ScreenPlayer; speaker: boolean; wide: boolean }) {
+function Name({ screen, player, wide, plain = false }: { screen: Screen; player: ScreenPlayer; wide: boolean; plain?: boolean }) {
+  const token = plain ? '' : tokensOf(screen.play, player.id)
   return (
-    <Box component="span" sx={{ lineHeight: speaker ? 1.1 : 'inherit', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', ...(wide ? {} : { flex: 'none', maxWidth: '75%' }) }}>
+    <Box component="span" sx={{ lineHeight: token ? 1.1 : 'inherit', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', ...(wide ? {} : { flex: 'none', maxWidth: '75%' }) }}>
       {shownName(screen, player, wide)}
-      {speaker && <Box component="span" sx={{ display: 'block', fontSize: wide ? 14 : 11, color: gold, fontWeight: 600 }}>{copy.play.speaker}</Box>}
+      {token && <Box component="span" sx={{ display: 'block', fontSize: wide ? 14 : 11, color: gold, fontWeight: 600 }}>{token}</Box>}
+    </Box>
+  )
+}
+
+export function LatestEdict({ screen }: { screen: Screen }) {
+  const latest = screen.play.edicts.at(-1)
+  const censured = screen.players.filter((p) => screen.play.edicts.some((e) => e.active && e.playerId === p.id))
+  if (!hasEdicts(screen) || !latest) return null
+  return (
+    <Box sx={{ fontSize: 13, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 10px', px: '5px', minWidth: 0 }}>
+      <Box component="span" sx={{ color: grey }}>{s.edict}<Box component="b" sx={{ color: '#f1f1f3', ml: '5px' }}>{edictName(latest.id)}</Box></Box>
+      {censured.length > 0 && <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: grey }}>{s.censured}{censured.map((p) => <Icon key={p.id} player={p} size={14} ring={2} />)}</Box>}
     </Box>
   )
 }
@@ -89,7 +107,7 @@ export function PhasePanel({ screen, wide }: { screen: Screen; wide: boolean }) 
       <>
         {wide && chooser && (
           <Box sx={{ mb: '6px' }}>
-            <Row now wide tight={tight} right={s.choosingRow}><Icon player={chooser} size={icon} ring={ring} /><Name screen={screen} player={chooser} speaker={false} wide /></Row>
+            <Row now wide tight={tight} right={s.choosingRow}><Icon player={chooser} size={icon} ring={ring} /><Name screen={screen} player={chooser} wide plain /></Row>
           </Box>
         )}
         {play.cards.map((card) => {
@@ -100,11 +118,20 @@ export function PhasePanel({ screen, wide }: { screen: Screen; wide: boolean }) 
       </>
     )
   }
+  if (play.phase === 'benediction') {
+    const tyrant = playerOf(screen, play.tyrant)
+    return tyrant ? (
+      <Box>
+        <Row now wide={wide} tight={tight} roomy><Icon player={tyrant} size={icon} ring={ring} /><Name screen={screen} player={tyrant} wide={wide} /></Row>
+        {!wide && <Box sx={{ mt: '8px' }}><LatestEdict screen={screen} /></Box>}
+      </Box>
+    ) : <None />
+  }
   if (play.phase === 'agenda') {
     return play.votingOrder.map((id, i) => {
       const player = playerOf(screen, id)
       if (!player) return null
-      return <Row key={id} number={i + 1} wide={wide} tight={tight}><Icon player={player} size={icon} ring={ring} /><Name screen={screen} player={player} speaker={play.speaker === id} wide={wide} /></Row>
+      return <Row key={id} number={i + 1} wide={wide} tight={tight}><Icon player={player} size={icon} ring={ring} /><Name screen={screen} player={player} wide={wide} /></Row>
     })
   }
   return play.turnOrder.map((turn) => {
@@ -114,7 +141,7 @@ export function PhasePanel({ screen, wide }: { screen: Screen; wide: boolean }) 
     return (
       <Row key={turn.playerId} number={turn.number} wide={wide} tight={tight} off={passed} now={play.phase === 'action' && play.acting === turn.playerId} right={passed ? s.passed : turn.cards.map((c) => strategyCardName[c]).join(copy.symbols.separator)}>
         <Icon player={player} size={icon} ring={ring} />
-        <Name screen={screen} player={player} speaker={play.speaker === turn.playerId} wide={wide} />
+        <Name screen={screen} player={player} wide={wide} />
       </Row>
     )
   })

@@ -20,11 +20,13 @@ export function ChoiceCards<T extends string>({
   value,
   onChange,
   choices,
+  fourAcross = false,
 }: {
   label: string
   value: T
   onChange: (value: T) => void
   choices: Choice<T>[]
+  fourAcross?: boolean
 }) {
   const id = useId()
   return (
@@ -32,7 +34,7 @@ export function ChoiceCards<T extends string>({
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value as T)}
-      sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(240px, 1fr))' } }}
+      sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: fourAcross ? { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' } : { xs: '1fr', sm: 'repeat(auto-fill, minmax(240px, 1fr))' } }}
     >
       {choices.map((choice) => {
         const selected = choice.value === value

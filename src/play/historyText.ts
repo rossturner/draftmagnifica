@@ -1,4 +1,6 @@
-import { lawById, objectiveById, secretById, sourceById, strategyCardName } from '../../worker/play/cards.ts'
+import { tyrantEdictOf } from '../../worker/play/edicts.ts'
+import { edictById, lawById, objectiveById, secretById, sourceById, strategyCardName } from '../../worker/play/cards.ts'
+import { cardById } from '../../worker/twilight/cards.ts'
 import type { Phase, PlayView } from '../../worker/play/view.ts'
 import { copy } from '../copy.ts'
 import { byTotal, type Game, playerName } from '../game/model.ts'
@@ -9,6 +11,8 @@ const h = copy.play.history
 export const objectiveName = (id: string | null) => (id ? (objectiveById.get(id)?.name ?? secretById.get(id)?.name ?? id) : '')
 export const lawName = (id: string | null) => (id ? (lawById.get(id)?.name ?? id) : '')
 export const sourceName = (id: string | null) => (id === 'law' ? '' : id ? (sourceById.get(id)?.name ?? id) : '')
+export const edictName = (id: string | null) => (id ? (edictById.get(id)?.name ?? id) : '')
+export const gameCardName = (id: string | null) => (id ? (cardById.get(id)?.name ?? id) : '')
 export const cardName = (id: string | null) => (id ? (strategyCardName[id] ?? id) : '')
 
 export const phaseName = (phase: Phase) => copy.play.phases[phase].toLowerCase()
@@ -60,7 +64,23 @@ export function historyText(entry: Entry, game: Game): string {
     }
     case 'move': return h.move(referredSource(), name)
     case 'remove': return h.remove(referredSource(), name)
+    case 'tyrant': return h.tyrant(name)
+    case 'edict':
+    case 'extraEdict': {
+      const old = entry.refersTo === null ? null : referred()
+      if (old) return name ? h.edictForInstead(edictName(entry.card), name, edictName(old.card)) : h.edictInstead(edictName(entry.card), edictName(old.card))
+      return name ? h.edictFor(edictName(entry.card), name) : h.edict(edictName(entry.card))
+    }
+    case 'removeEdict': return h.removeEdict(edictName(referred()?.card ?? null))
+    case 'gainCard': return (other ? h.cardMoved(name, gameCardName(entry.card), other) : h.cardGained(name, gameCardName(entry.card))) + (entry.fromCard ? h.cardReplacing(gameCardName(entry.fromCard)) : '')
+    case 'loseCard': return h.cardLost(name, gameCardName(entry.card))
     case 'finish': return h.finish(name)
     default: return h.unknown
   }
+}
+
+export function resolvedNow(game: Game) {
+  const play = game.play!
+  if (play.phase !== 'benediction') return undefined
+  return tyrantEdictOf(play.edicts, play.round)
 }

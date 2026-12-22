@@ -44,3 +44,17 @@ it('sends the pick for the turn the confirmation was opened on', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'Take slice B' }))
   await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ position: 0, pick: { kind: 'slice', slice: 1 } }))
 })
+
+const twilightPicks = (changes: object = {}) => ({ ...drafting({
+  pool: [], ...changes,
+}), mode: 'twilight',
+  twilight: { dealing: 'even', packCount: null, phase: 'picks', choosing: [], submitted: [], objectives: [], packs: [['barony-of-letnev', 'winnu', 'naalu-collective'], ['federation-of-sol', 'embers-of-muaat', 'arborec']], revealed: null, starting: null, me: null },
+})
+
+it('takes a pack of reference cards in Twilight’s Fall', async () => {
+  const game = twilightPicks()
+  const { user, calls } = renderAt('/game/g1', { 'GET /api/games/g1': game, 'POST /api/games/g1/milty/picks': game })
+  await user.click(await screen.findByRole('button', { name: 'Take pack 2' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Take pack 2' }))
+  await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ position: 0, pick: { kind: 'pack', pack: 1 } }))
+})

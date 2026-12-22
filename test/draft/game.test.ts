@@ -100,6 +100,8 @@ describe("removing the speaker who was the draft's lowest choice", () => {
       result: {
         factionId: `base-${i + 1}`,
         colourId: null,
+        kingId: null,
+        homeId: null,
         rankReceived: received[i]![0],
         drawPosition: received[i]![1],
         priorityPosition: i + 1,

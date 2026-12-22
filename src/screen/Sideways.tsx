@@ -1,6 +1,6 @@
 import { Box } from '@mui/material'
 import { navy } from '../theme.ts'
-import { Header, Objectives, Panel, PhasePanel, Track } from './parts.tsx'
+import { Header, LatestEdict, Objectives, Panel, PhasePanel, Track } from './parts.tsx'
 import type { Screen } from './screen.ts'
 
 export function Sideways({ screen, upright }: { screen: Screen; upright: boolean }) {
@@ -11,6 +11,7 @@ export function Sideways({ screen, upright }: { screen: Screen; upright: boolean
         <Panel wide={false}><PhasePanel screen={screen} wide={false} /></Panel>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: '7px', minHeight: 0 }}>
           <Track screen={screen} wide={false} />
+          {(screen.play.phase !== 'benediction' || screen.play.winner) && <LatestEdict screen={screen} />}
           <Objectives screen={screen} wide={false} upright={upright} />
         </Box>
       </Box>

@@ -1,14 +1,22 @@
+import { kindsOf } from '../../worker/milty/draft.ts'
+import { kingById } from '../../worker/twilight/cards.ts'
 import { copy } from '../copy.ts'
 import { shortName, useFactionName } from '../factions/names.ts'
+import type { MiltyPickInput } from '../../worker/draft/model.ts'
 import type { Game, GamePlayer } from '../game/model.ts'
 
-export type Kind = 'faction' | 'slice' | 'seat'
+export type Kind = MadePick['kind']
+export type MadePick = NonNullable<Game['milty']>['picks'][number]
+
 export const sliceLetter = (index: number) => String.fromCharCode(65 + index)
 export const SLICE_AT = [[-1, 0], [0, -1], [1, -1], [-1, -1], [0, -2]] as const
 
-export type MadePick = NonNullable<Game['milty']>['picks'][number]
-
-const valueOf = (pick: MadePick) => (pick.kind === 'faction' ? pick.factionId : pick.kind === 'slice' ? pick.slice : pick.seat)
+function valueOf(pick: MadePick): string | number {
+  if (pick.kind === 'faction') return pick.factionId
+  if (pick.kind === 'slice') return pick.slice
+  if (pick.kind === 'pack') return pick.pack
+  return pick.kind === 'king' ? pick.kingId : pick.seat
+}
 
 export function takenBy(game: Game, kind: Kind, value: string | number): GamePlayer | undefined {
   const pick = game.milty?.picks.find((p) => p.kind === kind && valueOf(p) === value)
@@ -17,7 +25,7 @@ export function takenBy(game: Game, kind: Kind, value: string | number): GamePla
 
 export function needs(game: Game, playerId: string): Kind[] {
   const had = new Set(game.milty?.picks.filter((p) => p.playerId === playerId).map((p) => p.kind))
-  return (['faction', 'slice', 'seat'] as const).filter((k) => !had.has(k))
+  return kindsOf(game).filter((k) => !had.has(k))
 }
 
 export function snake(game: Game): string[] {
@@ -25,7 +33,7 @@ export function snake(game: Game): string[] {
   return [...order, ...[...order].reverse(), ...order]
 }
 
-export type Pick = { kind: 'faction'; factionId: string } | { kind: 'slice'; slice: number } | { kind: 'seat'; seat: number }
+export type Pick = MiltyPickInput
 
 export function acting(game: Game) {
   const turn = game.milty?.turn
@@ -45,12 +53,35 @@ export function sliceOf(game: Game, playerId: string): number | null {
   return pick?.kind === 'slice' ? pick.slice : null
 }
 
-export function usePickLabel() {
+export function usePickName() {
   const factionName = useFactionName()
-  return (pick: Pick) => (pick.kind === 'faction' ? copy.milty.take.faction(shortName(factionName(pick.factionId))) : pick.kind === 'slice' ? copy.milty.take.slice(sliceLetter(pick.slice)) : copy.milty.take.seat(pick.seat + 1))
+  return (pick: Pick): string | number => {
+    switch (pick.kind) {
+      case 'faction': return shortName(factionName(pick.factionId))
+      case 'slice': return sliceLetter(pick.slice)
+      case 'pack': return pick.pack + 1
+      case 'king': return kingById.get(pick.kingId)!.name
+      case 'seat': return pick.seat + 1
+    }
+  }
+}
+
+export function usePickLabel() {
+  const nameOf = usePickName()
+  return (pick: Pick) => copy.milty.take[pick.kind](nameOf(pick))
 }
 
 export function usePickText() {
-  const factionName = useFactionName()
-  return (pick: Pick) => (pick.kind === 'faction' ? shortName(factionName(pick.factionId)) : pick.kind === 'slice' ? copy.milty.slice(sliceLetter(pick.slice)) : copy.milty.seat(pick.seat + 1))
+  const nameOf = usePickName()
+  return (pick: Pick) => (pick.kind === 'faction' || pick.kind === 'king' ? String(nameOf(pick)) : copy.milty[pick.kind](nameOf(pick)))
+}
+
+export function packOf(game: Game, playerId: string): number | null {
+  const pick = pickOf(game, playerId, 'pack')
+  return pick?.kind === 'pack' ? pick.pack : null
+}
+
+export function kingOf(game: Game, playerId: string): string | null {
+  const pick = pickOf(game, playerId, 'king')
+  return pick?.kind === 'king' ? pick.kingId : null
 }

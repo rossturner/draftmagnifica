@@ -20,7 +20,7 @@ const organising = (game = asOrganiser, more: Served = {}): Served => ({
 const did = (calls: { method: string; path: string; body: unknown }[], method: string, path: string) =>
   calls.filter((call) => call.method === method && call.path === path)
 
-const result = (factionId: string, colourId: string | null) => ({ factionId, colourId, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true })
+const result = (factionId: string, colourId: string | null) => ({ factionId, colourId, kingId: null, homeId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true })
 
 afterEach(() => vi.useRealTimers())
 

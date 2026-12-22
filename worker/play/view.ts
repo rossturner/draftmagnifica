@@ -1,14 +1,14 @@
 import type { Game } from '../draft/model.ts'
 import { strategyCardsFor } from './cards.ts'
 import type { LawInPlay, Phase, Point, RecordPlayer, RevealedObjective, TurnEntry } from './model.ts'
-import { custodiansTaken, nextChooser, playStates, totals, turnOrder, votingOrder } from './state.ts'
+import { custodiansTaken, nextChooser, playStates, telepathicHolder, totals, turnOrder, votingOrder } from './state.ts'
 
 export function viewPlay(game: Game) {
   const states = playStates(game)
   if (!states) return null
   const state = states.at(-1)!
   const back = state.ended.at(-1)
-  const cards = strategyCardsFor(game.players.length)
+  const cards = strategyCardsFor(game.players.length, game.mode)
   return {
     counter: game.playCounter,
     round: state.round,
@@ -24,12 +24,15 @@ export function viewPlay(game: Game) {
     acting: state.acting,
     passed: state.passed,
     zero: state.zero,
-    naalu: game.players.some((p) => p.result?.factionId === 'naalu-collective'),
+    naalu: !!telepathicHolder(game, state) || game.players.some((p) => p.result?.factionId === 'naalu-collective'),
     turnOrder: turnOrder(game, state),
     votingOrder: votingOrder(game, state),
     objectives: state.objectives,
     secrets: state.secrets,
     laws: state.laws,
+    tyrant: state.tyrant,
+    edicts: state.edicts.map((e) => ({ ...e, active: e.id === 'censure' && !state.ended.slice(e.at).some((s) => s.phase === 'status') })),
+    held: state.held,
     points: state.points,
     totals: totals(game, state),
     custodiansTaken: custodiansTaken(state),
@@ -46,8 +49,9 @@ export function viewScreen(game: Game, play: PlayView | null = viewPlay(game)) {
   const { history: _, ...shown } = play ?? { history: null }
   return {
     version: game.version,
+    mode: game.mode,
     started: play !== null,
-    players: [...game.players].sort((a, b) => a.seat - b.seat).map((p) => ({ id: p.id, name: p.name, seat: game.setup === 'milty' && game.stage !== 'ready' ? null : p.seat, factionId: play ? (p.result?.factionId ?? null) : null, colourId: play ? (p.result?.colourId ?? null) : null })),
+    players: [...game.players].sort((a, b) => a.seat - b.seat).map((p) => ({ id: p.id, name: p.name, seat: (game.setup === 'milty' || game.mode === 'twilight') && game.stage !== 'ready' ? null : p.seat, factionId: play ? (p.result?.factionId ?? null) : null, kingId: play ? (p.result?.kingId ?? null) : null, colourId: play ? (p.result?.colourId ?? null) : null })),
     play: play ? (shown as Omit<PlayView, 'history'>) : null,
   }
 }

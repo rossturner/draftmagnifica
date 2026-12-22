@@ -15,8 +15,11 @@ import { copy } from '../copy.ts'
 import { FactionIcon } from '../factions/FactionIcon.tsx'
 import { inSentence, shortName, useColourName, useFactionName } from '../factions/names.ts'
 import { gold, ownRow, playerColours } from '../theme.ts'
-import { bySeat, type Game, type GamePlayer, myPlayer, ordinal, seatLabel } from './model.ts'
+import { bySeat, type Game, type GamePlayer, inTwilight, myPlayer, ordinal, seatLabel } from './model.ts'
 import { PlayerSentence } from './PlayerName.tsx'
+import { ResultIcon } from './ResultIcon.tsx'
+import { useResultName } from './useResultName.ts'
+import { Components } from '../twilight/Components.tsx'
 import { StartGame } from '../play/StartGame.tsx'
 
 const d = copy.game.day
@@ -72,6 +75,7 @@ function Yours({ game, me }: { game: Game; me: GamePlayer }) {
 
 function Table({ game }: { game: Game }) {
   const names = useNames()
+  const resultName = useResultName()
   const seated = bySeat(game.players)
   return (
     <Box>
@@ -80,9 +84,10 @@ function Table({ game }: { game: Game }) {
       </Typography>
       <List dense disablePadding aria-label={d.table}>
         {seated.map((player) => {
-          const { factionId, colourId } = player.result!
+          const { colourId } = player.result!
           const speaker = game.speakerPlayerId === player.id
-          const label = seatLabel(game, player, { faction: names.faction(factionId), colour: names.colour(colourId) })
+          const shown = resultName(player.result) ?? ''
+          const label = seatLabel(game, player, { faction: shown, colour: names.colour(colourId) })
           return (
             <ListItem
               key={player.id}
@@ -98,14 +103,14 @@ function Table({ game }: { game: Game }) {
               <Typography variant="caption" color="textSecondary" sx={{ width: 56, flexShrink: 0 }}>
                 {d.seat(player.seat!)}
               </Typography>
-              <FactionIcon factionId={factionId!} size={32} />
+              <ResultIcon game={game} player={player} size={32} />
               <Box sx={{ flexGrow: 1 }}>
                 <Typography sx={{ fontWeight: 700, lineHeight: 1.2 }}>
                   {player.name}
                   {speaker ? `${copy.symbols.separator}${t.speakerLabel}` : ''}
                 </Typography>
                 <Typography variant="body2" color="textSecondary">
-                  {shortName(names.faction(factionId))}
+                  {shortName(shown)}
                 </Typography>
               </Box>
               <Chip
@@ -232,10 +237,16 @@ export function GameDay({ game }: { game: Game }) {
   const me = myPlayer(game)
   return (
     <Stack spacing={3}>
-      <StartGame game={game} />
-      {me?.result?.factionId && <Yours game={game} me={me} />}
-      <Table game={game} />
-      {game.setup !== 'milty' && <How game={game} />}
+      {inTwilight(game) ? (
+        <Components game={game} />
+      ) : (
+        <>
+          <StartGame game={game} />
+          {me?.result?.factionId && <Yours game={game} me={me} />}
+          <Table game={game} />
+          {game.setup !== 'milty' && <How game={game} />}
+        </>
+      )}
     </Stack>
   )
 }

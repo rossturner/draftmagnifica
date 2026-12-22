@@ -1,7 +1,7 @@
 import { Accordion, AccordionDetails, AccordionSummary, Box, Typography } from '@mui/material'
 import { copy } from '../copy.ts'
 import { useCatalogue } from '../queries.ts'
-import { type Game, miltyOf } from './model.ts'
+import { type Game, miltyOf, twilightOf } from './model.ts'
 
 const a = copy.game.about
 const f = copy.form
@@ -10,22 +10,45 @@ export function About({ game }: { game: Game }) {
   const { data: catalogue } = useCatalogue()
   const expansions = game.expansionIds.map((id) => catalogue?.expansions.find((e) => e.id === id)?.name ?? id)
   const milty = miltyOf(game)
+  const twilight = twilightOf(game)
   const common: [string, string[]][] = [
     [a.players, [String(game.players.length)]],
     [a.expansions, expansions.length ? expansions : [a.baseOnly]],
   ]
   const end: [string, string[]][] = [
     ...(game.play ? [[f.victoryPoints, [String(game.victoryPoints)]] as [string, string[]]] : []),
-    [a.colours, [{ faction: f.cards.colours.faction.title, players: f.cards.colours.players.title, random: f.coloursRandom }[game.colourMode]]],
+    [a.colours, [twilight ? a.colourFromKing : { faction: f.cards.colours.faction.title, players: f.cards.colours.players.title, random: f.coloursRandom }[game.colourMode]]],
   ]
-  const rows: [string, string[]][] = milty
+  const slices: [string, string[]] = milty ? [copy.milty.slices, [f.styleCards[milty.style].title, a.sliceCount(milty.sliceCount), ...(milty.source === 'pasted' ? [a.slicesPasted] : [])]] : ['', []]
+  const pickOrder: [string, string[]] = [f.pickOrder, [milty?.orderMode === 'manual' ? a.pickOrderManual : f.pickOrderCards.random.title]]
+  const rows: [string, string[]][] = twilight && !milty
+    ? [
+        ...common,
+        [f.setup, [a.twilight]],
+        [a.dealing, [a.dealt[twilight.dealing]]],
+        [a.systems, [a.systemsBy[game.systemMode]]],
+        [a.seats, [a.seatsFromCards]],
+        ...end,
+      ]
+    : twilight && milty
+    ? [
+        ...common,
+        [f.setup, [f.cards.setup.twilightsFallMilty.title]],
+        slices,
+        [copy.milty.packsTitle, [a.packs(twilight.packCount ?? game.players.length)]],
+        [a.dealing, [a.dealt[twilight.dealing]]],
+        pickOrder,
+        [a.seats, [a.seatsFromCards]],
+        ...end,
+      ]
+    : milty
     ? [
         ...common,
         [f.setup, [copy.milty.title]],
-        [copy.milty.slices, [f.styleCards[milty.style].title, a.sliceCount(milty.sliceCount), ...(milty.source === 'pasted' ? [a.slicesPasted] : [])]],
+        slices,
         [copy.milty.pool, [a.poolSize(milty.poolSize)]],
         [copy.milty.bans, [milty.bans ? a.bansOn : a.bansOff]],
-        [f.pickOrder, [milty.orderMode === 'manual' ? a.pickOrderManual : f.pickOrderCards.random.title]],
+        pickOrder,
         ...end,
       ]
     : [

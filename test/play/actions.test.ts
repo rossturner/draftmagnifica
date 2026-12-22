@@ -16,6 +16,12 @@ describe('refusing what does not fit', () => {
     expect(failure(() => act(game, { kind: 'points', source: 'seed-of-an-empire', players })).code).toBe('invalid')
   })
 
+  it('has no tyrant or edict in a standard game', () => {
+    const game = started()
+    expect(failure(() => act(game, { kind: 'tyrant', playerId: seat(game, 1) })).code).toBe('invalid')
+    expect(failure(() => act(game, { kind: 'edict', edict: 'bless' })).code).toBe('invalid')
+  })
+
   it('refuses to end a turn that has already ended', () => {
     const game = next(chooseAll(started()))
     const ended = act(game, { kind: 'endTurn', playerId: seat(game, 1) })

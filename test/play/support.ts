@@ -6,7 +6,7 @@ import { newGame, organiser } from '../draft/support.ts'
 const factions = ['naalu-collective', 'federation-of-sol', 'xxcha-kingdom', 'emirates-of-hacan', 'titans-of-ul', 'argent-flight']
 export const readyToPlay = (count = 6, expansionIds = ['pok']): Game => {
   const game = newGame(count, { method: 'assigned', expansionIds })
-  const result = (i: number) => ({ factionId: factions[i] ?? `base-${i + 1}`, colourId: `c${i}`, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true })
+  const result = (i: number) => ({ factionId: factions[i] ?? `base-${i + 1}`, colourId: `c${i}`, kingId: null, homeId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: true })
   return { ...game, stage: 'ready', speakerPlayerId: game.players[2]!.id, players: game.players.map((p, i) => ({ ...p, result: result(i) })) }
 }
 let count = 0

@@ -61,7 +61,7 @@ export function checkSettings(settings: Settings, playerCount: number, catalogue
     }
   }
   checkPlayerCount(settings.expansionIds, playerCount)
-  if (settings.setup === 'milty') return
+  if (settings.setup === 'milty' || settings.mode === 'twilight') return
   if (settings.method === 'dealt_sets') {
     const max = maxSetSize(settings.expansionIds, playerCount, catalogue)
     if (settings.setSize === null || settings.setSize < 2 || settings.setSize > max) {

@@ -5,7 +5,7 @@ import { names, organiser, player, view } from '../test/fixtures.ts'
 import { refuse, reading, renderAt } from '../test/render.tsx'
 import { latestSocket } from '../test/socket.ts'
 
-const result = { factionId: 'winnu', colourId: 'red', rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false }
+const result = { factionId: 'winnu', colourId: 'red', kingId: null, homeId: null, rankReceived: null, drawPosition: null, priorityPosition: null, byOrganiser: false }
 const building = (changes: object = {}, game: object = {}) =>
   view({
     stage: 'ready', method: 'assigned', systemMode: 'players', handMode: 'passed', speakerPlayerId: 'p1',

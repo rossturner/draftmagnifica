@@ -81,6 +81,11 @@ const likeness = (id: string) => {
 }
 export const isForced = (choices: readonly Offer[]) => new Set(choices.map(({ tile, key }) => `${likeness(tile)} ${key}`)).size === 1
 
+export function homeSystemWithPlanetsOf(factionId: string) {
+  const own = tiles.filter((t) => t.faction === factionId)
+  return own.find((t) => t.planets.length > 0) ?? own[0]
+}
+
 export const homeTileOf = (factionId: string): string | undefined => {
   const tile = tiles.find((t) => t.faction === factionId)
   return tile && homeOf(tile.id)
