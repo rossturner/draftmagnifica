@@ -1,7 +1,7 @@
 import { Box, Button, Stack, Typography } from '@mui/material'
 import { copy } from '../copy.ts'
 import { type Game, playerName } from '../game/model.ts'
-import { acting, takenBy } from '../milty/miltyModel.ts'
+import { takenBy } from '../milty/miltyModel.ts'
 import { CardIcon, PartsRow } from './CardParts.tsx'
 import { useCardName } from './useCardName.ts'
 
@@ -24,8 +24,7 @@ export function PackCards({ cards }: { cards: readonly string[] }) {
   )
 }
 
-export function Packs({ game, busy, onPick }: { game: Game; busy: boolean; onPick: (pack: number) => void }) {
-  const canTake = !!acting(game)?.needs.includes('pack')
+export function Packs({ game, canTake, busy, onPick }: { game: Game; canTake: boolean; busy: boolean; onPick: (pack: number) => void }) {
   return (
     <Box>
       <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>

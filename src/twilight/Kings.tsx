@@ -2,13 +2,12 @@ import { Box, Button, Typography } from '@mui/material'
 import { kings } from '../../worker/twilight/cards.ts'
 import { copy } from '../copy.ts'
 import { type Game, playerName } from '../game/model.ts'
-import { acting, takenBy } from '../milty/miltyModel.ts'
+import { takenBy } from '../milty/miltyModel.ts'
 import { KingCard } from './KingRanking.tsx'
 
 const words = copy.milty
 
-export function Kings({ game, busy, onPick }: { game: Game; busy: boolean; onPick: (kingId: string) => void }) {
-  const canTake = !!acting(game)?.needs.includes('king')
+export function Kings({ game, canTake, busy, onPick }: { game: Game; canTake: boolean; busy: boolean; onPick: (kingId: string) => void }) {
   return (
     <Box>
       <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>

@@ -17,7 +17,7 @@ import { useBusy } from '../live/busy.ts'
 import { GameDetails } from '../play/GameDetails.tsx'
 import { Kings } from '../twilight/Kings.tsx'
 import { Packs } from '../twilight/Packs.tsx'
-import { acting, type Pick, sliceLetter, snake, takenBy, usePickLabel } from './miltyModel.ts'
+import { canPick, type Kind, type Pick, sliceLetter, snake, takenBy, usePickLabel } from './miltyModel.ts'
 import { MiltyPlayers } from './MiltyPlayers.tsx'
 import { MiltySeats, useSeatsMap } from './MiltySeats.tsx'
 import { PickConfirm } from './PickConfirm.tsx'
@@ -37,16 +37,18 @@ const icons = {
   players: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5',
 }
 
-function TurnCard({ game }: { game: Game }) {
+function TurnCard({ game, kinds, pickingFor, onPickFor }: { game: Game; kinds: readonly Kind[]; pickingFor: boolean; onPickFor: (on: boolean) => void }) {
   const { turn, order } = game.milty!
   if (!turn) return null
   const mine = turn.playerId === game.me?.playerId
-  const actor = acting(game)
   return (
     <Box>
       <Typography color="textSecondary">{words.pickOf(turn.position + 1, order.length * 3)}</Typography>
       <Typography variant="h6" component="p" role="status">{mine ? words.yourTurn : <PlayerSentence say={words.theirTurn} game={game} playerId={turn.playerId} />}</Typography>
-      {actor && <Typography>{words.choose(actor.needs.map((kind) => words.kindNames[kind]))}</Typography>}
+      {kinds.length > 0 && <Typography>{!mine && words.confirm.for(playerName(game, turn.playerId)) + ' '}{words.choose(kinds.map((kind) => words.kindNames[kind]))}</Typography>}
+      {game.isOrganiser && !mine && (
+        <Button variant="outlined" onClick={() => onPickFor(!pickingFor)} sx={{ mt: 1.5 }}>{pickingFor ? words.confirm.cancel : words.pickFor(playerName(game, turn.playerId))}</Button>
+      )}
     </Box>
   )
 }
@@ -74,8 +76,7 @@ function Titled({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Slices({ game, columns, busy, onPick, onSystem }: { game: Game; columns: string; busy: boolean; onPick: (pick: Pick) => void; onSystem: (tile: string) => void }) {
-  const canTake = !!acting(game)?.needs.includes('slice')
+function Slices({ game, columns, canTake, busy, onPick, onSystem }: { game: Game; columns: string; canTake: boolean; busy: boolean; onPick: (pick: Pick) => void; onSystem: (tile: string) => void }) {
   return (
     <Titled title={words.slices}>
       <Box sx={{ display: 'grid', gridTemplateColumns: columns, gap: 2 }}>
@@ -93,10 +94,9 @@ function Slices({ game, columns, busy, onPick, onSystem }: { game: Game; columns
   )
 }
 
-function Factions({ game, busy, onPick }: { game: Game; busy: boolean; onPick: (pick: Pick) => void }) {
+function Factions({ game, canTake, busy, onPick }: { game: Game; canTake: boolean; busy: boolean; onPick: (pick: Pick) => void }) {
   const name = useFactionName()
   const label = usePickLabel()
-  const canTake = !!acting(game)?.needs.includes('faction')
   return (
     <Titled title={words.factionsTitle}>
       <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 1.5 }}>
@@ -146,17 +146,19 @@ export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
   const busy = change.isPending
   const param = { gameId: game.id }
   const turn = milty.turn
+  const [pickingFor, setPickingFor] = useState<number | null>(null)
+  const kinds = canPick(game, pickingFor)
   const ask = (next: Pick) => {
     if (!turn || busy) return
     change.reset()
     setPick({ pick: next, position: turn.position, playerId: turn.playerId })
   }
-  const send = ({ pick: chosen, position }: { pick: Pick; position: number }) => change.mutate(() => answer(api.games[':gameId'].milty.picks.$post({ param, json: { position, pick: chosen } })))
+  const send = ({ pick: chosen, position }: { pick: Pick; position: number }) => change.mutate(() => answer(api.games[':gameId'].milty.picks.$post({ param, json: { position, pick: chosen } })), { onSuccess: () => setPickingFor(null) })
   const takeBack = () => change.mutate(() => answer(api.games[':gameId'].milty.picks.undo.$post({ param, json: { position: milty.picks.length } })))
   const top = (
     <>
       {change.error && <Alert severity="error">{change.error.message}</Alert>}
-      <TurnCard game={game} />
+      <TurnCard game={game} kinds={kinds} pickingFor={pickingFor !== null && pickingFor === turn?.position} onPickFor={(on) => setPickingFor(on && turn ? turn.position : null)} />
       {milty.canTakeBack && (
         <Box>
           <Button variant="outlined" disabled={change.isPending} onClick={takeBack}>{game.isOrganiser ? words.undo : words.takeBack}</Button>
@@ -165,10 +167,10 @@ export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
     </>
   )
   const showTile = (tile: string) => setSystem({ tile })
-  const seats = drawn && <MiltySeats game={game} drawn={drawn} wide={wide} busy={busy} onPick={ask} onSystem={(key) => setSystem({ key })} />
+  const seats = drawn && <MiltySeats game={game} drawn={drawn} wide={wide} kinds={kinds} busy={busy} onPick={ask} onSystem={(key) => setSystem({ key })} />
   const players = <MiltyPlayers game={game} wide={wide} />
-  const packs = <Packs game={game} busy={busy} onPick={(pack) => ask({ kind: 'pack', pack })} />
-  const kings = <Kings game={game} busy={busy} onPick={(kingId) => ask({ kind: 'king', kingId })} />
+  const packs = <Packs game={game} canTake={kinds.includes('pack')} busy={busy} onPick={(pack) => ask({ kind: 'pack', pack })} />
+  const kings = <Kings game={game} canTake={kinds.includes('king')} busy={busy} onPick={(kingId) => ask({ kind: 'king', kingId })} />
   if (!turn) {
     return (
       <Stack spacing={3}>
@@ -185,12 +187,12 @@ export function MiltyDraft({ game, intro }: { game: Game; intro: string }) {
           {top}
           <NextPickers game={game} />
           {{
-            slices: <Slices game={game} columns={wide ? 'repeat(auto-fill, minmax(300px, 1fr))' : 'minmax(0, 1fr)'} busy={busy} onPick={ask} onSystem={showTile} />,
+            slices: <Slices game={game} columns={wide ? 'repeat(auto-fill, minmax(300px, 1fr))' : 'minmax(0, 1fr)'} canTake={kinds.includes('slice')} busy={busy} onPick={ask} onSystem={showTile} />,
             seats,
             map: seats,
             packs,
             kings,
-            factions: <Stack spacing={2}><Factions game={game} busy={busy} onPick={ask} /><Bans game={game} /></Stack>,
+            factions: <Stack spacing={2}><Factions game={game} canTake={kinds.includes('faction')} busy={busy} onPick={ask} /><Bans game={game} /></Stack>,
             players: (
               <Box sx={{ display: 'grid', gridTemplateColumns: wide && game.isOrganiser ? '7fr 5fr' : 'minmax(0, 1fr)', gap: 3, alignItems: 'start' }}>
                 <Stack spacing={2} sx={{ minWidth: 0 }}><PickOrder game={game} />{players}</Stack>

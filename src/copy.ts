@@ -399,6 +399,7 @@ export const copy = {
     choose: (kinds: string[]) => `Choose ${either(kinds)}.`,
     kindNames: { faction: 'a faction', slice: 'a slice', seat: 'a seat', pack: 'a pack', king: 'a King' },
     theirTurn: (name: string) => `${name} is choosing`,
+    pickFor: (name: string) => `Pick for ${name}`,
     pickOrder: 'Pick order',
     factionsTitle: 'Factions',
     seatsTitle: 'Seats',

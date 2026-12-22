@@ -140,6 +140,7 @@ System tiles:
   - [x] The pool: the factions left after the bans, cut to the size the organiser chose.
   - [x] Snake picks: each player in turn picks a faction, a slice or a seat, and ends with all three.
   - [x] Confirmation: a pick is confirmed before it is sent, for the turn it was opened on.
+  - [x] Picking for a player: on another player's turn the organiser sees what the players see, with one button to pick for that player. It covers that turn only.
   - [x] Take-back: the last pick can be taken back, by the player or the organiser, until the game is in play.
   - [x] The end of the draft: seats, factions, colours, speaker (seat 1) and the map are set from the picks, and the game moves to game day.
   - [x] The pick order: drawn at random, or set by the organiser.

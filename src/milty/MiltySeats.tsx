@@ -9,7 +9,7 @@ import { GameMapView, LargeMap, MapActions } from '../game/GameMap.tsx'
 import { gameMap } from '../game/gameMap.ts'
 import { type Game, playerName } from '../game/model.ts'
 import { systemsOn } from '../map/scene.ts'
-import { acting, factionOf, type Pick, sliceLetter, sliceOf, takenBy } from './miltyModel.ts'
+import { factionOf, type Kind, type Pick, sliceLetter, sliceOf, takenBy } from './miltyModel.ts'
 
 const words = copy.milty
 
@@ -26,7 +26,7 @@ function useDrawn(game: Game) {
 export type SeatsMap = NonNullable<ReturnType<typeof useDrawn>>
 export { useDrawn as useSeatsMap }
 
-export function MiltySeats({ game, drawn, wide, busy, onPick, onSystem }: { game: Game; drawn: SeatsMap; wide: boolean; busy: boolean; onPick: (pick: Pick) => void; onSystem: (key: string) => void }) {
+export function MiltySeats({ game, drawn, wide, kinds, busy, onPick, onSystem }: { game: Game; drawn: SeatsMap; wide: boolean; kinds: readonly Kind[]; busy: boolean; onPick: (pick: Pick) => void; onSystem: (key: string) => void }) {
   const heading = useId()
   const [enlarged, setEnlarged] = useState(false)
   const board = (select: (key: string | null) => void, open: string[]) => (
@@ -53,8 +53,7 @@ export function MiltySeats({ game, drawn, wide, busy, onPick, onSystem }: { game
     )
   }
   const homes = homesInOrder(drawn.map.spaces)
-  const turn = acting(game)
-  const canTake = !!turn?.needs.includes('seat')
+  const canTake = kinds.includes('seat')
   const free = homes.flatMap((home, seat) => (takenBy(game, 'seat', seat) ? [] : [{ key: spaceKey(home), seat }]))
   const select = (key: string | null) => {
     if (!key) return

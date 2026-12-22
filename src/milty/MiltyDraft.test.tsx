@@ -35,6 +35,7 @@ it('sends the pick for the turn the confirmation was opened on', async () => {
   let fetched = 0
   const moved = { picks: [{ kind: 'slice', slice: 0, playerId: 'p5', madeBy: 'player' }], turn: { playerId: 'p3', position: 1 } }
   const { user, calls } = renderAt('/game/g1', { ...organiser, 'GET /api/games/g1': () => ({ ...drafting(++fetched > 1 ? moved : {}), version: fetched, isOrganiser: true, me: null }), 'POST /api/games/g1/milty/picks': drafting() })
+  await user.click(await screen.findByRole('button', { name: /^Pick for/ }))
   const card = await screen.findByRole('region', { name: 'Slice B' })
   await user.click(within(card).getByRole('button', { name: 'Take slice B' }))
   const dialog = await screen.findByRole('dialog', { name: 'Take slice B?' })
@@ -58,4 +59,18 @@ it('takes a pack of reference cards in Twilight’s Fall', async () => {
   await user.click(await screen.findByRole('button', { name: 'Take pack 2' }))
   await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Take pack 2' }))
   await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ position: 0, pick: { kind: 'pack', pack: 1 } }))
+})
+
+it('offers the organiser another player’s picks only after they ask to pick for them, and for that turn only', async () => {
+  const game = { ...drafting(), isOrganiser: true, me: null }
+  const next = { ...drafting({ picks: [{ kind: 'slice', slice: 1, playerId: 'p5', madeBy: 'organiser' }], turn: { playerId: 'p3', position: 1 } }), version: 2, isOrganiser: true, me: null }
+  const { user, calls } = renderAt('/game/g1', { ...organiser, 'GET /api/games/g1': game, 'POST /api/games/g1/milty/picks': next })
+  const enter = await screen.findByRole('button', { name: /^Pick for/ })
+  expect(screen.queryByRole('button', { name: /^Take/ })).toBeNull()
+  await user.click(enter)
+  await user.click(screen.getByRole('button', { name: 'Take slice B' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Take slice B' }))
+  await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ position: 0, pick: { kind: 'slice', slice: 1 } }))
+  await screen.findByRole('button', { name: 'Pick for Priya' })
+  expect(screen.queryByRole('button', { name: /^Take slice/ })).toBeNull()
 })

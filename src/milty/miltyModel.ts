@@ -35,10 +35,10 @@ export function snake(game: Game): string[] {
 
 export type Pick = MiltyPickInput
 
-export function acting(game: Game) {
+export function canPick(game: Game, pickingFor: number | null): readonly Kind[] {
   const turn = game.milty?.turn
-  if (!turn || (turn.playerId !== game.me?.playerId && !game.isOrganiser)) return null
-  return { ...turn, needs: needs(game, turn.playerId), forOther: turn.playerId !== game.me?.playerId }
+  const allowed = !!turn && (turn.playerId === game.me?.playerId || (game.isOrganiser && turn.position === pickingFor))
+  return allowed ? needs(game, turn.playerId) : []
 }
 
 export const pickOf = (game: Game, playerId: string, kind: Kind) => game.milty?.picks.find((p) => p.playerId === playerId && p.kind === kind)
