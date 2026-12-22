@@ -268,7 +268,7 @@ Selecting a system already on the map, or "System details" for the one chosen fr
 
 **System tile data.** The tiles are a fixed set, so they live in code and not in the database. `worker/map/tiles.ts` lists every tile by its number: its expansion, type, home faction, wormholes, anomalies, hyperlane edges, and each planet with its values and where it sits on the tile. The Worker and the pages both import it. A saved map refers to tiles by number, so a number is never reused or changed. `placedByRule` names the tiles the rules place, which are Mecatol Rex (18 and 112), the Muaat supernova (81) and Mallice (82). `drawable` says whether a tile can be drawn at random into a map: only blue and red tiles that are not placed by rule. The tile picker and the map string reader use the same list. Numbers 1 to 124 are the ones printed on the tiles, and Uncharted Space uses 4253 to 4276 as other tools do. The Discordant Stars home systems follow TI4 Lab's numbers, 4200 to 4233. The Milty draft generator numbers the last nine of them differently, and the Tabletop Playground mod uses 3201 to 3235, so importing a map from another tool has to translate those.
 
-**Seat values.** No published win rates support any way of scoring a seat, so the usual values in `value.ts` are a judgement. They follow how the owner judges a seat: how many planets are near home, the numbers on them, and legendary planets. Technology specialties are worth something, but less than a planet's resources or influence. Wormholes are worth nothing, and anomalies are mostly a cost.
+**Seat values.** No published win rates support any way of scoring a seat, so the usual values in `value.ts` are a judgement. They follow how an experienced player judges a seat: how many planets are near home, the numbers on them, and legendary planets. Technology specialties are worth something, but less than a planet's resources or influence. Wormholes are worth nothing, and anomalies are mostly a cost.
 
 - **Planets:** 0.8 for each resource or 0.9 for each influence, whichever number is higher, a little for the lower number, and 0.5 for the planet itself. The lower number adds 0.2 for each influence, because planets give votes as well as being spent, and 0.1 for each resource. Any more would make a 2/3 planet worth more than a 3/3.
 - **Extras:** 1.5 for a legendary planet and 0.5 for a technology specialty.
@@ -306,7 +306,7 @@ Text people read follows one standard. All of it lives in `src/copy.ts`, except 
 
 **Headings and labels** name the thing with its ordinary noun: "Seating plan", not "Where everyone sits"; "Factions offered", not "What each player was offered". This covers buttons, form labels, table columns and dialog sections too. A button is a verb and that noun: "Edit scoring".
 
-**The owner's own paragraph**, shown above the steps in ban and rank games and used exactly as written:
+**The ban and rank paragraph**, shown above the steps in ban and rank games and used exactly as written:
 
 > In this game, first players may optionally ban a faction. Then players can choose from all of the factions that remain, with ranked preferences. Not banning a faction means that your choices will have priority over those players who do ban a faction.
 

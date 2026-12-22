@@ -12,7 +12,7 @@ Write a test when a plausible mistake would cause one of these, and nobody would
 - **Someone locked out.** A link or a sign-in stops working.
 - **An action that stops working.** A button sends the wrong thing, or nothing.
 
-A bug that reached the owner earns a test only if it is one of these.
+A bug that reached people using the site earns a test only if it is one of these.
 
 ## What does not
 

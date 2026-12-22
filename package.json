@@ -2,6 +2,8 @@
   "name": "draftmagnifica",
   "private": true,
   "version": "0.0.0",
+  "license": "MIT",
+  "repository": "github:rossturner/draftmagnifica",
   "type": "module",
   "scripts": {
     "dev": "cf dev",

@@ -114,7 +114,7 @@ Names follow the publisher's spelling. FFG prefixes most names with "The". Store
 
 ### Council Keleres: to be added as a normal faction
 
-The first version left Keleres out of every draft for the reasons below. In December 2026 the owner decided to offer it like any other Thunder's Edge faction (see the roadmap), so these are the problems the design has to solve, not reasons to leave it out.
+The first version left Keleres out of every draft for the reasons below. In December 2026 it was decided to offer it like any other Thunder's Edge faction (see the roadmap), so these are the problems the design has to solve, not reasons to leave it out.
 
 **The Council Keleres** comes from Codex III and is included in TE. Its faction ability "The Tribunii" says: "During setup, choose an unplayed faction from among the Mentak, the Xxcha, and The Argent Flight; take that faction's home system, command tokens, and control markers." It also takes the matching Keleres hero.
 
@@ -200,7 +200,7 @@ DS factions don't use "The" in the DS reference. Some tools add it.
 
 Player pieces come in red, blue, yellow, purple, green and black in the base game. PoK adds orange and pink. TE's neutral units are grey.
 
-The lists below come from the main colours of each faction's icon in `public/factions/`, best first, leaving out the black, white and grey of outlines. They are a judgement, not a rule of the game, and the owner agreed them in December 2026. A few differ from the colour people usually play: the Yssaril icon has no green and the Winnu icon has no purple. Five factions whose icons show one colour keep a second from AsyncTI4's `preferredColours` lists as a fallback: Mahact, Naaz-Rokha, Nekro, the Cabal and Deepwrought. Edyn, Kortali and Kolume have silver or grey icons, so they are given black.
+The lists below come from the main colours of each faction's icon in `public/factions/`, best first, leaving out the black, white and grey of outlines. They are a judgement, not a rule of the game, and they were agreed in December 2026. A few differ from the colour people usually play: the Yssaril icon has no green and the Winnu icon has no purple. Five factions whose icons show one colour keep a second from AsyncTI4's `preferredColours` lists as a fallback: Mahact, Naaz-Rokha, Nekro, the Cabal and Deepwrought. Edyn, Kortali and Kolume have silver or grey icons, so they are given black.
 
 The site's `faction_colour` table holds these lists.
 
@@ -363,15 +363,15 @@ The site follows this table. These points are the site's own and not from the ru
 - **Neutral units.** The TE rulebook lists "63 Plastic Neutral Units" and a neutral unit reference card. That card covers every unit type: flagship, war sun, dreadnought, carrier, cruiser, destroyer, fighter, infantry, mech, PDS and space dock. 63 is also the per-colour count in PoK. *Inference:* the grey set probably matches a player colour, but its exact breakdown by unit type is unconfirmed. In normal TE games the neutral units are used on the board, so using them as a 9th colour leaves TE short of neutrals. A BoardGameGeek thread ("Components without a use?") mentions this trade-off; it was seen only in a search summary, because the page blocks automated reading.
 - No published source was found for a 9th set of player-colour cards (technology, unit upgrades, promissory notes) or for a complete physical 9-player rules document.
 
-**From the project owner** (not found in any published source):
+**From the project's maintainer** (not found in any published source):
 - The official limit is 8.
 - TE's grey neutral ships can serve as a 9th player's units, and several homebrew rule sets have done this.
 - A 9th player also needs a set of player-colour cards (technology, unit upgrades, promissory notes) and a 9th strategy card.
-- The owner recommends moving Imperial to 9 so that it stays last, and putting the new card elsewhere. Making the new card number 8 would need the fewest other changes. The Tispoon Ten set supports keeping Imperial last. RiftSet and Untangled Space instead add their new card at 9, after Imperial.
+- The maintainer recommends moving Imperial to 9 so that it stays last, and putting the new card elsewhere. Making the new card number 8 would need the fewest other changes. The Tispoon Ten set supports keeping Imperial last. RiftSet and Untangled Space instead add their new card at 9, after Imperial.
 
 **What a 9-player game needs.** *Inference:* base game + PoK for colours 1-8 + TE for the grey 9th set (or plastic from another source), plus homebrew cards. No source documents a 9-player game with TE alone. Without PoK there are only 6 colours plus grey.
 
-**The project owner's candidate 9-player boards** (homebrew, not yet chosen):
+**The maintainer's candidate 9-player boards** (homebrew, not yet chosen):
 
 | Candidate | Systems (excluding homes and Rex) | Hyperlane tiles |
 |---|---|---|
@@ -379,7 +379,7 @@ The site follows this table. These points are the site's own and not from the ru
 | 2. 6 per player, unbalanced but space around Rex | 54 | 9, six of them forming the ring around Rex |
 | 3. 7 per player (very large) | 63 | 12, six of them around Rex |
 
-All three have Mecatol Rex in the centre and homes P1-P9. All reach ring 5 on only part of the edge, so they aren't complete hexagons. Cells use axial (q, r) coordinates, and each hyperlane tile lists the pairs of edges it connects. Hyperlanes are labelled in the owner's own scheme (e.g. "R2C3 front").
+All three have Mecatol Rex in the centre and homes P1-P9. All reach ring 5 on only part of the edge, so they aren't complete hexagons. Cells use axial (q, r) coordinates, and each hyperlane tile lists the pairs of edges it connects. Hyperlanes are labelled in the maintainer's own scheme (e.g. "R2C3 front").
 
 **Are there enough tiles?** Counted from milty's tile data, excluding homes, Mecatol, Creuss Gate, Mallice, the Muaat supernova and hyperlanes:
 
@@ -414,7 +414,7 @@ This is the format used by the Tabletop Simulator TI4 mod and its successor on T
 
 - Tile numbers are separated by spaces (commas are also accepted), for example `26 67 59 ...`.
 - **Order:** a spiral outward from the centre, ring by ring. Ring 1 has 6 positions, ring 2 has 12, ring 3 has 18, and ring *n* has 6*n*. Each ring starts directly above the centre and runs clockwise. This is confirmed in the KeeganW and ti4-lab code.
-- **Coordinates:** KeeganW uses axial (q, r) coordinates where +q is up, the same system as the owner's board explorer. Position 1 is (1, 0). Ring *n* starts at (*n*, 0).
+- **Coordinates:** KeeganW uses axial (q, r) coordinates where +q is up, the same system as the maintainer's drawings of those boards. Position 1 is (1, 0). Ring *n* starts at (*n*, 0).
 - **Mecatol Rex (18)** is implied at the start and left out. To put a different tile in the centre, start the string with it in braces, e.g. `{4}`.
 - **Home systems** are written as `0`, meaning "a player's home goes here". The string doesn't say which player.
 - **Empty positions** are written as `-1`.
@@ -423,10 +423,10 @@ This is the format used by the Tabletop Simulator TI4 mod and its successor on T
   - AsyncTI4 writes degrees: `83A120`.
 
   An importer should accept both.
-- **Edges** are numbered 0-5 clockwise from the top in the AsyncTI4, KeeganW and milty hyperlane data, and in the owner's board explorer.
+- **Edges** are numbered 0-5 clockwise from the top in the AsyncTI4, KeeganW and milty hyperlane data, and in the maintainer's drawings of those boards.
 - Only printed tiles can be named: there is no way to write a custom connection pattern.
 
-**Can it represent the owner's boards?** Partly filled outer rings and rotated hyperlanes are both representable. The TI4-TTPG parser works out positions for any ring number, so ring 5 is positions 61-90, and unused positions are written as `-1`. AsyncTI4's 9-player templates use ring 5 in this way. A custom hyperlane is only representable if it matches a printed tile and rotation.
+**Can it represent these boards?** Partly filled outer rings and rotated hyperlanes are both representable. The TI4-TTPG parser works out positions for any ring number, so ring 5 is positions 61-90, and unused positions are written as `-1`. AsyncTI4's 9-player templates use ring 5 in this way. A custom hyperlane is only representable if it matches a printed tile and rotation.
 
 Other formats exist:
 - ti4-lab writes Mecatol implicitly, separates tiles with commas, writes homes as `H{seat}`, open spaces as `_` and closed spaces as `X`, and rotations as `id:60`.

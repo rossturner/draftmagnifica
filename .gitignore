@@ -11,3 +11,6 @@ dist/
 .idea/
 .tiles/
 .superpowers/
+docs/superpowers/
+.claude/
+.playwright-mcp/

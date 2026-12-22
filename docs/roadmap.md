@@ -2,7 +2,7 @@
 
 What Draft Magnifica should do. This is the list to design and build from, so add to it when a requirement is agreed and correct it when one changes.
 
-A box is ticked when the feature works in the site as built. The site can be run locally with `npm run dev` and is not deployed yet. *Proposed* marks a suggestion that has not been agreed. Open decisions are collected at the end.
+A box is ticked when the feature works in the site as built. The site is live at https://draftmagnifica.com. *Proposed* marks a suggestion that has not been agreed. Open decisions are collected at the end.
 
 ## What the site is for
 

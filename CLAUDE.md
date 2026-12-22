@@ -1,8 +1,8 @@
 # Draft Magnifica
 
-A small site for organising games of Twilight Imperium 4th Edition before game day. An organiser creates a game, and each player opens a personal link to take part in the faction draft.
+A site for organising games of Twilight Imperium 4th Edition. An organiser creates a game, and each player opens a personal link to help choose the factions and build the map before game day. The site then keeps track of the game while it is played.
 
-See [README.md](README.md) for commands, database changes and deployment. Run `npm test`, `npm run lint` and `npm run build` before committing.
+This file holds the project's rules for AI coding agents, and they apply equally to people. See [README.md](README.md) for setup, commands, database changes and hosting. Run `npm test`, `npm run lint` and `npm run build` before committing.
 
 ## Read first
 
@@ -32,12 +32,13 @@ One Cloudflare Worker serves the React app and a Hono API under `/api`, with one
 
 - Organisers sign in with Google or Discord. There is no email sign-in.
 - Players have no accounts. Each has a reusable personal link that their browser remembers, and the organiser can re-copy or reset it.
-- The first version sends no email, so it needs no email provider.
+- The site sends no email, so it needs no email provider.
 
 ## Rules
 
 - Write few tests, each for a mistake that would matter: a wrong draft, a leaked choice, lost data, someone locked out, or a page action that stops working. Test it once, at the lowest level that can catch it, with the failing test first. Never test wording, styling, layout or that something is shown. Keep the whole run fast.
-- Deploy only when the owner asks. Otherwise commit locally and say the change is ready to deploy. The same goes for production database migrations and Worker secrets. How to deploy is in the README.
+- Never deploy, apply migrations to a production database or change Worker secrets unless the person you are working for asks for it. Otherwise say the change is ready to deploy.
+- Never commit secrets or personal details. Local secrets belong in `.dev.vars`, which git ignores.
 - Never persist JSON documents, either as a blob per entity or inside a column. Use relational tables with typed columns.
 - Don't poll for updates. The free plan has a daily request limit. Pages are told of changes over a live connection to the game's room, and fetch when they open, when the person returns to them, when the connection reopens, and after they submit. The shared screen alone fetches once a minute while its connection is lost.
 - After every saved change, tell the game's room. Never push anything hidden: before play only that the game changed, in play only the state of play.
