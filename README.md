@@ -86,8 +86,8 @@ In your OAuth app, allow the same redirect addresses as above with your own doma
 
 ## Licence and credits
 
-The code is available under the [MIT licence](LICENSE): use it, change it and share it as you like.
+The code is in the public domain under the [Unlicense](LICENSE): use it, change it and share it as you like, with no conditions.
 
-The licence does not cover material that belongs to other people. Twilight Imperium, its names, card text and faction symbols belong to Fantasy Flight Games, and Discordant Stars and Uncharted Space belong to their creators. The faction and King icons in `public/factions/` and `public/kings/` come from [AsyncTI4](https://github.com/AsyncTI4/TI4_map_generator_bot), as does much of the card data. The system tiles are drawn by this project.
+The licence does not cover art, or other material that belongs to other people. Twilight Imperium, its names, card text and faction symbols belong to Fantasy Flight Games, and Discordant Stars and Uncharted Space belong to their creators. The faction and King icons in `public/factions/` and `public/kings/` come from [AsyncTI4](https://github.com/AsyncTI4/TI4_map_generator_bot), as does much of the card data. The system tiles are drawn by this project.
 
 Draft Magnifica is a fan project and is not affiliated with Fantasy Flight Games.

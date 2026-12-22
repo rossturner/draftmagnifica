@@ -2,7 +2,7 @@
   "name": "draftmagnifica",
   "private": true,
   "version": "0.0.0",
-  "license": "MIT",
+  "license": "Unlicense",
   "repository": "github:rossturner/draftmagnifica",
   "type": "module",
   "scripts": {
