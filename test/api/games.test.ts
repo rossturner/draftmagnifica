@@ -410,6 +410,24 @@ describe("opening another player's link", () => {
     expect(entered.switched).toBe(false)
   })
 
+  it('takes the organiser to be the one player with their name, until they open another link', async () => {
+    const organiser = await signedIn()
+    const viewer = async (playerNames: string[]) => {
+      const { id } = await organiser.ok<{ id: string }>('POST', '/games', { ...newGame, playerNames })
+      const view = await organiser.ok<GameView>('GET', `/games/${id}`)
+      return { id, view, name: view.players.find((p) => p.id === view.me?.playerId)?.name ?? null }
+    }
+    expect((await viewer(['Marcus', 'Hannah', 'Priya'])).name).toBeNull()
+    expect((await viewer(['Olive', 'olive', 'Priya'])).name).toBeNull()
+    const { id, view, name } = await viewer(['Marcus', ' olive', 'Priya'])
+    expect(name).toBe('olive')
+    expect(view.isOrganiser).toBe(true)
+    const { links } = await organiser.ok<{ links: { playerId: string; url: string }[] }>('GET', `/games/${id}/links`)
+    const key = new URL(links[0]!.url).searchParams.get('key')!
+    expect(await organiser.ok<Entered>('POST', `/games/${id}/enter`, { key })).toEqual({ playerName: 'Marcus', switched: true })
+    expect((await organiser.ok<GameView>('GET', `/games/${id}`)).me!.playerId).toBe(links[0]!.playerId)
+  })
+
   it('tells the organiser when their browser switches player', async () => {
     const { organiser, id, players } = await setUp()
     await organiser.ok<Entered>('POST', `/games/${id}/enter`, { key: players[0]!.key })

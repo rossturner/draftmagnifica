@@ -51,20 +51,26 @@ export async function rememberedPlayer<P extends Linked>(c: Ctx, game: { id: str
   return key ? playerFromKey(c.env.LINK_SECRET, game, key) : null
 }
 
+const plain = (name: string) => name.trim().toLowerCase()
+
+function organisersPlayer(c: Ctx, game: Game): Player | null {
+  const organiser = c.get('organiser')
+  if (organiser?.id !== game.organiserId) return null
+  const namesakes = game.players.filter((p) => plain(p.name) === plain(organiser.displayName))
+  return namesakes.length === 1 ? namesakes[0]! : null
+}
+
+export const playerHere = async (c: Ctx, game: Game): Promise<Player | null> => (await rememberedPlayer(c, game)) ?? organisersPlayer(c, game)
+
 export async function isInGame(c: Ctx, game: { id: string; organiserId: string; players: Linked[] }): Promise<boolean> {
   return c.get('organiser')?.id === game.organiserId || (await rememberedPlayer(c, game)) !== null
 }
 
 export async function actorIn(c: Ctx, game: Game): Promise<Actor> {
   const player = await rememberedPlayer(c, game)
-  if (c.get('organiser')?.id === game.organiserId) {
-    if (!player) forgetPlayer(c, game.id)
-    return { organiser: true, playerId: player?.id ?? null }
-  }
-  if (!player) {
-    forgetPlayer(c, game.id)
-    throw new GameError('forbidden', 'Open your personal link to see this game.')
-  }
+  if (!player) forgetPlayer(c, game.id)
+  if (c.get('organiser')?.id === game.organiserId) return { organiser: true, playerId: (player ?? organisersPlayer(c, game))?.id ?? null }
+  if (!player) throw new GameError('forbidden', 'Open your personal link to see this game.')
   return { organiser: false, playerId: player.id }
 }
 

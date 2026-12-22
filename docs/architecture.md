@@ -133,7 +133,7 @@ Every route under `/api/games/:gameId` except `/enter` runs one of two middlewar
 - `access('anyone')`: loads the game (`findGame`) and identifies the caller (`actorIn`). The caller must be this game's organiser or hold a valid player cookie.
 - `access('manager')`: the same, then `requireManager`, so only the organiser gets through.
 
-`actorIn` returns an `Actor`: `{ organiser, playerId }`. A signed-in organiser is always the organiser. If that browser has also opened one of the game's player links, `playerId` is that player, which is how an organiser plays in their own game.
+`actorIn` returns an `Actor`: `{ organiser, playerId }`. A signed-in organiser is always the organiser. If that browser has also opened one of the game's player links, `playerId` is that player. If it has not, `playerId` is the one player whose name matches the organiser's account name, ignoring capitals. Either way an organiser can play in their own game.
 
 Every change goes through `changeGame(c, change)`:
 
@@ -179,7 +179,7 @@ Apart from the hidden map and the hand route, this holds for the organiser too. 
 - One browser can be a player in several games, because each game has its own cookie.
 - A cookie that no longer checks out is deleted.
 - The response to entering has a `switched` field, true when the browser was already remembered as a different player of the same game, so the page can say who it is now playing as.
-- An organiser who opens a player's link in their browser stays the organiser and also becomes that player, so one page shows both. There is no stored record of which player is the organiser: it is whichever player's link that browser last opened. The `player.is_organiser` column is no longer read and is written as 0 until a later migration drops it.
+- An organiser who opens a player's link in their browser stays the organiser and also becomes that player, so one page shows both. There is no stored record of which player is the organiser: it is whichever player's link that browser last opened, or otherwise the only player with the organiser's account name. The `player.is_organiser` column is no longer read and is written as 0 until a later migration drops it.
 
 All cookies are `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api`. Every API response sends `Cache-Control: no-store` and `Referrer-Policy: no-referrer`, and pages send `no-referrer` through `public/_headers`, so player keys don't leak through the Referer header. `hono/csrf` refuses cross-site requests that change things.
 

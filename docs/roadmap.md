@@ -24,7 +24,7 @@ The site is public. Anyone can sign in and organise games, so many groups may ha
 - [x] Players have no accounts. The organiser sends each player a personal link, and the player's browser remembers it.
 - [x] If a browser that remembers one player opens another player's link for the same game, it switches to the new player and says so.
 - [x] The organiser can copy a player's link again at any time, or reset it, which cancels the old link.
-- [x] The organiser plays by opening their own player link while signed in. Their page then shows the organiser controls and that player's steps together. Nobody has to say whether the organiser is playing.
+- [x] The organiser plays as the player who has the same name as their account. If no player does, or more than one, they open their own player link while signed in. Opening another player's link takes them to that player instead. Their page then shows the organiser controls and that player's steps together. Nobody has to say whether the organiser is playing.
 
 **Viewers.**
 - [ ] Anyone with the game's link can view the game page without being able to change anything. The organiser can turn this off. The viewer switch and the rest of the game page for viewers are not built. Only the shared screen is open to viewers.

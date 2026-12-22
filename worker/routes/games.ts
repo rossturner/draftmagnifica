@@ -34,7 +34,7 @@ import { chooseStarting, keepSplice, restartSplice, startSplice } from '../twili
 import { recordAction, startPlay, undoRecord } from '../play/actions.ts'
 import { viewScreen } from '../play/view.ts'
 import { room, tellDeleted } from '../live/tell.ts'
-import { access, chance, changeGame, findGame, isInGame, rememberedPlayer, requireManager, setPlayer } from '../game-access.ts'
+import { access, chance, changeGame, findGame, isInGame, playerHere, requireManager, setPlayer } from '../game-access.ts'
 import { body, schemas } from './validation.ts'
 
 type Change = (game: Game, catalogue: Catalogue, actor: Actor) => Game
@@ -97,7 +97,7 @@ export const gameRoutes = new Hono<AppEnv>()
     const { key } = c.req.valid('json')
     const player = await playerFromKey(c.env.LINK_SECRET, game, key)
     if (!player) throw new GameError('forbidden', 'This link no longer works. Ask the organiser for a new one.')
-    const previous = await rememberedPlayer(c, game)
+    const previous = await playerHere(c, game)
     setPlayer(c, game.id, key)
     const switched = previous !== null && previous.id !== player.id
     return c.json({ playerName: player.name, switched }, 200)

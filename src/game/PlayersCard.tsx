@@ -174,9 +174,11 @@ export function PlayersCard({ game, change }: { game: Game; change: Change }) {
             <Failed error={linksError} retry={() => void refetch()} />
           </Box>
         )}
-        <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
-          {p.playing}
-        </Typography>
+        {!game.me && (
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
+            {p.playing}
+          </Typography>
+        )}
         <List dense disablePadding>
           {game.players.map((each) => (
             <ListItem key={each.id} aria-label={each.name} disableGutters divider sx={{ gap: 1, flexWrap: 'wrap' }}>
