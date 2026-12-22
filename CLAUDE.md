@@ -10,9 +10,7 @@ See [README.md](README.md) for commands, database changes and deployment. Run `n
 - [Architecture and development practices](docs/architecture.md): the layers, the request path, secrecy, links and sign-in, the data model, the pages and the wording standard, testing and conventions. Read it before changing code.
 - [Testing strategy](docs/testing.md): what earns a test and what does not. Read it before adding one.
 - [Twilight Imperium reference](docs/twilight-imperium.md): the game, its expansions, faction lists and player counts. Check it before writing anything that depends on game rules or faction data.
-- [TI4 Lab (tidraft.com)](docs/tidraft.md): how an existing TI4 draft tool works, with ideas worth considering.
 - [Material UI documentation index](https://mui.com/material-ui/llms.txt): the pages use Material UI 9. Fetch this index, then the `.md` page it lists for the component or theming topic, before writing MUI code. Don't rely on memory of older versions.
-- [Tech stack and decisions](<Small site on Cloudflare Workers + D1 tech stack and decisions.md>): the stack, repository layout, migration workflow and platform limits. The sections below override it where they differ.
 
 ## Architecture in brief
 
@@ -30,7 +28,7 @@ One Cloudflare Worker serves the React app and a Hono API under `/api`, with one
 - `src/`: the pages. `copy.ts` holds every piece of text people read, `game/` is the game page, and `useChange` in `src/game/useChange.ts` is how a page changes a game. Every control that changes a game uses it, except deleting a game, which returns no game.
 - `test/`: tests of the Worker. Page tests sit beside the code in `src/`, with helpers in `src/test/`.
 
-## Differences from the stack document
+## Sign-in and email
 
 - Organisers sign in with Google or Discord. There is no email sign-in.
 - Players have no accounts. Each has a reusable personal link that their browser remembers, and the organiser can re-copy or reset it.
