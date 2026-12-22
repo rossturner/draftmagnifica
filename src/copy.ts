@@ -1281,13 +1281,8 @@ export const copy = {
       capacity: 'Capacity',
     },
     progress: {
-      players: 'Players',
-      cards: (waiting: number, count: number) => (waiting === 0 ? 'Every player has chosen a card.' : `${waiting} of ${count} players ${waiting === 1 ? 'has' : 'have'} a card to choose.`),
-      assign: (done: number, count: number) => `${done} of ${count} players ${done === 1 ? 'has' : 'have'} finished.`,
-      choosing: 'choosing now',
-      finished: 'finished',
-      stillToFinish: 'still to finish',
-      waitingForHand: 'waiting for a hand',
+      choosing: { waiting: 'Still to choose', done: 'Chosen' },
+      finishing: { waiting: 'Still to finish', done: 'Finished' },
     },
     revealed: {
       title: 'Seats and Kings',

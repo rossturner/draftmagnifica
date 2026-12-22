@@ -7,28 +7,31 @@ const p = copy.twilight.progress
 
 export function ChoosingList({ game }: { game: Game }) {
   const { choosing, phase } = game.twilight!
-  const showsFinished = phase === 'assign' || phase === 'starting'
-  const count = game.players.length
+  const words = phase === 'assign' || phase === 'starting' ? p.finishing : p.choosing
+  const rows = [
+    { title: words.waiting, done: false, players: game.players.filter((player) => choosing.includes(player.id)) },
+    { title: words.done, done: true, players: game.players.filter((player) => !choosing.includes(player.id)) },
+  ].filter((row) => row.players.length > 0)
   return (
-    <Box sx={{ mt: 3 }}>
-      <Typography sx={{ mb: 1.5 }}>{showsFinished ? p.assign(count - choosing.length, count) : p.cards(choosing.length, count)}</Typography>
-      <Stack component="ul" aria-label={p.players} direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, p: 0, m: 0 }}>
-        {game.players.map((player) => {
-          const marked = choosing.includes(player.id)
-          const state = marked ? (showsFinished ? p.stillToFinish : p.choosing) : showsFinished ? p.finished : p.waitingForHand
-          return (
-            <Box component="li" key={player.id} aria-label={`${player.name}, ${state}`} sx={{ listStyle: 'none' }}>
-              <Chip
-                size="small"
-                label={<PlayerName game={game} playerId={player.id} />}
-                icon={showsFinished && !marked ? <span aria-hidden>{copy.symbols.tick}</span> : undefined}
-                color={marked ? 'primary' : 'default'}
-                variant={marked ? 'filled' : 'outlined'}
-              />
-            </Box>
-          )
-        })}
-      </Stack>
-    </Box>
+    <Stack spacing={2} sx={{ mt: 3 }}>
+      {rows.map(({ title, done, players }) => (
+        <Box key={title}>
+          <Typography sx={{ mb: 1 }}>{title}</Typography>
+          <Stack component="ul" aria-label={title} direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, p: 0, m: 0 }}>
+            {players.map((player) => (
+              <Box component="li" key={player.id} sx={{ listStyle: 'none' }}>
+                <Chip
+                  size="small"
+                  label={<PlayerName game={game} playerId={player.id} />}
+                  icon={done ? <span aria-hidden>{copy.symbols.tick}</span> : undefined}
+                  color={done ? 'primary' : 'default'}
+                  variant={done ? 'filled' : 'outlined'}
+                />
+              </Box>
+            ))}
+          </Stack>
+        </Box>
+      ))}
+    </Stack>
   )
 }
